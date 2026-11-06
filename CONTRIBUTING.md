@@ -10,3 +10,5 @@ Thanks for helping improve GitStreak!
 **Good first ideas:** new mascot moods, new themes, extra widget sizes, better graph colors.
 
 **Reporting bugs:** open an issue with your phone model, Android version, and what you expected versus what happened.
+
+By contributing you agree your work is released under the project's GPL-3.0 license.
