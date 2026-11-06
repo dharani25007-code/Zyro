@@ -14,14 +14,14 @@ data class CalendarResult(
 )
 
 object GitHubApi {
-    private val dateRe = Regex("data-date=\"([0-9-]+)\"")
-    private val levelRe = Regex("data-level=\"(\\d)\"")
-    private val countRe = Regex("data-count=\"(\\d+)\"")
+    private val dateRe = Regex("""data-date="([0-9-]+)"""")
+    private val levelRe = Regex("""data-level="(\d)"""")
+    private val idRe = Regex("""id="([^"]+)"""")
 
     /** Parses GitHub's contribution calendar HTML into date -> level (0..4). Null if nothing found. */
     fun parse(html: String): Map<String, Int>? {
         val out = HashMap<String, Int>()
-        for (tag in Regex("<td[^>]*>").findAll(html)) {
+        for (tag in Regex("""<td[^>]*>""").findAll(html)) {
             val t = tag.value
             val d = dateRe.find(t)?.groupValues?.get(1) ?: continue
             out[d] = levelRe.find(t)?.groupValues?.get(1)?.toInt() ?: 0
@@ -29,19 +29,61 @@ object GitHubApi {
         return if (out.isEmpty()) null else out
     }
 
-    /** Parses GitHub's HTML calendar and extracts both level and exact counts where available. */
+    /** Parses GitHub's HTML calendar and extracts both level and exact counts from tooltips. */
     fun parseHtmlDetailed(html: String, username: String): CalendarResult? {
         val levels = HashMap<String, Int>()
         val counts = HashMap<String, Int>()
-        for (tag in Regex("<td[^>]*>").findAll(html)) {
+        val idToDate = HashMap<String, String>()
+
+        for (tag in Regex("""<td[^>]*>""").findAll(html)) {
             val t = tag.value
             val d = dateRe.find(t)?.groupValues?.get(1) ?: continue
             val lv = levelRe.find(t)?.groupValues?.get(1)?.toInt() ?: 0
-            val cnt = countRe.find(t)?.groupValues?.get(1)?.toIntOrNull() ?: lv
             levels[d] = lv
-            counts[d] = cnt
+            counts[d] = lv // default fallback
+
+            val id = idRe.find(t)?.groupValues?.get(1)
+            if (id != null) {
+                idToDate[id] = d
+            }
         }
-        return if (levels.isEmpty()) null else CalendarResult(levels, username = username, counts = counts)
+
+        if (levels.isEmpty()) return null
+
+        // 1. Extract exact counts from <tool-tip for="id">X contributions...</tool-tip>
+        val tooltipRe = Regex("""<tool-tip[^>]*for="([^"]+)"[^>]*>(.*?)</tool-tip>""", RegexOption.DOT_MATCHES_ALL)
+        for (m in tooltipRe.findAll(html)) {
+            val id = m.groupValues[1]
+            val text = m.groupValues[2]
+            val date = idToDate[id] ?: continue
+            val cnt = Regex("""(\d+)\s+contribution""").find(text)?.groupValues?.get(1)?.toIntOrNull()
+                ?: if (text.contains("No contribution", ignoreCase = true)) 0 else null
+            if (cnt != null) {
+                counts[date] = cnt
+            }
+        }
+
+        // 2. Secondary fallback: match directly in tooltips with date text
+        val textTooltipRe = Regex("""(\d+)\s+contribution[s]?\s+on\s+([A-Za-z]+)\s+(\d+)""")
+        val currentYear = LocalDate.now().year
+        val monthMap = mapOf(
+            "january" to 1, "february" to 2, "march" to 3, "april" to 4,
+            "may" to 5, "june" to 6, "july" to 7, "august" to 8,
+            "september" to 9, "october" to 10, "november" to 11, "december" to 12
+        )
+        for (m in textTooltipRe.findAll(html)) {
+            val cnt = m.groupValues[1].toIntOrNull() ?: continue
+            val monthName = m.groupValues[2].lowercase()
+            val month = monthMap[monthName] ?: continue
+            val day = m.groupValues[3].toIntOrNull() ?: continue
+            val dateStr = String.format("%04d-%02d-%02d", currentYear, month, day)
+            if (levels.containsKey(dateStr)) {
+                counts[dateStr] = cnt
+            }
+        }
+
+        val total = counts.values.sum()
+        return CalendarResult(levels, totalContributions = total, username = username, counts = counts)
     }
 
     /** Parses GitHub GraphQL API JSON response into CalendarResult with exact daily commit counts. */

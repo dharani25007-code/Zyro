@@ -79,6 +79,9 @@ object Renderer {
         cv.drawRoundRect(RectF(1.25f, 1.25f, w - 1.25f, h - 1.25f), 56f, 56f, pt)
         pt.style = Paint.Style.FILL
 
+        val today = LocalDate.now()
+        val inspectedDate = if (p.inspectedDayOffset != 0) today.plusDays(p.inspectedDayOffset.toLong()) else null
+
         if (isCompact) {
             // --- COMPACT 2x2 DUOLINGO-STYLE LAYOUT ---
             flame(cv, 30f, 30f, theme)
@@ -98,7 +101,8 @@ object Renderer {
             }
 
             pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 28f
-            val commitText = if (st.todayCommits > 0) "${st.todayCommits} commits" else "0 commits"
+            val commitCount = if (st.todayCommits > 0) st.todayCommits else (st.counts[today.minusDays(1).toString()] ?: 0)
+            val commitText = if (commitCount > 0) "$commitCount ${if (commitCount == 1) "commit" else "commits"}" else "0 commits"
             cv.drawText(commitText, 195f, 260f, pt)
 
             pt.typeface = Typeface.DEFAULT; pt.textSize = 24f; pt.color = Color.argb(210, 255, 255, 255)
@@ -129,7 +133,8 @@ object Renderer {
         }
 
         val left = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m left" else "${st.minsLeft} min left"
-        val commitsTodayNote = if (st.todayCommits > 0) " (${st.todayCommits} commits)" else ""
+        val activeCommits = if (st.todayCommits > 0) st.todayCommits else (st.counts[today.minusDays(1).toString()] ?: 0)
+        val commitsTodayNote = if (activeCommits > 0) " ($activeCommits ${if (activeCommits == 1) "commit" else "commits"})" else ""
         val (l1, l2) = when (st.mood) {
             Mood.HAPPY -> "Done for" to "today! 🎉$commitsTodayNote"
             Mood.OK -> "Commit by" to fmt(p.hour, p.minute)
@@ -146,16 +151,14 @@ object Renderer {
         val x0 = 380f; val y0 = 98f; val cols = 18; val cell = 20f; val gap = 6f
         pt.typeface = Typeface.DEFAULT; pt.textSize = 24f; pt.color = Color.argb(180, 255, 255, 255)
 
-        val today = LocalDate.now()
-        val inspectedDate = if (p.inspectedDayOffset != 0) today.plusDays(p.inspectedDayOffset.toLong()) else null
-
         if (inspectedDate != null) {
             val inspectedCount = st.counts[inspectedDate.toString()] ?: 0
             val monthName = inspectedDate.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
             val dayStr = "$monthName ${inspectedDate.dayOfMonth}"
+            val commitWord = if (inspectedCount == 1) "commit" else "commits"
             pt.color = 0xFF00F0FF.toInt()
             pt.typeface = Typeface.DEFAULT_BOLD
-            cv.drawText("📅 $dayStr: $inspectedCount commits (inspecting)", x0, 68f, pt)
+            cv.drawText("📅 $dayStr: $inspectedCount $commitWord (inspecting)", x0, 68f, pt)
         } else {
             pt.color = Color.argb(200, 255, 255, 255)
             pt.typeface = Typeface.DEFAULT_BOLD

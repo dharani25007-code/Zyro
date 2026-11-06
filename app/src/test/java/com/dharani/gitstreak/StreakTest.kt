@@ -17,6 +17,17 @@ class StreakTest {
         assertNull(GitHubApi.parse("<html>nothing</html>"))
     }
 
+    @Test fun parsesExactTooltipContributionCount() {
+        val html = """
+            <td tabindex="0" data-ix="0" id="contribution-day-component-4-6" data-date="2026-11-06" data-level="3" role="gridcell" class="ContributionCalendar-day"></td>
+            <tool-tip for="contribution-day-component-4-6">36 contributions on November 6th.</tool-tip>
+        """.trimIndent()
+        val res = GitHubApi.parseHtmlDetailed(html, "dharani25007-code")
+        assertNotNull(res)
+        assertEquals(36, res?.counts?.get("2026-11-06"))
+        assertEquals(3, res?.data?.get("2026-11-06"))
+    }
+
     @Test fun parsesGraphQLResponse() {
         val json = """
         {
