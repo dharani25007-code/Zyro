@@ -56,4 +56,8 @@ class Prefs(c: Context) {
     var inspectedDayOffset: Int
         get() = p.getInt("inspectOffset", 0)
         set(v) = p.edit().putInt("inspectOffset", v).apply()
+
+    var lastWidgetTapTime: Long
+        get() = p.getLong("lastWidgetTap", 0L)
+        set(v) = p.edit().putLong("lastWidgetTap", v).apply()
 }
