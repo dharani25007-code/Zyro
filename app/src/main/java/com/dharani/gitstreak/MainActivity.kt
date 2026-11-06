@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.View
 import android.widget.*
+import java.time.LocalDate
 
 class MainActivity : Activity() {
     override fun onCreate(s: Bundle?) {
@@ -163,7 +164,7 @@ class MainActivity : Activity() {
                     val res = GitHubApi.fetchWithToken(tok, userPair.first)
                     runOnUiThread {
                         if (res != null) {
-                            p.cache = Streak.encode(res.data)
+                            p.cache = Streak.encode(res.data, res.counts)
                             if (res.totalContributions != null) p.totalContributions = res.totalContributions
                         }
                         refreshAuthUI()
@@ -238,6 +239,60 @@ class MainActivity : Activity() {
         root.addView(themeSpinner)
         root.addView(hexInput)
 
+        // --- SECTION: DAY INSPECTION ---
+        root.addView(sectionTitle("Explore Daily Commits"))
+        root.addView(subText("Inspect any day's commit count (you can also tap ◄ and ► on the widget!):"))
+        val dayInspectLabel = TextView(this).apply {
+            textSize = 15f
+            paint.isFakeBoldText = true
+            setPadding(0, spacing / 2, 0, spacing / 2)
+        }
+        fun updateDayInspect() {
+            val target = LocalDate.now().plusDays(p.inspectedDayOffset.toLong())
+            val st = Streak.compute(p)
+            val cnt = st.counts[target.toString()] ?: 0
+            val label = if (p.inspectedDayOffset == 0) "Today (${target})" else if (p.inspectedDayOffset == -1) "Yesterday (${target})" else "$target"
+            dayInspectLabel.text = "📅 $label: $cnt commits"
+        }
+        updateDayInspect()
+        root.addView(dayInspectLabel)
+
+        val navLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val prevBtn = Button(this).apply {
+            text = "◄ Previous Day"
+            setOnClickListener {
+                p.inspectedDayOffset = (p.inspectedDayOffset - 1).coerceAtLeast(-125)
+                updateDayInspect()
+                updatePreview()
+                StreakWidget.refresh(this@MainActivity)
+            }
+        }
+        val todayBtn = Button(this).apply {
+            text = "Today"
+            setOnClickListener {
+                p.inspectedDayOffset = 0
+                updateDayInspect()
+                updatePreview()
+                StreakWidget.refresh(this@MainActivity)
+            }
+        }
+        val nextBtn = Button(this).apply {
+            text = "Next Day ►"
+            setOnClickListener {
+                p.inspectedDayOffset = (p.inspectedDayOffset + 1).coerceAtMost(0)
+                updateDayInspect()
+                updatePreview()
+                StreakWidget.refresh(this@MainActivity)
+            }
+        }
+        navLayout.addView(prevBtn)
+        navLayout.addView(todayBtn)
+        navLayout.addView(nextBtn)
+        root.addView(navLayout)
+
         // --- SECTION: COMMIT DEADLINE ---
         root.addView(sectionTitle("Commit Deadline"))
         var hh = p.hour; var mm = p.minute
@@ -274,18 +329,23 @@ class MainActivity : Activity() {
             Scheduler.start(this)
             Toast.makeText(this, "Syncing commits...", Toast.LENGTH_SHORT).show()
             Thread {
-                val data = GitHubApi.fetch(p.user, p.token)
+                val res = if (p.token.isNotBlank()) {
+                    GitHubApi.fetchWithToken(p.token, p.user.ifBlank { null }) ?: GitHubApi.fetchPublic(p.user)
+                } else {
+                    GitHubApi.fetchPublic(p.user)
+                }
                 runOnUiThread {
-                    if (data != null) {
-                        p.cache = Streak.encode(data)
+                    if (res != null) {
+                        p.cache = Streak.encode(res.data, res.counts)
+                        if (res.totalContributions != null) p.totalContributions = res.totalContributions
                         Toast.makeText(this, "Streak updated!", Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(this, "Couldn't fetch. Check connection or token.", Toast.LENGTH_LONG).show()
                     }
+                    updateDayInspect()
                     updatePreview()
                     StreakWidget.refresh(this)
 
-                    // Prompt to pin widget if not already added to home screen
                     val wm = getSystemService(AppWidgetManager::class.java)
                     val ids = wm?.getAppWidgetIds(ComponentName(this, StreakWidget::class.java))
                     if (ids == null || ids.isEmpty()) {

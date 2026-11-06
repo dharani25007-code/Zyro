@@ -36,7 +36,7 @@ class RefreshWorker(c: Context, w: WorkerParameters) : Worker(c, w) {
         }
 
         if (res != null) {
-            p.cache = Streak.encode(res.data)
+            p.cache = Streak.encode(res.data, res.counts)
             if (res.username != null && p.user.isBlank()) p.user = res.username
             if (res.totalContributions != null) p.totalContributions = res.totalContributions
             p.lastSync = System.currentTimeMillis()

@@ -56,8 +56,9 @@ object Renderer {
 
     fun fmt(h: Int, m: Int) = String.format("%d:%02d %s", if (h % 12 == 0) 12 else h % 12, m, if (h < 12) "AM" else "PM")
 
-    fun render(c: Context, p: Prefs): Bitmap {
-        val w = 880; val h = 400
+    fun render(c: Context, p: Prefs, targetW: Int = 880, targetH: Int = 400): Bitmap {
+        val w = targetW.coerceAtLeast(360)
+        val h = targetH.coerceAtLeast(200)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(bmp)
         val st = Streak.compute(p)
@@ -70,26 +71,23 @@ object Renderer {
         cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 56f, 56f, pt)
         pt.shader = null
 
-        // Subtle modern glassmorphic card border
+        // Glassmorphic subtle border
         pt.style = Paint.Style.STROKE
         pt.strokeWidth = 2.5f
         pt.color = Color.argb(45, 255, 255, 255)
         cv.drawRoundRect(RectF(1.25f, 1.25f, w - 1.25f, h - 1.25f), 56f, 56f, pt)
         pt.style = Paint.Style.FILL
 
-        // Flame with warm gradient
+        // Left Section: Flame, Streak Count, Mascot
         flame(cv, 36f, 34f, theme)
 
-        // Streak count
         pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 120f
         cv.drawText(st.streak.toString(), 150f, 130f, pt)
 
-        // Streak subtitle & best badge
-        pt.typeface = Typeface.DEFAULT; pt.textSize = 30f; pt.color = Color.argb(200, 255, 255, 255)
-        val bestText = if (st.longestStreak > 0) "day streak  •  best ${st.longestStreak}d" else "day streak"
+        pt.typeface = Typeface.DEFAULT; pt.textSize = 28f; pt.color = Color.argb(200, 255, 255, 255)
+        val bestText = if (st.longestStreak > 0) "day streak • best ${st.longestStreak}d" else "day streak"
         cv.drawText(bestText, 40f, 180f, pt)
 
-        // Mascot rendering
         val mascotX = 95f; val mascotY = 285f; val mascotR = 56f
         when (p.mascot) {
             "owl" -> mascotOwl(cv, mascotX, mascotY, mascotR, st.mood, th)
@@ -97,31 +95,47 @@ object Renderer {
             else -> mascotOcto(cv, mascotX, mascotY, mascotR, st.mood, th)
         }
 
-        // Mascot speech / mood status
+        // Mascot speech bubble
         val left = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m left" else "${st.minsLeft} min left"
+        val commitsTodayNote = if (st.todayCommits > 0) " (${st.todayCommits} commits)" else ""
         val (l1, l2) = when (st.mood) {
-            Mood.HAPPY -> "Done for" to "today! 🎉"
+            Mood.HAPPY -> "Done for" to "today! 🎉$commitsTodayNote"
             Mood.OK -> "Commit by" to fmt(p.hour, p.minute)
             Mood.WORRIED -> "Hurry up!" to left
             Mood.SLEEPY -> "Streak lost" to "Reset today"
         }.let { if (p.user.isBlank() && p.token.isBlank()) ("Open app" to "to set up") else it }
 
-        pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 32f
+        pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 30f
         cv.drawText(l1, 175f, 272f, pt)
-        pt.textSize = 30f; pt.color = if (st.mood == Mood.WORRIED) 0xFFFFB703.toInt() else Color.argb(220, 255, 255, 255)
+        pt.textSize = 28f; pt.color = if (st.mood == Mood.WORRIED) 0xFFFFB703.toInt() else Color.argb(220, 255, 255, 255)
         cv.drawText(l2, 175f, 312f, pt)
 
-        // Contribution graph: last 18 weeks
-        val x0 = 392f; val y0 = 100f; val cols = 18; val cell = 20f; val gap = 6f
-        pt.typeface = Typeface.DEFAULT; pt.textSize = 26f; pt.color = Color.argb(170, 255, 255, 255)
-
-        val totalDisplay = if (p.totalContributions > 0) "${p.totalContributions} contributions" else "Last 18 weeks"
-        cv.drawText(totalDisplay, x0, 70f, pt)
-
-        val authBadge = if (p.token.isNotBlank()) "🔒 Private enabled  •  " else ""
-        cv.drawText("${authBadge}Deadline ${fmt(p.hour, p.minute)}", x0, 340f, pt)
+        // Right Section: Contribution graph
+        val x0 = 380f; val y0 = 98f; val cols = 18; val cell = 20f; val gap = 6f
+        pt.typeface = Typeface.DEFAULT; pt.textSize = 24f; pt.color = Color.argb(180, 255, 255, 255)
 
         val today = LocalDate.now()
+        val inspectedDate = if (p.inspectedDayOffset != 0) today.plusDays(p.inspectedDayOffset.toLong()) else null
+
+        // Header above graph: Shows inspected day details or general commit counts!
+        if (inspectedDate != null) {
+            val inspectedCount = st.counts[inspectedDate.toString()] ?: 0
+            val monthName = inspectedDate.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
+            val dayStr = "$monthName ${inspectedDate.dayOfMonth}"
+            pt.color = 0xFF00F0FF.toInt()
+            pt.typeface = Typeface.DEFAULT_BOLD
+            cv.drawText("📅 $dayStr: $inspectedCount commits (inspecting)", x0, 68f, pt)
+        } else {
+            pt.color = Color.argb(200, 255, 255, 255)
+            pt.typeface = Typeface.DEFAULT_BOLD
+            val countText = if (st.todayCommits > 0) "Today: ${st.todayCommits} commits  •  Week: ${st.thisWeekCommits}" else "Week: ${st.thisWeekCommits} commits  •  Total: ${p.totalContributions.coerceAtLeast(st.totalContributions)}"
+            cv.drawText(countText, x0, 68f, pt)
+        }
+
+        pt.typeface = Typeface.DEFAULT; pt.textSize = 22f; pt.color = Color.argb(160, 255, 255, 255)
+        val authBadge = if (p.token.isNotBlank()) "🔒 Auth  •  " else ""
+        cv.drawText("${authBadge}Deadline ${fmt(p.hour, p.minute)}  •  Tap ◄ ► to inspect days", x0, 335f, pt)
+
         val dow = today.dayOfWeek.value % 7
         val start = today.minusDays((dow + 7 * (cols - 1)).toLong())
         val alpha = intArrayOf(35, 110, 160, 210, 255)
@@ -138,7 +152,11 @@ object Renderer {
             val r = RectF(x0 + col * (cell + gap), y0 + row * (cell + gap), x0 + col * (cell + gap) + cell, y0 + row * (cell + gap) + cell)
             cv.drawRoundRect(r, 5f, 5f, pt)
 
-            if (date == today) {
+            // Highlight inspected date with bright cyan cursor ring
+            if (inspectedDate != null && date == inspectedDate) {
+                pt.style = Paint.Style.STROKE; pt.strokeWidth = 4f; pt.color = 0xFF00F0FF.toInt()
+                cv.drawRoundRect(RectF(r.left - 2, r.top - 2, r.right + 2, r.bottom + 2), 7f, 7f, pt)
+            } else if (date == today) {
                 pt.style = Paint.Style.STROKE; pt.strokeWidth = 3f; pt.color = Color.WHITE
                 cv.drawRoundRect(r, 5f, 5f, pt)
             }
@@ -168,7 +186,6 @@ object Renderer {
         cv.restore()
     }
 
-    /** Mascot 1: GitCat / Octo with expressive anime-style states */
     private fun mascotOcto(cv: Canvas, cx: Float, cy: Float, r: Float, mood: Mood, th: Int) {
         val bodyColor = if (mood == Mood.SLEEPY) mix(th, 0xFF8D99AE.toInt(), 0.4f) else mix(th, Color.WHITE, 0.22f)
         val innerEarColor = 0xFFFFCAD4.toInt()
@@ -177,7 +194,6 @@ object Renderer {
 
         val pt = Paint(Paint.ANTI_ALIAS_FLAG)
 
-        // Cat ears
         val leftEar = Path().apply {
             moveTo(cx - r * 0.78f, cy - r * 0.35f)
             lineTo(cx - r * 0.72f, cy - r * 1.12f)
@@ -194,7 +210,6 @@ object Renderer {
         cv.drawPath(leftEar, pt)
         cv.drawPath(rightEar, pt)
 
-        // Inner pink ears
         pt.color = innerEarColor
         val leftInner = Path().apply {
             moveTo(cx - r * 0.70f, cy - r * 0.40f)
@@ -211,20 +226,16 @@ object Renderer {
         cv.drawPath(leftInner, pt)
         cv.drawPath(rightInner, pt)
 
-        // Main body & head
         pt.color = bodyColor
         cv.drawRoundRect(RectF(cx - r * 0.95f, cy - r * 0.82f, cx + r * 0.95f, cy + r * 0.92f), r * 0.85f, r * 0.85f, pt)
 
-        // Cream belly patch
         pt.color = mix(bodyColor, Color.WHITE, 0.38f)
         cv.drawRoundRect(RectF(cx - r * 0.58f, cy - r * 0.15f, cx + r * 0.58f, cy + r * 0.82f), r * 0.5f, r * 0.5f, pt)
 
-        // Cute feet paws
         pt.color = bodyColor
         cv.drawCircle(cx - r * 0.42f, cy + r * 0.88f, r * 0.18f, pt)
         cv.drawCircle(cx + r * 0.42f, cy + r * 0.88f, r * 0.18f, pt)
 
-        // Blush cheeks
         if (mood == Mood.HAPPY || mood == Mood.OK) {
             pt.color = blushColor
             cv.drawCircle(cx - r * 0.52f, cy + r * 0.15f, r * 0.16f, pt)
@@ -238,15 +249,12 @@ object Renderer {
 
         val ex = r * 0.36f; val ey = cy - r * 0.12f
 
-        // Eyes
         when (mood) {
             Mood.HAPPY -> {
-                // Curved cheerful anime eyes ^ ^
                 for (s in listOf(-1f, 1f)) {
                     val x = cx + s * ex
                     cv.drawArc(RectF(x - 14f, ey - 10f, x + 14f, ey + 14f), 180f, 180f, false, line)
                 }
-                // Wide open happy smile with tongue
                 val mouthPath = Path().apply {
                     moveTo(cx - 16f, cy + 10f)
                     quadTo(cx, cy + 34f, cx + 16f, cy + 10f)
@@ -256,35 +264,28 @@ object Renderer {
                 val tongue = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF6B6B.toInt() }
                 cv.drawCircle(cx, cy + 24f, 8f, tongue)
 
-                // Victory paws raised
                 line.strokeWidth = 6f
                 cv.drawLine(cx - r * 0.8f, cy + 10f, cx - r * 1.05f, cy - 20f, line)
                 cv.drawLine(cx + r * 0.8f, cy + 10f, cx + r * 1.05f, cy - 20f, line)
             }
             Mood.OK -> {
-                // Glossy anime eyes
                 for (s in listOf(-1f, 1f)) {
                     val x = cx + s * ex
                     cv.drawCircle(x, ey, 10f, fill)
-                    // White sparkle highlights
                     pt.color = Color.WHITE
                     cv.drawCircle(x - 3f, ey - 3f, 3.5f, pt)
                     cv.drawCircle(x + 3f, ey + 3f, 1.5f, pt)
                 }
-                // Cute kitty mouth :3
                 cv.drawArc(RectF(cx - 14f, cy + 10f, cx, cy + 24f), 0f, 160f, false, line)
                 cv.drawArc(RectF(cx, cy + 10f, cx + 14f, cy + 24f), 20f, 160f, false, line)
             }
             Mood.WORRIED -> {
-                // Anxious wide eyes with nervous eyebrows
                 for (s in listOf(-1f, 1f)) {
                     val x = cx + s * ex
                     cv.drawCircle(x, ey, 8f, fill)
                     cv.drawCircle(x - 2f, ey - 2f, 2.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-                    // Slanted nervous eyebrow
                     cv.drawLine(x - s * 14f, ey - 20f, x + s * 10f, ey - 12f, line)
                 }
-                // Wavy nervous mouth
                 val wave = Path().apply {
                     moveTo(cx - 14f, cy + 22f)
                     quadTo(cx - 7f, cy + 16f, cx, cy + 22f)
@@ -292,7 +293,6 @@ object Renderer {
                 }
                 cv.drawPath(wave, line)
 
-                // Glowing blue cartoon sweat drop
                 val drop = Path().apply {
                     moveTo(cx + r * 0.72f, cy - r * 0.55f)
                     cubicTo(cx + r * 0.85f, cy - r * 0.35f, cx + r * 0.82f, cy - r * 0.15f, cx + r * 0.70f, cy - r * 0.15f)
@@ -303,15 +303,12 @@ object Renderer {
                 cv.drawCircle(cx + r * 0.68f, cy - r * 0.25f, 2.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
             }
             Mood.SLEEPY -> {
-                // Closed peaceful eyes - -
                 for (s in listOf(-1f, 1f)) {
                     val x = cx + s * ex
                     cv.drawArc(RectF(x - 12f, ey - 14f, x + 12f, ey + 4f), 0f, 180f, false, line)
                 }
-                // Tiny snoozing mouth
                 cv.drawCircle(cx, cy + 20f, 5f, fill)
 
-                // Cozy nightcap on ear
                 val cap = Path().apply {
                     moveTo(cx - r * 0.8f, cy - r * 0.45f)
                     lineTo(cx - r * 0.15f, cy - r * 0.95f)
@@ -319,10 +316,8 @@ object Renderer {
                     close()
                 }
                 cv.drawPath(cap, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF7209B7.toInt() })
-                // Pompom at tip
                 cv.drawCircle(cx - r * 1.15f, cy - r * 1.1f, 9f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
 
-                // Floating Z z z
                 val zPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD
                 }
@@ -332,13 +327,11 @@ object Renderer {
         }
     }
 
-    /** Mascot 2: Duolingo-style Streak Owl */
     private fun mascotOwl(cv: Canvas, cx: Float, cy: Float, r: Float, mood: Mood, th: Int) {
         val owlGreen = if (mood == Mood.SLEEPY) mix(th, 0xFF6B705C.toInt(), 0.4f) else mix(0xFF58CC02.toInt(), th, 0.25f)
         val darkInk = 0xFF1B263B.toInt()
         val pt = Paint(Paint.ANTI_ALIAS_FLAG)
 
-        // Ear tufts
         val leftTuft = Path().apply {
             moveTo(cx - r * 0.8f, cy - r * 0.4f); lineTo(cx - r * 0.85f, cy - r * 1.05f); lineTo(cx - r * 0.35f, cy - r * 0.85f); close()
         }
@@ -348,19 +341,15 @@ object Renderer {
         pt.color = owlGreen
         cv.drawPath(leftTuft, pt); cv.drawPath(rightTuft, pt)
 
-        // Body
         cv.drawOval(RectF(cx - r * 0.92f, cy - r * 0.82f, cx + r * 0.92f, cy + r * 0.92f), pt)
 
-        // Scalloped belly feathers
         pt.color = mix(owlGreen, Color.WHITE, 0.4f)
         cv.drawOval(RectF(cx - r * 0.62f, cy - r * 0.1f, cx + r * 0.62f, cy + r * 0.82f), pt)
 
-        // Talons
         pt.color = 0xFFFF9F1C.toInt()
         cv.drawCircle(cx - r * 0.35f, cy + r * 0.9f, r * 0.15f, pt)
         cv.drawCircle(cx + r * 0.35f, cy + r * 0.9f, r * 0.15f, pt)
 
-        // Eye discs (Duolingo style round white discs)
         val ex = r * 0.38f; val ey = cy - r * 0.2f
         pt.color = Color.WHITE
         cv.drawCircle(cx - ex, ey, r * 0.32f, pt)
@@ -371,7 +360,6 @@ object Renderer {
         }
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = darkInk; style = Paint.Style.FILL }
 
-        // Pupils and expressions
         when (mood) {
             Mood.HAPPY -> {
                 for (s in listOf(-1f, 1f)) {
@@ -379,12 +367,10 @@ object Renderer {
                     cv.drawCircle(x, ey, 11f, fill)
                     cv.drawCircle(x - 3f, ey - 3f, 4f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
                 }
-                // Wide open orange beak
                 val beak = Path().apply {
                     moveTo(cx - 14f, ey + 10f); lineTo(cx + 14f, ey + 10f); lineTo(cx, ey + 30f); close()
                 }
                 cv.drawPath(beak, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9F1C.toInt() })
-                // Wings raised in triumph
                 pt.color = owlGreen
                 cv.drawOval(RectF(cx - r * 1.25f, cy - r * 0.6f, cx - r * 0.7f, cy + r * 0.2f), pt)
                 cv.drawOval(RectF(cx + r * 0.7f, cy - r * 0.6f, cx + r * 1.25f, cy + r * 0.2f), pt)
@@ -395,7 +381,6 @@ object Renderer {
                     cv.drawCircle(x, ey, 9f, fill)
                     cv.drawCircle(x - 2f, ey - 2f, 3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
                 }
-                // Calm closed beak
                 val beak = Path().apply {
                     moveTo(cx - 10f, ey + 10f); lineTo(cx + 10f, ey + 10f); lineTo(cx, ey + 24f); close()
                 }
@@ -404,13 +389,12 @@ object Renderer {
             Mood.WORRIED -> {
                 for (s in listOf(-1f, 1f)) {
                     val x = cx + s * ex
-                    cv.drawCircle(x, ey, 6f, fill) // shrunken pupil
+                    cv.drawCircle(x, ey, 6f, fill)
                 }
                 val beak = Path().apply {
                     moveTo(cx - 12f, ey + 12f); lineTo(cx + 12f, ey + 12f); lineTo(cx, ey + 26f); close()
                 }
                 cv.drawPath(beak, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9F1C.toInt() })
-                // Sweatdrop
                 cv.drawCircle(cx + r * 0.75f, cy - r * 0.35f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF48CAE4.toInt() })
             }
             Mood.SLEEPY -> {
@@ -428,7 +412,6 @@ object Renderer {
         }
     }
 
-    /** Mascot 3: Living Fire Sprite (Ignis) */
     private fun mascotFlame(cv: Canvas, cx: Float, cy: Float, r: Float, mood: Mood, th: Int) {
         val pt = Paint(Paint.ANTI_ALIAS_FLAG)
         val outerFlame = Path().apply {
@@ -443,7 +426,6 @@ object Renderer {
         cv.drawPath(outerFlame, pt)
         pt.shader = null
 
-        // Inner glowing core
         val innerFlame = Path().apply {
             moveTo(cx, cy - r * 0.65f)
             cubicTo(cx + r * 0.35f, cy - r * 0.3f, cx + r * 0.55f, cy + r * 0.1f, cx + r * 0.5f, cy + r * 0.65f)

@@ -52,4 +52,8 @@ class Prefs(c: Context) {
     var lastNotify: Long
         get() = p.getLong("lastNotify", 0L)
         set(v) = p.edit().putLong("lastNotify", v).apply()
+
+    var inspectedDayOffset: Int
+        get() = p.getInt("inspectOffset", 0)
+        set(v) = p.edit().putInt("inspectOffset", v).apply()
 }

@@ -13,22 +13,42 @@ data class State(
     val data: Map<String, Int>,
     val minsLeft: Long,
     val longestStreak: Int = 0,
-    val totalContributions: Int = 0
+    val totalContributions: Int = 0,
+    val counts: Map<String, Int> = emptyMap(),
+    val todayCommits: Int = 0,
+    val thisWeekCommits: Int = 0
 )
 
 object Streak {
-    fun encode(m: Map<String, Int>) = m.entries.joinToString(";") { "${it.key}:${it.value}" }
+    fun encode(levels: Map<String, Int>, counts: Map<String, Int> = emptyMap()): String =
+        levels.entries.joinToString(";") { (k, v) ->
+            val cnt = counts[k] ?: v
+            "$k:$v:$cnt"
+        }
 
-    fun parse(s: String): Map<String, Int> = s.split(";").filter { it.contains(":") }.associate {
-        val (a, b) = it.split(":")
-        a to b.toInt()
+    fun parse(s: String): Map<String, Int> = parseDetailed(s).first
+
+    fun parseDetailed(s: String): Pair<Map<String, Int>, Map<String, Int>> {
+        val levels = HashMap<String, Int>()
+        val counts = HashMap<String, Int>()
+        for (item in s.split(";")) {
+            val parts = item.split(":")
+            if (parts.size >= 2) {
+                val date = parts[0]
+                val lv = parts[1].toIntOrNull() ?: 0
+                val cnt = if (parts.size >= 3) parts[2].toIntOrNull() ?: lv else lv
+                levels[date] = lv
+                counts[date] = cnt
+            }
+        }
+        return Pair(levels, counts)
     }
 
     fun compute(p: Prefs, now: LocalDateTime = LocalDateTime.now()): State =
         compute(p.cache, p.hour, p.minute, now)
 
     fun compute(cache: String, hour: Int, minute: Int, now: LocalDateTime): State {
-        val d = parse(cache)
+        val (d, counts) = parseDetailed(cache)
         val today = now.toLocalDate()
         val done = (d[today.toString()] ?: 0) > 0
         var day = if (done) today else today.minusDays(1)
@@ -65,7 +85,13 @@ object Streak {
         }
         if (n > best) best = n
 
-        val total = d.values.sum()
+        val todayCount = counts[today.toString()] ?: if (done) 1 else 0
+        var weekTotal = 0
+        for (i in 0..6) {
+            weekTotal += counts[today.minusDays(i.toLong()).toString()] ?: 0
+        }
+
+        val total = if (counts.isNotEmpty()) counts.values.sum() else d.values.sum()
 
         return State(
             streak = n,
@@ -74,7 +100,10 @@ object Streak {
             data = d,
             minsLeft = left,
             longestStreak = best,
-            totalContributions = total
+            totalContributions = total,
+            counts = counts,
+            todayCommits = todayCount,
+            thisWeekCommits = weekTotal
         )
     }
 }

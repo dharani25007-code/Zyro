@@ -48,6 +48,7 @@ class StreakTest {
         assertEquals(1, res?.data?.get("2026-11-04"))
         assertEquals(2, res?.data?.get("2026-11-05"))
         assertEquals(0, res?.data?.get("2026-11-06"))
+        assertEquals(3, res?.counts?.get("2026-11-05"))
     }
 
     @Test fun streakCountsConsecutiveDaysIncludingToday() {
@@ -63,16 +64,17 @@ class StreakTest {
         assertEquals(Mood.SLEEPY, Streak.compute(c, 22, 0, LocalDateTime.of(2026, 11, 6, 22, 30)).mood)
     }
 
-    @Test fun calculatesLongestStreak() {
-        // 4-day streak earlier, then 1-day break, then 2-day streak now
-        val c = cache(
-            "2026-10-01" to 1, "2026-10-02" to 2, "2026-10-03" to 1, "2026-10-04" to 3,
-            "2026-11-05" to 1, "2026-11-06" to 2
+    @Test fun calculatesLongestStreakAndCounts() {
+        val c = Streak.encode(
+            mapOf("2026-10-01" to 1, "2026-10-02" to 2, "2026-10-03" to 1, "2026-10-04" to 3, "2026-11-05" to 1, "2026-11-06" to 2),
+            mapOf("2026-10-01" to 2, "2026-10-02" to 4, "2026-10-03" to 1, "2026-10-04" to 5, "2026-11-05" to 3, "2026-11-06" to 6)
         )
         val s = Streak.compute(c, 22, 0, now)
         assertEquals(2, s.streak)
         assertEquals(4, s.longestStreak)
-        assertEquals(10, s.totalContributions)
+        assertEquals(21, s.totalContributions)
+        assertEquals(6, s.todayCommits)
+        assertEquals(9, s.thisWeekCommits)
     }
 
     @Test fun brokenStreakIsZero() {

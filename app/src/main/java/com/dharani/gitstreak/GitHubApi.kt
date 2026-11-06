@@ -9,12 +9,14 @@ import java.time.LocalDate
 data class CalendarResult(
     val data: Map<String, Int>,
     val totalContributions: Int? = null,
-    val username: String? = null
+    val username: String? = null,
+    val counts: Map<String, Int> = emptyMap()
 )
 
 object GitHubApi {
     private val dateRe = Regex("data-date=\"([0-9-]+)\"")
     private val levelRe = Regex("data-level=\"(\\d)\"")
+    private val countRe = Regex("data-count=\"(\\d+)\"")
 
     /** Parses GitHub's contribution calendar HTML into date -> level (0..4). Null if nothing found. */
     fun parse(html: String): Map<String, Int>? {
@@ -27,26 +29,36 @@ object GitHubApi {
         return if (out.isEmpty()) null else out
     }
 
-    /** Parses GitHub GraphQL API JSON response into CalendarResult. */
+    /** Parses GitHub's HTML calendar and extracts both level and exact counts where available. */
+    fun parseHtmlDetailed(html: String, username: String): CalendarResult? {
+        val levels = HashMap<String, Int>()
+        val counts = HashMap<String, Int>()
+        for (tag in Regex("<td[^>]*>").findAll(html)) {
+            val t = tag.value
+            val d = dateRe.find(t)?.groupValues?.get(1) ?: continue
+            val lv = levelRe.find(t)?.groupValues?.get(1)?.toInt() ?: 0
+            val cnt = countRe.find(t)?.groupValues?.get(1)?.toIntOrNull() ?: lv
+            levels[d] = lv
+            counts[d] = cnt
+        }
+        return if (levels.isEmpty()) null else CalendarResult(levels, username = username, counts = counts)
+    }
+
+    /** Parses GitHub GraphQL API JSON response into CalendarResult with exact daily commit counts. */
     fun parseGraphQL(json: String): CalendarResult? {
         if (!json.contains("contributionCalendar")) return null
-        val out = HashMap<String, Int>()
+        val levels = HashMap<String, Int>()
+        val counts = HashMap<String, Int>()
 
-        // Match date and level within contributionDays objects
-        val pattern1 = Regex("""\{[^{}]*"date"\s*:\s*"([0-9-]+)"[^{}]*"contributionLevel"\s*:\s*"([A-Z_]+)"[^{}]*\}""")
-        for (m in pattern1.findAll(json)) {
+        val blockPattern = Regex("""\{[^{}]*"date"\s*:\s*"([0-9-]+)"[^{}]*\}""")
+        for (m in blockPattern.findAll(json)) {
+            val block = m.value
             val date = m.groupValues[1]
-            val level = levelFromName(m.groupValues[2])
-            out[date] = level
-        }
-
-        if (out.isEmpty()) {
-            val pattern2 = Regex("""\{[^{}]*"contributionLevel"\s*:\s*"([A-Z_]+)"[^{}]*"date"\s*:\s*"([0-9-]+)"[^{}]*\}""")
-            for (m in pattern2.findAll(json)) {
-                val level = levelFromName(m.groupValues[1])
-                val date = m.groupValues[2]
-                out[date] = level
-            }
+            val levelStr = Regex(""""contributionLevel"\s*:\s*"([A-Z_]+)"""").find(block)?.groupValues?.get(1) ?: "NONE"
+            val count = Regex(""""contributionCount"\s*:\s*(\d+)""").find(block)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+            val lv = levelFromName(levelStr)
+            levels[date] = lv
+            counts[date] = count
         }
 
         val totalRe = Regex(""""totalContributions"\s*:\s*(\d+)""")
@@ -55,7 +67,7 @@ object GitHubApi {
         val loginRe = Regex(""""login"\s*:\s*"([^"]+)"""")
         val login = loginRe.find(json)?.groupValues?.get(1)
 
-        return if (out.isEmpty()) null else CalendarResult(out, total, login)
+        return if (levels.isEmpty()) null else CalendarResult(levels, total, login, counts)
     }
 
     private fun levelFromName(name: String): Int = when (name.uppercase()) {
@@ -129,8 +141,7 @@ object GitHubApi {
         c.readTimeout = 15000
         if (c.responseCode == 200) {
             val html = c.inputStream.bufferedReader().readText()
-            val map = parse(html)
-            if (map != null) CalendarResult(map, username = user.trim()) else null
+            parseHtmlDetailed(html, user.trim())
         } else {
             null
         }
