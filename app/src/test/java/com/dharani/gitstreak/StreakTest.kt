@@ -1,0 +1,82 @@
+package com.dharani.gitstreak
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDateTime
+
+class StreakTest {
+    private val now = LocalDateTime.of(2026, 11, 6, 18, 0) // 6:00 PM
+    private fun cache(vararg days: Pair<String, Int>) = Streak.encode(mapOf(*days))
+
+    @Test fun parsesGithubHtml() {
+        val html = """<td tabindex="0" data-ix="0" data-date="2026-11-05" id="x" data-level="2" class="ContributionCalendar-day"></td>
+            <td data-date="2026-11-06" data-level="0"></td><td>ignore</td>"""
+        assertEquals(mapOf("2026-11-05" to 2, "2026-11-06" to 0), GitHubApi.parse(html))
+        assertNull(GitHubApi.parse("<html>nothing</html>"))
+    }
+
+    @Test fun parsesGraphQLResponse() {
+        val json = """
+        {
+          "data": {
+            "user": {
+              "login": "octocat",
+              "contributionsCollection": {
+                "contributionCalendar": {
+                  "totalContributions": 1337,
+                  "weeks": [
+                    {
+                      "contributionDays": [
+                        { "date": "2026-11-04", "contributionLevel": "FIRST_QUARTILE", "contributionCount": 1 },
+                        { "date": "2026-11-05", "contributionLevel": "SECOND_QUARTILE", "contributionCount": 3 },
+                        { "date": "2026-11-06", "contributionLevel": "NONE", "contributionCount": 0 }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+        """.trimIndent()
+        val res = GitHubApi.parseGraphQL(json)
+        assertNotNull(res)
+        assertEquals("octocat", res?.username)
+        assertEquals(1337, res?.totalContributions)
+        assertEquals(1, res?.data?.get("2026-11-04"))
+        assertEquals(2, res?.data?.get("2026-11-05"))
+        assertEquals(0, res?.data?.get("2026-11-06"))
+    }
+
+    @Test fun streakCountsConsecutiveDaysIncludingToday() {
+        val s = Streak.compute(cache("2026-11-06" to 1, "2026-11-05" to 3, "2026-11-04" to 1, "2026-11-02" to 2), 22, 0, now)
+        assertEquals(3, s.streak); assertEquals(Mood.HAPPY, s.mood)
+    }
+
+    @Test fun streakSurvivesUntilDeadlineIfTodayMissing() {
+        val c = cache("2026-11-05" to 1, "2026-11-04" to 1)
+        assertEquals(2, Streak.compute(c, 22, 0, now).streak)
+        assertEquals(Mood.OK, Streak.compute(c, 22, 0, LocalDateTime.of(2026, 11, 6, 12, 0)).mood)
+        assertEquals(Mood.WORRIED, Streak.compute(c, 22, 0, LocalDateTime.of(2026, 11, 6, 20, 30)).mood)
+        assertEquals(Mood.SLEEPY, Streak.compute(c, 22, 0, LocalDateTime.of(2026, 11, 6, 22, 30)).mood)
+    }
+
+    @Test fun calculatesLongestStreak() {
+        // 4-day streak earlier, then 1-day break, then 2-day streak now
+        val c = cache(
+            "2026-10-01" to 1, "2026-10-02" to 2, "2026-10-03" to 1, "2026-10-04" to 3,
+            "2026-11-05" to 1, "2026-11-06" to 2
+        )
+        val s = Streak.compute(c, 22, 0, now)
+        assertEquals(2, s.streak)
+        assertEquals(4, s.longestStreak)
+        assertEquals(10, s.totalContributions)
+    }
+
+    @Test fun brokenStreakIsZero() {
+        assertEquals(0, Streak.compute(cache("2026-11-03" to 4), 22, 0, now).streak)
+        assertEquals(0, Streak.compute("", 22, 0, now).streak)
+    }
+}
