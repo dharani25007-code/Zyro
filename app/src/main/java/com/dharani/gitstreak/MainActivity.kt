@@ -2,7 +2,10 @@ package com.dharani.gitstreak
 
 import android.Manifest
 import android.app.Activity
+import android.app.PendingIntent
 import android.app.TimePickerDialog
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -54,6 +57,27 @@ class MainActivity : Activity() {
 
         fun updatePreview() {
             preview.setImageBitmap(Renderer.render(this@MainActivity, p))
+        }
+
+        fun pinWidget() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val appWidgetManager = getSystemService(AppWidgetManager::class.java)
+                val myProvider = ComponentName(this, StreakWidget::class.java)
+                if (appWidgetManager != null && appWidgetManager.isRequestPinAppWidgetSupported) {
+                    val successCallback = PendingIntent.getBroadcast(
+                        this, 0,
+                        Intent(this, StreakWidget::class.java).apply {
+                            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        },
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    appWidgetManager.requestPinAppWidget(myProvider, null, successCallback)
+                } else {
+                    Toast.makeText(this, "Long-press Home Screen > Widgets > GitStreak to place it.", Toast.LENGTH_LONG).show()
+                }
+            } else {
+                Toast.makeText(this, "Long-press Home Screen > Widgets > GitStreak to place it.", Toast.LENGTH_LONG).show()
+            }
         }
 
         // --- SECTION: GITHUB ACCOUNT & AUTH ---
@@ -146,6 +170,7 @@ class MainActivity : Activity() {
                         updatePreview()
                         StreakWidget.refresh(this)
                         Toast.makeText(this, "Connected as @${userPair.first}! Commits loaded.", Toast.LENGTH_LONG).show()
+                        pinWidget()
                     }
                 } else {
                     runOnUiThread {
@@ -229,7 +254,14 @@ class MainActivity : Activity() {
         root.addView(timeBtn)
 
         // --- SECTION: ACTIONS ---
-        root.addView(sectionTitle("Sync & Widget"))
+        root.addView(sectionTitle("Home Screen Widget"))
+
+        val pinBtn = Button(this).apply {
+            text = "📲 Add Widget to Home Screen"
+            setOnClickListener { pinWidget() }
+        }
+        root.addView(pinBtn)
+
         val save = Button(this).apply { text = "Save & Sync Widget" }
         save.setOnClickListener {
             if (p.token.isBlank()) {
@@ -252,6 +284,13 @@ class MainActivity : Activity() {
                     }
                     updatePreview()
                     StreakWidget.refresh(this)
+
+                    // Prompt to pin widget if not already added to home screen
+                    val wm = getSystemService(AppWidgetManager::class.java)
+                    val ids = wm?.getAppWidgetIds(ComponentName(this, StreakWidget::class.java))
+                    if (ids == null || ids.isEmpty()) {
+                        pinWidget()
+                    }
                 }
             }.start()
         }
@@ -274,7 +313,7 @@ class MainActivity : Activity() {
         })
 
         root.addView(TextView(this).apply {
-            text = "To place widget: Long-press home screen > Widgets > GitStreak"
+            text = "Tip: You can also long-press your home screen > Widgets > GitStreak"
             textSize = 13f
             setTextColor(Color.GRAY)
             setPadding(0, spacing, 0, spacing * 2)
