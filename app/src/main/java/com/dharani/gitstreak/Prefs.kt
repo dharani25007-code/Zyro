@@ -1,0 +1,55 @@
+package com.dharani.gitstreak
+
+import android.content.Context
+
+class Prefs(c: Context) {
+    private val p = c.getSharedPreferences("cfg", Context.MODE_PRIVATE)
+
+    var user: String
+        get() = p.getString("user", "") ?: ""
+        set(v) = p.edit().putString("user", v).apply()
+
+    var token: String
+        get() = p.getString("token", "") ?: ""
+        set(v) = p.edit().putString("token", v).apply()
+
+    var hour: Int
+        get() = p.getInt("hour", 22)
+        set(v) = p.edit().putInt("hour", v).apply()
+
+    var minute: Int
+        get() = p.getInt("minute", 0)
+        set(v) = p.edit().putInt("minute", v).apply()
+
+    var theme: String
+        get() = p.getString("theme", "github") ?: "github"
+        set(v) = p.edit().putString("theme", v).apply()
+
+    var custom: String
+        get() = p.getString("custom", "#2ea043") ?: "#2ea043"
+        set(v) = p.edit().putString("custom", v).apply()
+
+    var mascot: String
+        get() = p.getString("mascot", "octo") ?: "octo"
+        set(v) = p.edit().putString("mascot", v).apply()
+
+    var cache: String
+        get() = p.getString("cache", "") ?: ""
+        set(v) = p.edit().putString("cache", v).apply()
+
+    var totalContributions: Int
+        get() = p.getInt("totalContribs", 0)
+        set(v) = p.edit().putInt("totalContribs", v).apply()
+
+    var longestStreak: Int
+        get() = p.getInt("longestStreak", 0)
+        set(v) = p.edit().putInt("longestStreak", v).apply()
+
+    var lastSync: Long
+        get() = p.getLong("lastSync", 0L)
+        set(v) = p.edit().putLong("lastSync", v).apply()
+
+    var lastNotify: Long
+        get() = p.getLong("lastNotify", 0L)
+        set(v) = p.edit().putLong("lastNotify", v).apply()
+}
