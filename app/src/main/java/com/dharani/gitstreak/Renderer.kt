@@ -56,10 +56,9 @@ object Renderer {
 
     fun fmt(h: Int, m: Int) = String.format("%d:%02d %s", if (h % 12 == 0) 12 else h % 12, m, if (h < 12) "AM" else "PM")
 
-    fun render(c: Context, p: Prefs, targetW: Int = 880, targetH: Int = 400): Bitmap {
-        val isCompact = targetW < 520
-        val w = if (isCompact) 440 else targetW.coerceAtLeast(600)
-        val h = targetH.coerceAtLeast(360)
+    fun render(c: Context, p: Prefs): Bitmap {
+        val w = 880
+        val h = 400
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(bmp)
         val st = Streak.compute(p)
@@ -79,43 +78,7 @@ object Renderer {
         cv.drawRoundRect(RectF(1.25f, 1.25f, w - 1.25f, h - 1.25f), 56f, 56f, pt)
         pt.style = Paint.Style.FILL
 
-        val today = LocalDate.now()
-        val inspectedDate = if (p.inspectedDayOffset != 0) today.plusDays(p.inspectedDayOffset.toLong()) else null
-
-        if (isCompact) {
-            // --- COMPACT 2x2 DUOLINGO-STYLE LAYOUT ---
-            flame(cv, 30f, 30f, theme)
-
-            pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 100f
-            cv.drawText(st.streak.toString(), 135f, 115f, pt)
-
-            pt.typeface = Typeface.DEFAULT; pt.textSize = 26f; pt.color = Color.argb(200, 255, 255, 255)
-            val sub = if (st.longestStreak > 0) "day streak • best ${st.longestStreak}d" else "day streak"
-            cv.drawText(sub, 36f, 160f, pt)
-
-            val mascotX = 100f; val mascotY = 275f; val mascotR = 64f
-            when (p.mascot) {
-                "owl" -> mascotOwl(cv, mascotX, mascotY, mascotR, st.mood, th)
-                "flame" -> mascotFlame(cv, mascotX, mascotY, mascotR, st.mood, th)
-                else -> mascotOcto(cv, mascotX, mascotY, mascotR, st.mood, th)
-            }
-
-            pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 28f
-            val commitCount = if (st.todayCommits > 0) st.todayCommits else (st.counts[today.minusDays(1).toString()] ?: 0)
-            val commitText = if (commitCount > 0) "$commitCount ${if (commitCount == 1) "commit" else "commits"}" else "0 commits"
-            cv.drawText(commitText, 195f, 260f, pt)
-
-            pt.typeface = Typeface.DEFAULT; pt.textSize = 24f; pt.color = Color.argb(210, 255, 255, 255)
-            val status = if (st.done) "Done today! 🎉" else "${st.minsLeft}m left"
-            cv.drawText(status, 195f, 295f, pt)
-
-            pt.textSize = 20f; pt.color = Color.argb(160, 255, 255, 255)
-            cv.drawText("Tap: stats • 2x: app", 36f, 365f, pt)
-
-            return bmp
-        }
-
-        // --- FULL WIDE 4x2 / 4x3 LAYOUT ---
+        // Left Section: Flame, Streak Count, Best
         flame(cv, 36f, 34f, theme)
 
         pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 120f
@@ -125,6 +88,7 @@ object Renderer {
         val bestText = if (st.longestStreak > 0) "day streak • best ${st.longestStreak}d" else "day streak"
         cv.drawText(bestText, 40f, 180f, pt)
 
+        // Mascot
         val mascotX = 95f; val mascotY = 285f; val mascotR = 56f
         when (p.mascot) {
             "owl" -> mascotOwl(cv, mascotX, mascotY, mascotR, st.mood, th)
@@ -132,11 +96,12 @@ object Renderer {
             else -> mascotOcto(cv, mascotX, mascotY, mascotR, st.mood, th)
         }
 
+        // Mascot speech bubble
         val left = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m left" else "${st.minsLeft} min left"
-        val activeCommits = if (st.todayCommits > 0) st.todayCommits else (st.counts[today.minusDays(1).toString()] ?: 0)
-        val commitsTodayNote = if (activeCommits > 0) " ($activeCommits ${if (activeCommits == 1) "commit" else "commits"})" else ""
+        val activeCommits = if (st.todayCommits > 0) st.todayCommits else 0
+        val commitsNote = if (activeCommits > 0) " ($activeCommits ${if (activeCommits == 1) "commit" else "commits"})" else ""
         val (l1, l2) = when (st.mood) {
-            Mood.HAPPY -> "Done for" to "today! 🎉$commitsTodayNote"
+            Mood.HAPPY -> "Done for" to "today! 🎉$commitsNote"
             Mood.OK -> "Commit by" to fmt(p.hour, p.minute)
             Mood.WORRIED -> "Hurry up!" to left
             Mood.SLEEPY -> "Streak lost" to "Reset today"
@@ -147,29 +112,22 @@ object Renderer {
         pt.textSize = 28f; pt.color = if (st.mood == Mood.WORRIED) 0xFFFFB703.toInt() else Color.argb(220, 255, 255, 255)
         cv.drawText(l2, 175f, 312f, pt)
 
-        // Contribution graph
+        // Right Section: Contribution graph
         val x0 = 380f; val y0 = 98f; val cols = 18; val cell = 20f; val gap = 6f
-        pt.typeface = Typeface.DEFAULT; pt.textSize = 24f; pt.color = Color.argb(180, 255, 255, 255)
 
-        if (inspectedDate != null) {
-            val inspectedCount = st.counts[inspectedDate.toString()] ?: 0
-            val monthName = inspectedDate.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
-            val dayStr = "$monthName ${inspectedDate.dayOfMonth}"
-            val commitWord = if (inspectedCount == 1) "commit" else "commits"
-            pt.color = 0xFF00F0FF.toInt()
-            pt.typeface = Typeface.DEFAULT_BOLD
-            cv.drawText("📅 $dayStr: $inspectedCount $commitWord (inspecting)", x0, 68f, pt)
-        } else {
-            pt.color = Color.argb(200, 255, 255, 255)
-            pt.typeface = Typeface.DEFAULT_BOLD
-            val countText = if (st.todayCommits > 0) "Today: ${st.todayCommits} commits  •  Week: ${st.thisWeekCommits}" else "Week: ${st.thisWeekCommits} commits  •  Total: ${p.totalContributions.coerceAtLeast(st.totalContributions)}"
-            cv.drawText(countText, x0, 68f, pt)
-        }
+        // Stats Header above graph
+        pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 24f; pt.color = Color.argb(210, 255, 255, 255)
+        val todayStr = if (st.todayCommits > 0) "${st.todayCommits} ${if (st.todayCommits == 1) "commit" else "commits"} today" else "0 commits today"
+        val countText = "$todayStr  •  ${st.thisWeekCommits} this week  •  ${p.totalContributions.coerceAtLeast(st.totalContributions)} total"
+        cv.drawText(countText, x0, 68f, pt)
 
+        // Footer info below graph
         pt.typeface = Typeface.DEFAULT; pt.textSize = 21f; pt.color = Color.argb(160, 255, 255, 255)
         val authBadge = if (p.token.isNotBlank()) "🔒 Auth • " else ""
-        cv.drawText("${authBadge}Deadline ${fmt(p.hour, p.minute)} • 1-tap: stats, 2-tap: app", x0, 335f, pt)
+        cv.drawText("${authBadge}Deadline ${fmt(p.hour, p.minute)} • 1-tap: sync & stats • 2-tap: app", x0, 335f, pt)
 
+        // Draw 18-week contribution tiles
+        val today = LocalDate.now()
         val dow = today.dayOfWeek.value % 7
         val start = today.minusDays((dow + 7 * (cols - 1)).toLong())
         val alpha = intArrayOf(35, 110, 160, 210, 255)
@@ -186,10 +144,7 @@ object Renderer {
             val r = RectF(x0 + col * (cell + gap), y0 + row * (cell + gap), x0 + col * (cell + gap) + cell, y0 + row * (cell + gap) + cell)
             cv.drawRoundRect(r, 5f, 5f, pt)
 
-            if (inspectedDate != null && date == inspectedDate) {
-                pt.style = Paint.Style.STROKE; pt.strokeWidth = 4f; pt.color = 0xFF00F0FF.toInt()
-                cv.drawRoundRect(RectF(r.left - 2, r.top - 2, r.right + 2, r.bottom + 2), 7f, 7f, pt)
-            } else if (date == today) {
+            if (date == today) {
                 pt.style = Paint.Style.STROKE; pt.strokeWidth = 3f; pt.color = Color.WHITE
                 cv.drawRoundRect(r, 5f, 5f, pt)
             }
