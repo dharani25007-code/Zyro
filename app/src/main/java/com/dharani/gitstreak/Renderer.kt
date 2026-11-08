@@ -68,55 +68,86 @@ object Renderer {
 
         // Card background gradient
         pt.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), theme.bgStart, theme.bgEnd, Shader.TileMode.CLAMP)
-        cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 56f, 56f, pt)
+        cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 48f, 48f, pt)
         pt.shader = null
 
         // Glassmorphic subtle border
         pt.style = Paint.Style.STROKE
         pt.strokeWidth = 2.5f
         pt.color = Color.argb(45, 255, 255, 255)
-        cv.drawRoundRect(RectF(1.25f, 1.25f, w - 1.25f, h - 1.25f), 56f, 56f, pt)
+        cv.drawRoundRect(RectF(1.25f, 1.25f, w - 1.25f, h - 1.25f), 48f, 48f, pt)
         pt.style = Paint.Style.FILL
 
         // Left Section: Flame, Streak Count, Best
-        flame(cv, 36f, 34f, theme)
+        flame(cv, 40f, 38f, theme)
 
-        pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 120f
-        cv.drawText(st.streak.toString(), 150f, 130f, pt)
+        pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 115f
+        cv.drawText(st.streak.toString(), 155f, 130f, pt)
 
-        pt.typeface = Typeface.DEFAULT; pt.textSize = 28f; pt.color = Color.argb(200, 255, 255, 255)
-        val bestText = if (st.longestStreak > 0) "day streak • best ${st.longestStreak}d" else "day streak"
-        cv.drawText(bestText, 40f, 180f, pt)
+        pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 25f; pt.color = Color.argb(200, 255, 255, 255)
+        val bestText = if (st.longestStreak > 0) "DAY STREAK • BEST ${st.longestStreak}d" else "DAY STREAK"
+        cv.drawText(bestText, 44f, 180f, pt)
 
-        // Mascot
-        val mascotX = 95f; val mascotY = 285f; val mascotR = 56f
-        when (p.mascot) {
-            "owl" -> mascotOwl(cv, mascotX, mascotY, mascotR, st.mood, th)
-            "flame" -> mascotFlame(cv, mascotX, mascotY, mascotR, st.mood, th)
-            else -> mascotOcto(cv, mascotX, mascotY, mascotR, st.mood, th)
+        // Developer Daily Status Pill Card
+        val cardRect = RectF(38f, 215f, 345f, 355f)
+        pt.style = Paint.Style.FILL
+        pt.color = Color.argb(35, 255, 255, 255)
+        cv.drawRoundRect(cardRect, 20f, 20f, pt)
+
+        pt.style = Paint.Style.STROKE
+        pt.strokeWidth = 1.8f
+        pt.color = Color.argb(40, 255, 255, 255)
+        cv.drawRoundRect(cardRect, 20f, 20f, pt)
+        pt.style = Paint.Style.FILL
+
+        if (p.user.isBlank() && p.token.isBlank()) {
+            pt.color = 0xFF58A6FF.toInt()
+            cv.drawCircle(65f, 250f, 8f, pt)
+            pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 20f
+            cv.drawText("GET STARTED", 85f, 257f, pt)
+
+            pt.color = Color.WHITE; pt.textSize = 28f
+            cv.drawText("Open App to Setup", 60f, 298f, pt)
+
+            pt.color = Color.argb(180, 255, 255, 255); pt.typeface = Typeface.DEFAULT; pt.textSize = 20f
+            cv.drawText("Connect GitHub account", 60f, 332f, pt)
+        } else if (st.todayCommits > 0) {
+            // Active status
+            pt.color = 0xFF2EA043.toInt()
+            cv.drawCircle(65f, 250f, 8f, pt)
+            pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 20f
+            cv.drawText("ACTIVE TODAY", 85f, 257f, pt)
+
+            pt.color = Color.WHITE; pt.textSize = 32f
+            val commitWord = if (st.todayCommits == 1) "commit" else "commits"
+            cv.drawText("${st.todayCommits} $commitWord", 60f, 298f, pt)
+
+            pt.color = 0xFF56D364.toInt(); pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 21f
+            cv.drawText("✓ Daily goal completed", 60f, 332f, pt)
+        } else {
+            // Pending status
+            val isDue = st.minsLeft in 0..120
+            val dotColor = if (isDue) 0xFFFFB703.toInt() else Color.argb(200, 255, 255, 255)
+            pt.color = dotColor
+            cv.drawCircle(65f, 250f, 8f, pt)
+            pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 20f
+            cv.drawText("DAILY GOAL PENDING", 85f, 257f, pt)
+
+            pt.color = Color.WHITE; pt.textSize = 30f
+            cv.drawText("0 commits today", 60f, 298f, pt)
+
+            val leftStr = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m" else "${st.minsLeft}m"
+            val subMsg = if (st.minsLeft >= 0) "Due by ${fmt(p.hour, p.minute)} ($leftStr left)" else "Streak missed • Commit now"
+            pt.color = if (isDue) 0xFFFFB703.toInt() else Color.argb(180, 255, 255, 255)
+            pt.typeface = Typeface.DEFAULT; pt.textSize = 20f
+            cv.drawText(subMsg, 60f, 332f, pt)
         }
-
-        // Mascot speech bubble
-        val left = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m left" else "${st.minsLeft} min left"
-        val activeCommits = if (st.todayCommits > 0) st.todayCommits else 0
-        val commitsNote = if (activeCommits > 0) " ($activeCommits ${if (activeCommits == 1) "commit" else "commits"})" else ""
-        val (l1, l2) = when (st.mood) {
-            Mood.HAPPY -> "Done for" to "today! 🎉$commitsNote"
-            Mood.OK -> "Commit by" to fmt(p.hour, p.minute)
-            Mood.WORRIED -> "Hurry up!" to left
-            Mood.SLEEPY -> "Streak lost" to "Reset today"
-        }.let { if (p.user.isBlank() && p.token.isBlank()) ("Open app" to "to set up") else it }
-
-        pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 30f
-        cv.drawText(l1, 175f, 272f, pt)
-        pt.textSize = 28f; pt.color = if (st.mood == Mood.WORRIED) 0xFFFFB703.toInt() else Color.argb(220, 255, 255, 255)
-        cv.drawText(l2, 175f, 312f, pt)
 
         // Right Section: Contribution graph
         val x0 = 380f; val y0 = 98f; val cols = 18; val cell = 20f; val gap = 6f
 
         // Stats Header above graph
-        pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 24f; pt.color = Color.argb(210, 255, 255, 255)
+        pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 23f; pt.color = Color.argb(210, 255, 255, 255)
         val todayStr = if (st.todayCommits > 0) "${st.todayCommits} ${if (st.todayCommits == 1) "commit" else "commits"} today" else "0 commits today"
         val countText = "$todayStr  •  ${st.thisWeekCommits} this week  •  ${p.totalContributions.coerceAtLeast(st.totalContributions)} total"
         cv.drawText(countText, x0, 68f, pt)
@@ -124,7 +155,8 @@ object Renderer {
         // Footer info below graph
         pt.typeface = Typeface.DEFAULT; pt.textSize = 21f; pt.color = Color.argb(160, 255, 255, 255)
         val authBadge = if (p.token.isNotBlank()) "🔒 Auth • " else ""
-        cv.drawText("${authBadge}Deadline ${fmt(p.hour, p.minute)} • 1-tap: sync & stats • 2-tap: app", x0, 335f, pt)
+        val userLabel = if (p.user.isNotBlank()) "@${p.user} • " else ""
+        cv.drawText("${authBadge}${userLabel}Deadline ${fmt(p.hour, p.minute)} • 1-tap: sync • 2-tap: app", x0, 335f, pt)
 
         // Draw 18-week contribution tiles
         val today = LocalDate.now()
@@ -172,290 +204,5 @@ object Renderer {
         cv.drawPath(outer, outerPaint)
         cv.drawPath(inner, innerPaint)
         cv.restore()
-    }
-
-    private fun mascotOcto(cv: Canvas, cx: Float, cy: Float, r: Float, mood: Mood, th: Int) {
-        val bodyColor = if (mood == Mood.SLEEPY) mix(th, 0xFF8D99AE.toInt(), 0.4f) else mix(th, Color.WHITE, 0.22f)
-        val innerEarColor = 0xFFFFCAD4.toInt()
-        val darkInk = 0xFF1D2D44.toInt()
-        val blushColor = Color.argb(90, 255, 90, 130)
-
-        val pt = Paint(Paint.ANTI_ALIAS_FLAG)
-
-        val leftEar = Path().apply {
-            moveTo(cx - r * 0.78f, cy - r * 0.35f)
-            lineTo(cx - r * 0.72f, cy - r * 1.12f)
-            lineTo(cx - r * 0.22f, cy - r * 0.75f)
-            close()
-        }
-        val rightEar = Path().apply {
-            moveTo(cx + r * 0.78f, cy - r * 0.35f)
-            lineTo(cx + r * 0.72f, cy - r * 1.12f)
-            lineTo(cx + r * 0.22f, cy - r * 0.75f)
-            close()
-        }
-        pt.color = bodyColor; pt.style = Paint.Style.FILL
-        cv.drawPath(leftEar, pt)
-        cv.drawPath(rightEar, pt)
-
-        pt.color = innerEarColor
-        val leftInner = Path().apply {
-            moveTo(cx - r * 0.70f, cy - r * 0.40f)
-            lineTo(cx - r * 0.66f, cy - r * 0.98f)
-            lineTo(cx - r * 0.30f, cy - r * 0.72f)
-            close()
-        }
-        val rightInner = Path().apply {
-            moveTo(cx + r * 0.70f, cy - r * 0.40f)
-            lineTo(cx + r * 0.66f, cy - r * 0.98f)
-            lineTo(cx + r * 0.30f, cy - r * 0.72f)
-            close()
-        }
-        cv.drawPath(leftInner, pt)
-        cv.drawPath(rightInner, pt)
-
-        pt.color = bodyColor
-        cv.drawRoundRect(RectF(cx - r * 0.95f, cy - r * 0.82f, cx + r * 0.95f, cy + r * 0.92f), r * 0.85f, r * 0.85f, pt)
-
-        pt.color = mix(bodyColor, Color.WHITE, 0.38f)
-        cv.drawRoundRect(RectF(cx - r * 0.58f, cy - r * 0.15f, cx + r * 0.58f, cy + r * 0.82f), r * 0.5f, r * 0.5f, pt)
-
-        pt.color = bodyColor
-        cv.drawCircle(cx - r * 0.42f, cy + r * 0.88f, r * 0.18f, pt)
-        cv.drawCircle(cx + r * 0.42f, cy + r * 0.88f, r * 0.18f, pt)
-
-        if (mood == Mood.HAPPY || mood == Mood.OK) {
-            pt.color = blushColor
-            cv.drawCircle(cx - r * 0.52f, cy + r * 0.15f, r * 0.16f, pt)
-            cv.drawCircle(cx + r * 0.52f, cy + r * 0.15f, r * 0.16f, pt)
-        }
-
-        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = darkInk; style = Paint.Style.STROKE; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND
-        }
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = darkInk; style = Paint.Style.FILL }
-
-        val ex = r * 0.36f; val ey = cy - r * 0.12f
-
-        when (mood) {
-            Mood.HAPPY -> {
-                for (s in listOf(-1f, 1f)) {
-                    val x = cx + s * ex
-                    cv.drawArc(RectF(x - 14f, ey - 10f, x + 14f, ey + 14f), 180f, 180f, false, line)
-                }
-                val mouthPath = Path().apply {
-                    moveTo(cx - 16f, cy + 10f)
-                    quadTo(cx, cy + 34f, cx + 16f, cy + 10f)
-                    close()
-                }
-                cv.drawPath(mouthPath, fill)
-                val tongue = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF6B6B.toInt() }
-                cv.drawCircle(cx, cy + 24f, 8f, tongue)
-
-                line.strokeWidth = 6f
-                cv.drawLine(cx - r * 0.8f, cy + 10f, cx - r * 1.05f, cy - 20f, line)
-                cv.drawLine(cx + r * 0.8f, cy + 10f, cx + r * 1.05f, cy - 20f, line)
-            }
-            Mood.OK -> {
-                for (s in listOf(-1f, 1f)) {
-                    val x = cx + s * ex
-                    cv.drawCircle(x, ey, 10f, fill)
-                    pt.color = Color.WHITE
-                    cv.drawCircle(x - 3f, ey - 3f, 3.5f, pt)
-                    cv.drawCircle(x + 3f, ey + 3f, 1.5f, pt)
-                }
-                cv.drawArc(RectF(cx - 14f, cy + 10f, cx, cy + 24f), 0f, 160f, false, line)
-                cv.drawArc(RectF(cx, cy + 10f, cx + 14f, cy + 24f), 20f, 160f, false, line)
-            }
-            Mood.WORRIED -> {
-                for (s in listOf(-1f, 1f)) {
-                    val x = cx + s * ex
-                    cv.drawCircle(x, ey, 8f, fill)
-                    cv.drawCircle(x - 2f, ey - 2f, 2.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-                    cv.drawLine(x - s * 14f, ey - 20f, x + s * 10f, ey - 12f, line)
-                }
-                val wave = Path().apply {
-                    moveTo(cx - 14f, cy + 22f)
-                    quadTo(cx - 7f, cy + 16f, cx, cy + 22f)
-                    quadTo(cx + 7f, cy + 28f, cx + 14f, cy + 22f)
-                }
-                cv.drawPath(wave, line)
-
-                val drop = Path().apply {
-                    moveTo(cx + r * 0.72f, cy - r * 0.55f)
-                    cubicTo(cx + r * 0.85f, cy - r * 0.35f, cx + r * 0.82f, cy - r * 0.15f, cx + r * 0.70f, cy - r * 0.15f)
-                    cubicTo(cx + r * 0.58f, cy - r * 0.15f, cx + r * 0.55f, cy - r * 0.35f, cx + r * 0.72f, cy - r * 0.55f)
-                    close()
-                }
-                cv.drawPath(drop, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF48CAE4.toInt() })
-                cv.drawCircle(cx + r * 0.68f, cy - r * 0.25f, 2.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-            }
-            Mood.SLEEPY -> {
-                for (s in listOf(-1f, 1f)) {
-                    val x = cx + s * ex
-                    cv.drawArc(RectF(x - 12f, ey - 14f, x + 12f, ey + 4f), 0f, 180f, false, line)
-                }
-                cv.drawCircle(cx, cy + 20f, 5f, fill)
-
-                val cap = Path().apply {
-                    moveTo(cx - r * 0.8f, cy - r * 0.45f)
-                    lineTo(cx - r * 0.15f, cy - r * 0.95f)
-                    lineTo(cx - r * 1.15f, cy - r * 1.1f)
-                    close()
-                }
-                cv.drawPath(cap, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF7209B7.toInt() })
-                cv.drawCircle(cx - r * 1.15f, cy - r * 1.1f, 9f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-
-                val zPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD
-                }
-                zPaint.textSize = 28f; cv.drawText("Z", cx + r * 0.65f, cy - r * 0.65f, zPaint)
-                zPaint.textSize = 20f; cv.drawText("z", cx + r * 0.88f, cy - r * 0.95f, zPaint)
-            }
-        }
-    }
-
-    private fun mascotOwl(cv: Canvas, cx: Float, cy: Float, r: Float, mood: Mood, th: Int) {
-        val owlGreen = if (mood == Mood.SLEEPY) mix(th, 0xFF6B705C.toInt(), 0.4f) else mix(0xFF58CC02.toInt(), th, 0.25f)
-        val darkInk = 0xFF1B263B.toInt()
-        val pt = Paint(Paint.ANTI_ALIAS_FLAG)
-
-        val leftTuft = Path().apply {
-            moveTo(cx - r * 0.8f, cy - r * 0.4f); lineTo(cx - r * 0.85f, cy - r * 1.05f); lineTo(cx - r * 0.35f, cy - r * 0.85f); close()
-        }
-        val rightTuft = Path().apply {
-            moveTo(cx + r * 0.8f, cy - r * 0.4f); lineTo(cx + r * 0.85f, cy - r * 1.05f); lineTo(cx + r * 0.35f, cy - r * 0.85f); close()
-        }
-        pt.color = owlGreen
-        cv.drawPath(leftTuft, pt); cv.drawPath(rightTuft, pt)
-
-        cv.drawOval(RectF(cx - r * 0.92f, cy - r * 0.82f, cx + r * 0.92f, cy + r * 0.92f), pt)
-
-        pt.color = mix(owlGreen, Color.WHITE, 0.4f)
-        cv.drawOval(RectF(cx - r * 0.62f, cy - r * 0.1f, cx + r * 0.62f, cy + r * 0.82f), pt)
-
-        pt.color = 0xFFFF9F1C.toInt()
-        cv.drawCircle(cx - r * 0.35f, cy + r * 0.9f, r * 0.15f, pt)
-        cv.drawCircle(cx + r * 0.35f, cy + r * 0.9f, r * 0.15f, pt)
-
-        val ex = r * 0.38f; val ey = cy - r * 0.2f
-        pt.color = Color.WHITE
-        cv.drawCircle(cx - ex, ey, r * 0.32f, pt)
-        cv.drawCircle(cx + ex, ey, r * 0.32f, pt)
-
-        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = darkInk; style = Paint.Style.STROKE; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND
-        }
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = darkInk; style = Paint.Style.FILL }
-
-        when (mood) {
-            Mood.HAPPY -> {
-                for (s in listOf(-1f, 1f)) {
-                    val x = cx + s * ex
-                    cv.drawCircle(x, ey, 11f, fill)
-                    cv.drawCircle(x - 3f, ey - 3f, 4f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-                }
-                val beak = Path().apply {
-                    moveTo(cx - 14f, ey + 10f); lineTo(cx + 14f, ey + 10f); lineTo(cx, ey + 30f); close()
-                }
-                cv.drawPath(beak, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9F1C.toInt() })
-                pt.color = owlGreen
-                cv.drawOval(RectF(cx - r * 1.25f, cy - r * 0.6f, cx - r * 0.7f, cy + r * 0.2f), pt)
-                cv.drawOval(RectF(cx + r * 0.7f, cy - r * 0.6f, cx + r * 1.25f, cy + r * 0.2f), pt)
-            }
-            Mood.OK -> {
-                for (s in listOf(-1f, 1f)) {
-                    val x = cx + s * ex
-                    cv.drawCircle(x, ey, 9f, fill)
-                    cv.drawCircle(x - 2f, ey - 2f, 3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-                }
-                val beak = Path().apply {
-                    moveTo(cx - 10f, ey + 10f); lineTo(cx + 10f, ey + 10f); lineTo(cx, ey + 24f); close()
-                }
-                cv.drawPath(beak, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9F1C.toInt() })
-            }
-            Mood.WORRIED -> {
-                for (s in listOf(-1f, 1f)) {
-                    val x = cx + s * ex
-                    cv.drawCircle(x, ey, 6f, fill)
-                }
-                val beak = Path().apply {
-                    moveTo(cx - 12f, ey + 12f); lineTo(cx + 12f, ey + 12f); lineTo(cx, ey + 26f); close()
-                }
-                cv.drawPath(beak, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9F1C.toInt() })
-                cv.drawCircle(cx + r * 0.75f, cy - r * 0.35f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF48CAE4.toInt() })
-            }
-            Mood.SLEEPY -> {
-                for (s in listOf(-1f, 1f)) {
-                    val x = cx + s * ex
-                    cv.drawArc(RectF(x - 12f, ey - 8f, x + 12f, ey + 12f), 0f, 180f, false, line)
-                }
-                val beak = Path().apply {
-                    moveTo(cx - 8f, ey + 12f); lineTo(cx + 8f, ey + 12f); lineTo(cx, ey + 22f); close()
-                }
-                cv.drawPath(beak, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF9F1C.toInt() })
-                val zPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 26f; typeface = Typeface.DEFAULT_BOLD }
-                cv.drawText("Z", cx + r * 0.65f, cy - r * 0.7f, zPaint)
-            }
-        }
-    }
-
-    private fun mascotFlame(cv: Canvas, cx: Float, cy: Float, r: Float, mood: Mood, th: Int) {
-        val pt = Paint(Paint.ANTI_ALIAS_FLAG)
-        val outerFlame = Path().apply {
-            moveTo(cx, cy - r * 1.25f)
-            cubicTo(cx + r * 0.5f, cy - r * 0.7f, cx + r * 1.05f, cy - r * 0.2f, cx + r * 0.95f, cy + r * 0.55f)
-            cubicTo(cx + r * 0.85f, cy + r * 0.95f, cx + r * 0.4f, cy + r * 1.05f, cx, cy + r * 1.05f)
-            cubicTo(cx - r * 0.4f, cy + r * 1.05f, cx - r * 0.85f, cy + r * 0.95f, cx - r * 0.95f, cy + r * 0.55f)
-            cubicTo(cx - r * 1.05f, cy - r * 0.2f, cx - r * 0.5f, cy - r * 0.7f, cx, cy - r * 1.25f)
-            close()
-        }
-        pt.shader = LinearGradient(cx, cy - r, cx, cy + r, 0xFFFF7A00.toInt(), 0xFFFF0055.toInt(), Shader.TileMode.CLAMP)
-        cv.drawPath(outerFlame, pt)
-        pt.shader = null
-
-        val innerFlame = Path().apply {
-            moveTo(cx, cy - r * 0.65f)
-            cubicTo(cx + r * 0.35f, cy - r * 0.3f, cx + r * 0.55f, cy + r * 0.1f, cx + r * 0.5f, cy + r * 0.65f)
-            cubicTo(cx + r * 0.4f, cy + r * 0.85f, cx, cy + r * 0.85f, cx, cy + r * 0.85f)
-            cubicTo(cx, cy + r * 0.85f, cx - r * 0.4f, cy + r * 0.85f, cx - r * 0.5f, cy + r * 0.65f)
-            cubicTo(cx - r * 0.55f, cy + r * 0.1f, cx - r * 0.35f, cy - r * 0.3f, cx, cy - r * 0.65f)
-            close()
-        }
-        pt.shader = LinearGradient(cx, cy - r * 0.5f, cx, cy + r * 0.8f, 0xFFFFE066.toInt(), 0xFFFF9F1C.toInt(), Shader.TileMode.CLAMP)
-        cv.drawPath(innerFlame, pt)
-        pt.shader = null
-
-        val darkInk = 0xFF2B0938.toInt()
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = darkInk; style = Paint.Style.FILL }
-        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = darkInk; style = Paint.Style.STROKE; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND
-        }
-
-        val ex = r * 0.32f; val ey = cy + r * 0.15f
-        when (mood) {
-            Mood.HAPPY -> {
-                for (s in listOf(-1f, 1f)) cv.drawArc(RectF(cx + s * ex - 10f, ey - 10f, cx + s * ex + 10f, ey + 10f), 180f, 180f, false, line)
-                cv.drawArc(RectF(cx - 14f, ey + 8f, cx + 14f, ey + 24f), 0f, 180f, false, line)
-            }
-            Mood.OK -> {
-                for (s in listOf(-1f, 1f)) {
-                    cv.drawCircle(cx + s * ex, ey, 8f, fill)
-                    cv.drawCircle(cx + s * ex - 2f, ey - 2f, 2.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-                }
-                cv.drawArc(RectF(cx - 10f, ey + 8f, cx + 10f, ey + 20f), 0f, 180f, false, line)
-            }
-            Mood.WORRIED -> {
-                for (s in listOf(-1f, 1f)) cv.drawCircle(cx + s * ex, ey, 6f, fill)
-                cv.drawArc(RectF(cx - 12f, ey + 14f, cx + 12f, ey + 26f), 180f, 180f, false, line)
-                cv.drawCircle(cx + r * 0.65f, ey - 14f, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF48CAE4.toInt() })
-            }
-            Mood.SLEEPY -> {
-                for (s in listOf(-1f, 1f)) cv.drawArc(RectF(cx + s * ex - 10f, ey - 8f, cx + s * ex + 10f, ey + 8f), 0f, 180f, false, line)
-                cv.drawCircle(cx, ey + 14f, 4f, fill)
-                val z = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 24f; typeface = Typeface.DEFAULT_BOLD }
-                cv.drawText("Z", cx + r * 0.6f, cy - r * 0.6f, z)
-            }
-        }
     }
 }

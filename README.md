@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <b>A Duolingo-inspired Android home-screen widget that keeps your GitHub commit streak alive.</b><br>
-  Never lose your streak again with real-time stats, responsive scaling, and expressive mascot companions.
+  <b>A sleek, developer-grade Android home-screen widget for your GitHub commit streaks.</b><br>
+  Real-time contribution heatmap, streak counter, daily goal tracking, and 15-minute background auto-refresh.
 </p>
 
 <p align="center">
@@ -24,21 +24,16 @@
 
 ## ✨ Features
 
-- **🔥 Live Streak & Record**: Real-time flame, current streak count, all-time personal best, and an 18-week contribution heat-map right on your home screen.
+- **🔥 Live Streak & Best Record**: Real-time flame badge, current streak count, all-time record, and an 18-week contribution graph on your home screen.
 - **⚡ Official GitHub Auth & GraphQL**:
   - 1-tap Personal Access Token generation (`repo`, `read:user`).
   - Tracks both **public & private contributions**.
   - High API rate limits (5,000 req/hr) via official GraphQL.
-  - Public username fallback available (no login required).
-- **🐱 Expressive Mascot Companions**:
-  - 🐱 **GitCat / Octo (Default)**: Playful feline buddy with cute expressions.
-  - 🦉 **Streak Owl**: Iconic Duolingo-style feathered guardian with alert eyes.
-  - 🔥 **Fire Sprite (Ignis)**: Dancing flame elemental radiating ember warmth.
-- **🎭 Dynamic Mood States**:
-  - 🎉 **Happy**: Celebratory poses and sparkle confetti once you commit.
-  - 🎯 **OK**: Calm, focused companion tracking your daily goal.
-  - 😰 **Worried**: Anxious expression with cartoon sweatdrop when under 2 hours remain before your deadline.
-  - 😴 **Sleepy**: Cozy nightcap and floating Zzzs if the deadline was missed.
+  - Public username mode available (no login required).
+- **📊 Daily Status Card**:
+  - Live status indicator (Active vs. Pending goal).
+  - Exact contribution count for today.
+  - Deadline countdown so you never break a streak by forgetting to commit.
 - **🎨 13 Premium Developer Themes**:
   - 🟢 **GitHub Dark (Emerald)** (`#2EA043`)
   - ⚡ **Cyberpunk Neon** (`#00F0FF` / `#FFE600`)
@@ -46,16 +41,16 @@
   - ❄️ **Nord Arctic** (`#88C0D0`)
   - ☕ **Catppuccin Mocha** (`#F5C2E7`)
   - 🌅 **Solar Sunset** (`#FF5E36`)
-  - 🖤 **Midnight OLED** (True pure black `#000000`, battery-saver)
+  - 🖤 **Midnight OLED** (Pure black `#000000`, battery-saver)
   - 🌊 **Teal Classic, Amethyst Purple, Tangerine Orange, Bubblegum Pink**
   - 🎨 **Dynamic Wallpaper (Material You)** on Android 12+
   - 🛠️ **Custom Hex** for any hex color code.
 - **📐 Fully Responsive Widget**:
-  - Scales cleanly to any home-screen grid size without clipping or layout breaking.
-  - 1-tap on widget: displays current streak & commit stats toast, plus triggers an instant background sync.
-  - Double-tap: opens the app.
-- **⏰ Custom Deadline Reminders**: Choose your cutoff time (e.g. 10:00 PM). Gentle reminder notifications fire before your deadline so you never forget to commit.
-- **🔒 Private & Direct**: Direct HTTPS communication between your device and GitHub's servers. No intermediate telemetry, no analytics, no ads.
+  - Scales cleanly to any home-screen grid size without clipping.
+  - **1-Tap**: Instantly refreshes stats in the background and shows your streak toast.
+  - **Double-Tap**: Opens the app.
+- **⏰ Custom Deadline Reminders**: Choose your daily cutoff (e.g. 10:00 PM). Gentle notifications arrive before your deadline if you haven't committed today.
+- **🔒 Private & Direct**: Direct HTTPS connection between your device and GitHub's servers. No third-party servers, no analytics, no ads.
 
 ---
 
@@ -84,12 +79,11 @@ cd GitStreak
 
 1. **Open GitStreak**.
 2. **Connect your GitHub account**:
-   - Tap **🔑 Generate GitHub Token (1-tap)** to open GitHub with the recommended read-only scopes pre-selected, create the token, and tap **Connect with Token** (enables private commits!).
+   - Tap **🔑 Generate Token with 1-Tap** to open GitHub with recommended read-only scopes pre-selected, create token, and tap **Connect & Sync Commits** (enables private commits!).
    - *Or* simply enter your public GitHub username.
-3. Choose your preferred **Mascot Companion** and **Theme**.
-4. Set your daily commit deadline and tap **Save & Sync Widget**.
-5. Tap **Add Widget to Home Screen** (or long-press your home screen > **Widgets** > drag **GitStreak** to your screen).
-6. Tap **Open Battery Settings** in the app and set GitStreak to **Unrestricted** so Android allows automatic background updates.
+3. Choose your preferred **Theme** and daily **Deadline**.
+4. Tap **📲 Add Widget to Home Screen**.
+5. Tap **Open Battery Settings** in the app and set GitStreak to **Unrestricted** so Android auto-syncs your streak every 15 minutes.
 
 ---
 
@@ -98,8 +92,8 @@ cd GitStreak
 | Component | Responsibility |
 | :--- | :--- |
 | [`GitHubApi`](app/src/main/java/com/dharani/gitstreak/GitHubApi.kt) | Communicates with GitHub's GraphQL API for private/public commits and parses exact tooltip counts. |
-| [`Streak`](app/src/main/java/com/dharani/gitstreak/Streak.kt) | Calculates active consecutive streaks, longest records, moods, and deadline countdowns. |
-| [`Renderer`](app/src/main/java/com/dharani/gitstreak/Renderer.kt) | High-res vector graphics canvas renderer for themes, mascots, flames, and 18-week contribution grid. |
+| [`Streak`](app/src/main/java/com/dharani/gitstreak/Streak.kt) | Calculates active consecutive streaks, longest records, and deadline countdowns. |
+| [`Renderer`](app/src/main/java/com/dharani/gitstreak/Renderer.kt) | High-res vector graphics canvas renderer for themes, status cards, and 18-week contribution grid. |
 | [`RefreshWorker`](app/src/main/java/com/dharani/gitstreak/RefreshWorker.kt) | Background scheduler with `WorkManager` and `AlarmManager` repeating fallback every 15 minutes. |
 | [`StreakWidget`](app/src/main/java/com/dharani/gitstreak/StreakWidget.kt) | Android `AppWidgetProvider` managing widget layout, resize options, and tap actions. |
 | [`BootReceiver`](app/src/main/java/com/dharani/gitstreak/BootReceiver.kt) | Reschedules alarms and refreshes widget state on device reboot or package updates. |
@@ -111,9 +105,3 @@ cd GitStreak
 GitStreak is free and open source software licensed under the **GNU General Public License v3.0**. See the [LICENSE](LICENSE) file for details.
 
 © 2026 Dharani Dharan M.
-
----
-
-## ⚠️ Disclaimer
-
-GitStreak is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by GitHub, Inc. or Duolingo, Inc. "GitHub" and "Duolingo" are trademarks of their respective owners.
