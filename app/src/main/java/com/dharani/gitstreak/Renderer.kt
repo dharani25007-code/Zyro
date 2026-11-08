@@ -22,17 +22,15 @@ data class CharDef(
 
 object Renderer {
     val CHARACTERS = listOf(
-        CharDef("fox_coding", "🦊 3D Coding Fox (Active)", R.drawable.char_fox_coding),
-        CharDef("pika_3d", "⚡ 3D Coding Pikachu (Active)", R.drawable.char_pikachu_3d),
-        CharDef("garfield_3d", "🐱 3D Programmer Garfield (Active)", R.drawable.char_garfield_3d),
+        CharDef("fox_coding", "🦊 3D Coding Fox", R.drawable.char_fox_coding),
         CharDef("fox", "🦊 3D Raincoat Fox", R.drawable.char_fox),
-        CharDef("pikachu", "⚡ Classic Pikachu", R.drawable.char_pikachu),
-        CharDef("garfield", "🐱 Classic Garfield", R.drawable.char_garfield),
-        CharDef("tom", "🐱🐭 Tom & Jerry", R.drawable.char_tom),
-        CharDef("doraemon", "🔔 Doraemon & Friends", R.drawable.char_doraemon),
-        CharDef("mickey", "🐭 Mickey & Minnie", R.drawable.char_mickey),
-        CharDef("mrbean", "🧸 Mr. Bean & Teddy", R.drawable.char_mrbean),
-        CharDef("princesses", "👑 Disney Princesses", R.drawable.char_princesses),
+        CharDef("garfield_3d", "🐱 3D Programmer Garfield", R.drawable.char_garfield_3d),
+        CharDef("pika_3d", "⚡ 3D Coding Pikachu", R.drawable.char_pikachu_3d),
+        CharDef("pikachu", "⚡ Pikachu", R.drawable.char_pikachu),
+        CharDef("tom", "🐱 Tom", R.drawable.char_tom),
+        CharDef("doraemon", "🔔 Doraemon", R.drawable.char_doraemon),
+        CharDef("mickey", "🐭 Mickey Mouse", R.drawable.char_mickey),
+        CharDef("mrbean", "🧸 Mr. Bean", R.drawable.char_mrbean),
         CharDef("dexter", "🔬 Dexter Lab", R.drawable.char_dexter),
         CharDef("none", "🚫 Minimalist (No Character)", 0)
     )
@@ -100,54 +98,50 @@ object Renderer {
         cv.drawRoundRect(RectF(1.25f, 1.25f, w - 1.25f, h - 1.25f), 48f, 48f, pt)
         pt.style = Paint.Style.FILL
 
-        // Left Section: Flame, Streak Count, Best
-        flame(cv, 40f, 32f, theme)
-
-        pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 105f
-        cv.drawText(st.streak.toString(), 148f, 120f, pt)
-
-        pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 23f; pt.color = Color.argb(200, 255, 255, 255)
-        val bestText = if (st.longestStreak > 0) "DAY STREAK • BEST ${st.longestStreak}d" else "DAY STREAK"
-        cv.drawText(bestText, 42f, 160f, pt)
-
-        // Character Companion - PROMINENT BIG SIZE
         val charDef = CHARACTERS.find { it.id == p.mascot } ?: CHARACTERS[0]
         val charBmp = if (charDef.resId != 0) {
             try { BitmapFactory.decodeResource(c.resources, charDef.resId) } catch (e: Exception) { null }
         } else null
 
-        val cardRect: RectF
+        val x0 = 385f
+        val y0 = 96f
+        val cols = 18
+        val cell = 20f
+        val gap = 6f
+
         if (charBmp != null) {
-            // Interactive movement & spring bounce on tap
+            // ==========================================
+            // BIG PROMINENT CHARACTER (Occupy Left Half)
+            // ==========================================
             val now = System.currentTimeMillis()
             val timeSinceTap = now - p.lastWidgetTapTime
             val bounceOffset = if (timeSinceTap in 0..1200L) {
                 val t = timeSinceTap / 1200f
-                (-22f * (1f - t) * Math.sin(t * Math.PI * 3)).toFloat()
+                (-24f * (1f - t) * Math.sin(t * Math.PI * 3)).toFloat()
             } else {
                 (Math.sin((now / 1200.0) % (2 * Math.PI)) * 2.5f).toFloat()
             }
 
-            // Big character dimensions
-            val maxH = 215f
-            val maxW = 205f
+            // Big character dimensions filling left half
+            val maxH = 340f
+            val maxW = 340f
             val scale = Math.min(maxW / charBmp.width.toFloat(), maxH / charBmp.height.toFloat())
             val charW = charBmp.width * scale
             val charH = charBmp.height * scale
-            val charX = 30f + (maxW - charW) / 2f
-            val charY = 165f + (maxH - charH) + bounceOffset
+            val charX = 20f + (350f - charW) / 2f
+            val charY = 25f + (345f - charH) + bounceOffset
 
             // 1. Realistic 3D Ground Contact Shadow (Soft Radial Gradient Ellipse)
             val shadowCX = charX + charW / 2f
-            val shadowCY = 165f + maxH + 4f
+            val shadowCY = 25f + 345f + 4f
             val shadowRadiusX = charW * 0.44f
-            val shadowRadiusY = 13f
+            val shadowRadiusY = 15f
 
             cv.save()
             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
                     shadowCX, shadowCY, shadowRadiusX,
-                    intArrayOf(Color.argb(165, 0, 0, 0), Color.argb(55, 0, 0, 0), Color.TRANSPARENT),
+                    intArrayOf(Color.argb(175, 0, 0, 0), Color.argb(60, 0, 0, 0), Color.TRANSPARENT),
                     floatArrayOf(0f, 0.6f, 1f),
                     Shader.TileMode.CLAMP
                 )
@@ -167,7 +161,7 @@ object Renderer {
             }
             cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f, glowPaint)
 
-            // 3. Draw Big Character
+            // 3. Draw Big Character (Half the widget!)
             cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), pt)
 
             // 4. Celebratory energy stars when goal completed
@@ -175,74 +169,48 @@ object Renderer {
                 drawActiveParticles(cv, charX, charY, charW, charH)
             }
 
-            // Compact status pill on the right of the big character
-            cardRect = RectF(244f, 195f, 355f, 375f)
+            // ==========================================
+            // RIGHT HALF: Streak Count Above Graph
+            // ==========================================
+            flame(cv, x0, 20f, theme, 0.62f)
+
+            pt.color = Color.WHITE
+            pt.typeface = Typeface.DEFAULT_BOLD
+            pt.textSize = 56f
+            val streakStr = st.streak.toString()
+            cv.drawText(streakStr, x0 + 64f, 68f, pt)
+
+            val streakNumWidth = pt.measureText(streakStr)
+            pt.typeface = Typeface.DEFAULT_BOLD
+            pt.textSize = 23f
+            pt.color = Color.argb(205, 255, 255, 255)
+            val bestText = if (st.longestStreak > 0) "DAY STREAK  •  BEST ${st.longestStreak}d" else "DAY STREAK"
+            cv.drawText(bestText, x0 + 74f + streakNumWidth, 64f, pt)
+
         } else {
-            // Minimalist mode: full width card
-            cardRect = RectF(38f, 205f, 345f, 370f)
-        }
+            // ==========================================
+            // MINIMALIST MODE (No Character)
+            // ==========================================
+            flame(cv, 40f, 32f, theme, 1.0f)
 
-        // Draw Status Pill / Card
-        pt.style = Paint.Style.FILL
-        pt.color = Color.argb(35, 255, 255, 255)
-        cv.drawRoundRect(cardRect, 20f, 20f, pt)
+            pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 105f
+            cv.drawText(st.streak.toString(), 148f, 120f, pt)
 
-        pt.style = Paint.Style.STROKE
-        pt.strokeWidth = 1.8f
-        pt.color = Color.argb(40, 255, 255, 255)
-        cv.drawRoundRect(cardRect, 20f, 20f, pt)
-        pt.style = Paint.Style.FILL
+            pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 23f; pt.color = Color.argb(200, 255, 255, 255)
+            val bestText = if (st.longestStreak > 0) "DAY STREAK • BEST ${st.longestStreak}d" else "DAY STREAK"
+            cv.drawText(bestText, 42f, 160f, pt)
 
-        val hasChar = (charBmp != null)
-        val padX = cardRect.left + (if (hasChar) 14f else 22f)
+            val cardRect = RectF(38f, 205f, 350f, 370f)
+            pt.style = Paint.Style.FILL
+            pt.color = Color.argb(35, 255, 255, 255)
+            cv.drawRoundRect(cardRect, 20f, 20f, pt)
+            pt.style = Paint.Style.STROKE
+            pt.strokeWidth = 1.8f
+            pt.color = Color.argb(40, 255, 255, 255)
+            cv.drawRoundRect(cardRect, 20f, 20f, pt)
+            pt.style = Paint.Style.FILL
 
-        if (hasChar) {
-            // Compact vertical status pill next to big character
-            if (p.user.isBlank() && p.token.isBlank()) {
-                pt.color = 0xFF58A6FF.toInt()
-                cv.drawCircle(cardRect.centerX(), 232f, 7f, pt)
-                pt.color = Color.WHITE; pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 20f
-                cv.drawText("SETUP", cardRect.centerX() - 32f, 268f, pt)
-                pt.color = Color.argb(190, 255, 255, 255); pt.typeface = Typeface.DEFAULT; pt.textSize = 17f
-                cv.drawText("Connect", cardRect.centerX() - 30f, 305f, pt)
-                cv.drawText("in app", cardRect.centerX() - 22f, 332f, pt)
-            } else if (st.todayCommits > 0) {
-                pt.color = 0xFF2EA043.toInt()
-                cv.drawCircle(cardRect.left + 22f, 230f, 7f, pt)
-                pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 16f
-                cv.drawText("ACTIVE", cardRect.left + 36f, 236f, pt)
-
-                pt.color = Color.WHITE; pt.textSize = 38f
-                cv.drawText(st.todayCommits.toString(), padX, 285f, pt)
-
-                pt.color = Color.argb(220, 255, 255, 255); pt.typeface = Typeface.DEFAULT; pt.textSize = 19f
-                val commitWord = if (st.todayCommits == 1) "commit" else "commits"
-                cv.drawText(commitWord, padX, 316f, pt)
-
-                pt.color = 0xFF56D364.toInt(); pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 17f
-                cv.drawText("✓ Done", padX, 350f, pt)
-            } else {
-                val isDue = st.minsLeft in 0..120
-                val dotColor = if (isDue) 0xFFFFB703.toInt() else Color.argb(200, 255, 255, 255)
-                pt.color = dotColor
-                cv.drawCircle(cardRect.left + 22f, 230f, 7f, pt)
-                pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 15f
-                cv.drawText("GOAL", cardRect.left + 36f, 236f, pt)
-
-                pt.color = Color.WHITE; pt.textSize = 38f
-                cv.drawText("0", padX, 285f, pt)
-
-                pt.color = Color.argb(220, 255, 255, 255); pt.typeface = Typeface.DEFAULT; pt.textSize = 19f
-                cv.drawText("today", padX, 316f, pt)
-
-                val leftStr = if (st.minsLeft >= 60) "${st.minsLeft / 60}h" else "${st.minsLeft}m"
-                val subMsg = if (st.minsLeft >= 0) "$leftStr left" else "Missed"
-                pt.color = if (isDue) 0xFFFFB703.toInt() else Color.argb(190, 255, 255, 255)
-                pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 17f
-                cv.drawText(subMsg, padX, 350f, pt)
-            }
-        } else {
-            // Full width card when no character
+            val padX = cardRect.left + 22f
             if (p.user.isBlank() && p.token.isBlank()) {
                 pt.color = 0xFF58A6FF.toInt()
                 cv.drawCircle(padX + 5f, 248f, 7f, pt)
@@ -277,18 +245,17 @@ object Renderer {
                 pt.typeface = Typeface.DEFAULT; pt.textSize = 20f
                 cv.drawText(subMsg, padX, 332f, pt)
             }
+
+            // Stats Header above graph in minimalist mode
+            pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 24f; pt.color = Color.argb(215, 255, 255, 255)
+            val todayStr = if (st.todayCommits > 0) "${st.todayCommits} ${if (st.todayCommits == 1) "commit" else "commits"} today" else "0 commits today"
+            val countText = "$todayStr  •  ${st.thisWeekCommits} this week  •  ${p.totalContributions.coerceAtLeast(st.totalContributions)} total"
+            cv.drawText(countText, x0, 68f, pt)
         }
 
-        // Right Section: Contribution graph
-        val x0 = 380f; val y0 = 110f; val cols = 18; val cell = 20f; val gap = 6f
-
-        // Stats Header above graph
-        pt.typeface = Typeface.DEFAULT_BOLD; pt.textSize = 24f; pt.color = Color.argb(215, 255, 255, 255)
-        val todayStr = if (st.todayCommits > 0) "${st.todayCommits} ${if (st.todayCommits == 1) "commit" else "commits"} today" else "0 commits today"
-        val countText = "$todayStr  •  ${st.thisWeekCommits} this week  •  ${p.totalContributions.coerceAtLeast(st.totalContributions)} total"
-        cv.drawText(countText, x0, 75f, pt)
-
-        // Draw 18-week contribution tiles (Spacious & Clean, no footer clutter!)
+        // ==========================================
+        // 18-WEEK CONTRIBUTION HEATMAP GRAPH
+        // ==========================================
         val today = LocalDate.now()
         val dow = today.dayOfWeek.value % 7
         val start = today.minusDays((dow + 7 * (cols - 1)).toLong())
@@ -311,6 +278,38 @@ object Renderer {
                 cv.drawRoundRect(r, 5f, 5f, pt)
             }
         }
+
+        // ==========================================
+        // STATS & TODAY'S COMMITS BELOW THE CHART
+        // ==========================================
+        val todayStr = if (st.todayCommits > 0) "${st.todayCommits} ${if (st.todayCommits == 1) "commit" else "commits"} today" else "0 commits today"
+        val countText = "$todayStr  •  ${st.thisWeekCommits} this week  •  ${p.totalContributions.coerceAtLeast(st.totalContributions)} total"
+        pt.typeface = Typeface.DEFAULT_BOLD
+        pt.textSize = 23f
+        pt.color = Color.WHITE
+        cv.drawText(countText, x0, 318f, pt)
+
+        // Goal status line below graph
+        if (p.user.isBlank() && p.token.isBlank()) {
+            pt.textSize = 20f
+            pt.typeface = Typeface.DEFAULT
+            pt.color = 0xFF58A6FF.toInt()
+            cv.drawText("⚡ Connect your GitHub account in the app", x0, 356f, pt)
+        } else if (st.todayCommits > 0) {
+            pt.textSize = 20f
+            pt.typeface = Typeface.DEFAULT_BOLD
+            pt.color = 0xFF56D364.toInt()
+            cv.drawText("✓ Daily streak goal completed!", x0, 356f, pt)
+        } else {
+            val isDue = st.minsLeft in 0..120
+            val leftStr = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m" else "${st.minsLeft}m"
+            val subMsg = if (st.minsLeft >= 0) "Daily goal pending • Due ${fmt(p.hour, p.minute)} ($leftStr left)" else "Daily streak missed • Commit now to restart"
+            pt.textSize = 20f
+            pt.typeface = Typeface.DEFAULT_BOLD
+            pt.color = if (isDue) 0xFFFFB703.toInt() else Color.argb(195, 255, 255, 255)
+            cv.drawText(subMsg, x0, 356f, pt)
+        }
+
         return bmp
     }
 
@@ -335,7 +334,7 @@ object Renderer {
         cv.drawPath(path, pt)
     }
 
-    private fun flame(cv: Canvas, x: Float, y: Float, theme: ThemeDef) {
+    private fun flame(cv: Canvas, x: Float, y: Float, theme: ThemeDef, scale: Float = 1.0f) {
         val outer = Path().apply {
             moveTo(50f, 0f); cubicTo(62f, 26f, 96f, 44f, 90f, 72f); cubicTo(86f, 94f, 68f, 100f, 50f, 100f)
             cubicTo(30f, 100f, 10f, 92f, 10f, 68f); cubicTo(10f, 50f, 26f, 40f, 34f, 20f)
@@ -345,7 +344,7 @@ object Renderer {
             moveTo(50f, 46f); cubicTo(58f, 60f, 74f, 66f, 70f, 82f); cubicTo(67f, 94f, 58f, 98f, 50f, 98f)
             cubicTo(40f, 98f, 28f, 94f, 28f, 82f); cubicTo(28f, 70f, 44f, 64f, 50f, 46f); close()
         }
-        cv.save(); cv.translate(x, y)
+        cv.save(); cv.translate(x, y); cv.scale(scale, scale)
         val outerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(20f, 0f, 80f, 100f, 0xFFFF7A00.toInt(), 0xFFFF3D00.toInt(), Shader.TileMode.CLAMP)
         }
