@@ -102,6 +102,7 @@ object Renderer {
         pt.color = Color.argb(45, 255, 255, 255)
         cv.drawRoundRect(RectF(1.25f, 1.25f, w - 1.25f, h - 1.25f), 48f, 48f, pt)
         pt.style = Paint.Style.FILL
+        pt.color = Color.WHITE
 
         val charDef = CHARACTERS.find { it.id == p.mascot } ?: CHARACTERS[0]
         val charBmp = if (charDef.resId != 0) {
@@ -159,15 +160,18 @@ object Renderer {
             val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
                     charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f,
-                    Color.argb(45, Color.red(th), Color.green(th), Color.blue(th)),
+                    Color.argb(70, Color.red(th), Color.green(th), Color.blue(th)),
                     Color.TRANSPARENT,
                     Shader.TileMode.CLAMP
                 )
             }
             cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f, glowPaint)
 
-            // 3. Draw Big Character (Half the widget!)
-            cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), pt)
+            // 3. Draw Big Character (Half the widget!) in full 100% opacity, bright and colorful
+            val charPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG).apply {
+                alpha = 255
+            }
+            cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), charPaint)
 
             // 4. Celebratory energy stars when goal completed
             if (st.todayCommits > 0) {
