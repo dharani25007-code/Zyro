@@ -52,6 +52,10 @@ object Renderer {
         ThemeDef("custom", "Custom Hex", 0xFF2EA043.toInt(), 0xFF56D364.toInt(), 0xFF0D1117.toInt(), 0xFF161B22.toInt())
     )
 
+    private val FONT_BOLD = Typeface.create("sans-serif", Typeface.BOLD)
+    private val FONT_MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private val FONT_REGULAR = Typeface.create("sans-serif", Typeface.NORMAL)
+
     fun themeConfig(c: Context, p: Prefs): ThemeDef {
         val base = THEMES.find { it.id == p.theme } ?: THEMES[0]
         return when (p.theme) {
@@ -85,7 +89,7 @@ object Renderer {
         val st = Streak.compute(p)
         val theme = themeConfig(c, p)
         val th = theme.primary
-        val pt = Paint(Paint.ANTI_ALIAS_FLAG)
+        val pt = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 
         // Card background gradient
         pt.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), theme.bgStart, theme.bgEnd, Shader.TileMode.CLAMP)
@@ -176,15 +180,16 @@ object Renderer {
             flame(cv, x0, 20f, theme, 0.62f)
 
             pt.color = Color.WHITE
-            pt.typeface = Typeface.DEFAULT_BOLD
-            pt.textSize = 56f
+            pt.typeface = FONT_BOLD
+            pt.textSize = 58f
+            pt.setShadowLayer(5f, 0f, 2f, Color.argb(180, 0, 0, 0))
             val streakStr = st.streak.toString()
             cv.drawText(streakStr, x0 + 64f, 68f, pt)
 
             val streakNumWidth = pt.measureText(streakStr)
-            pt.typeface = Typeface.DEFAULT_BOLD
+            pt.typeface = FONT_BOLD
             pt.textSize = 23f
-            pt.color = Color.argb(205, 255, 255, 255)
+            pt.color = Color.argb(230, 255, 255, 255)
             val bestText = if (st.longestStreak > 0) "DAY STREAK  •  BEST ${st.longestStreak}d" else "DAY STREAK"
             cv.drawText(bestText, x0 + 74f + streakNumWidth, 64f, pt)
 
@@ -195,20 +200,21 @@ object Renderer {
             flame(cv, 60f, 85f, theme, 1.35f)
 
             pt.color = Color.WHITE
-            pt.typeface = Typeface.DEFAULT_BOLD
+            pt.typeface = FONT_BOLD
             pt.textSize = 120f
+            pt.setShadowLayer(6f, 0f, 3f, Color.argb(180, 0, 0, 0))
             cv.drawText(st.streak.toString(), 200f, 205f, pt)
 
-            pt.typeface = Typeface.DEFAULT_BOLD
+            pt.typeface = FONT_BOLD
             pt.textSize = 24f
-            pt.color = Color.argb(210, 255, 255, 255)
+            pt.color = Color.argb(230, 255, 255, 255)
             val bestText = if (st.longestStreak > 0) "DAY STREAK  •  BEST ${st.longestStreak}d" else "DAY STREAK"
             cv.drawText(bestText, 62f, 265f, pt)
 
             // Header above graph in minimalist mode
-            pt.typeface = Typeface.DEFAULT_BOLD
+            pt.typeface = FONT_BOLD
             pt.textSize = 24f
-            pt.color = Color.argb(215, 255, 255, 255)
+            pt.color = Color.argb(230, 255, 255, 255)
             val headerText = "GitHub Contribution Activity"
             cv.drawText(headerText, x0, 68f, pt)
         }
@@ -216,6 +222,7 @@ object Renderer {
         // ==========================================
         // 18-WEEK CONTRIBUTION HEATMAP GRAPH
         // ==========================================
+        pt.clearShadowLayer()
         val today = LocalDate.now()
         val dow = today.dayOfWeek.value % 7
         val start = today.minusDays((dow + 7 * (cols - 1)).toLong())
@@ -242,34 +249,38 @@ object Renderer {
         // ==========================================
         // STATS & TODAY'S COMMITS BELOW THE CHART
         // ==========================================
+        pt.style = Paint.Style.FILL
+        pt.setShadowLayer(4f, 0f, 2f, Color.argb(170, 0, 0, 0))
+
         val todayStr = if (st.todayCommits > 0) "${st.todayCommits} ${if (st.todayCommits == 1) "commit" else "commits"} today" else "0 commits today"
         val countText = "$todayStr  •  ${st.thisWeekCommits} this week  •  ${p.totalContributions.coerceAtLeast(st.totalContributions)} total"
-        pt.typeface = Typeface.DEFAULT_BOLD
-        pt.textSize = 23f
+        pt.typeface = FONT_BOLD
+        pt.textSize = 24f
         pt.color = Color.WHITE
         cv.drawText(countText, x0, 318f, pt)
 
         // Goal status line below graph
         if (p.user.isBlank() && p.token.isBlank()) {
-            pt.textSize = 20f
-            pt.typeface = Typeface.DEFAULT
+            pt.textSize = 21f
+            pt.typeface = FONT_MEDIUM
             pt.color = 0xFF58A6FF.toInt()
             cv.drawText("⚡ Connect your GitHub account in the app", x0, 356f, pt)
         } else if (st.todayCommits > 0) {
-            pt.textSize = 20f
-            pt.typeface = Typeface.DEFAULT_BOLD
-            pt.color = 0xFF56D364.toInt()
+            pt.textSize = 21f
+            pt.typeface = FONT_BOLD
+            pt.color = 0xFF4ADE80.toInt()
             cv.drawText("✓ Daily streak goal completed!", x0, 356f, pt)
         } else {
             val isDue = st.minsLeft in 0..120
             val leftStr = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m" else "${st.minsLeft}m"
             val subMsg = if (st.minsLeft >= 0) "Daily goal pending • Due ${fmt(p.hour, p.minute)} ($leftStr left)" else "Daily streak missed • Commit now to restart"
-            pt.textSize = 20f
-            pt.typeface = Typeface.DEFAULT_BOLD
-            pt.color = if (isDue) 0xFFFFB703.toInt() else Color.argb(195, 255, 255, 255)
+            pt.textSize = 21f
+            pt.typeface = FONT_BOLD
+            pt.color = if (isDue) 0xFFFFC107.toInt() else Color.argb(220, 255, 255, 255)
             cv.drawText(subMsg, x0, 356f, pt)
         }
 
+        pt.clearShadowLayer()
         return bmp
     }
 
