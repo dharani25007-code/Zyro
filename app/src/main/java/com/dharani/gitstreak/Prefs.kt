@@ -30,7 +30,7 @@ class Prefs(c: Context) {
         set(v) = p.edit().putString("custom", v).apply()
 
     var mascot: String
-        get() = p.getString("mascot", "octo") ?: "octo"
+        get() = p.getString("mascot", "fox") ?: "fox"
         set(v) = p.edit().putString("mascot", v).apply()
 
     var cache: String

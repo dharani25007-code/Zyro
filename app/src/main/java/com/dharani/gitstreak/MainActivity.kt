@@ -165,6 +165,24 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Disconnected GitHub account.", Toast.LENGTH_SHORT).show()
         }
 
+        // Character Companion Setup
+        val spinnerCharacter = findViewById<Spinner>(R.id.spinner_character)
+        val charKeys = Renderer.CHARACTERS.map { it.id }
+        val charNames = Renderer.CHARACTERS.map { it.name }
+        val charAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, charNames)
+        spinnerCharacter.adapter = charAdapter
+        val initialCharIdx = charKeys.indexOf(p.mascot).coerceAtLeast(0)
+        spinnerCharacter.setSelection(initialCharIdx)
+
+        spinnerCharacter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                p.mascot = charKeys[pos]
+                updatePreview()
+                StreakWidget.refresh(this@MainActivity)
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
         // Theme Setup
         val themeKeys = Renderer.THEMES.map { it.id }
         val themeNames = Renderer.THEMES.map { it.name }
