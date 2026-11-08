@@ -42,8 +42,9 @@ class StreakWidget : AppWidgetProvider() {
                     }
                     c.startActivity(appIntent)
                 } else {
-                    // First tap: refresh in background & show commit stats toast!
+                    // First tap: trigger lively bounce reaction & background refresh & show commit stats toast!
                     p.lastWidgetTapTime = now
+                    refresh(c)
                     Scheduler.refreshNow(c)
 
                     val st = Streak.compute(p)

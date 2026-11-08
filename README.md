@@ -34,17 +34,25 @@
   - Live status indicator (Active vs. Pending goal).
   - Exact contribution count for today.
   - Deadline countdown so you never break a streak by forgetting to commit.
-- **🎭 Character Companions (Choose Your Buddy!)**:
-  - 🦊 **Raincoat Fox**: Cute 3D fox companion in yellow raincoat.
-  - 🐱 **Garfield**: Classic lazy yet determined cat.
-  - ⚡ **Pikachu**: Electric motivation for your commit streak.
-  - 🐱🐭 **Tom & Jerry**: Iconic classic animated duo.
-  - 🔔 **Doraemon & Friends**: The future robotic cat companion.
-  - 🐭 **Mickey & Minnie**: Legendary cartoon duo.
-  - 🧸 **Mr. Bean**: With his trusty Teddy bear.
-  - 👑 **Disney Princesses**: Royal lineup.
-  - 🔬 **Dexter**: Boy genius from Dexter's Laboratory.
-  - 🚫 **Minimalist Mode**: Full-width graph & developer stats only (no character).
+- **🎭 3D & 4D Character Companions (Active & Interactive!)**:
+  - 🦊 **3D Coding Fox (Active)**: Fluffy 3D Pixar-style fox actively coding on a laptop.
+  - ⚡ **3D Coding Pikachu (Active)**: High-detail 3D Pikachu wearing headphones typing code.
+  - 🐱 **3D Programmer Garfield (Active)**: Chubby 3D Garfield with laptop and steaming coffee mug.
+  - 🦊 **3D Raincoat Fox**: Charming 3D fox in yellow raincoat.
+  - ⚡ **Classic Pikachu**: Uncut, full-detail classic Pokémon companion.
+  - 🐱 **Classic Garfield**: Traditional arms-crossed Garfield.
+  - 🐱🐭 **Tom & Jerry**: Complete classic animated duo.
+  - 🔔 **Doraemon & Friends**: The iconic future robotic cat and crew.
+  - 🐭 **Mickey & Minnie**: Full Disney duo with unclipped ears.
+  - 🧸 **Mr. Bean & Teddy**: Complete cartoon Mr. Bean with his teddy bear.
+  - 👑 **Disney Princesses**: Full royal lineup.
+  - 🔬 **Dexter Lab**: Boy genius in lab coat.
+  - 🚫 **Minimalist Mode**: Full-width developer stats & heatmap only.
+- **✨ Dynamic Activity & Tap Physics**:
+  - **Realistic 3D Ground Shadow**: Soft radial contact shadow grounds characters naturally onto the card deck.
+  - **Ambient Lighting Glow**: Gentle aura matching your chosen theme color.
+  - **Tap Bounce Movement**: Tapping the home-screen widget triggers a lively spring bounce animation.
+  - **Celebration Sparkles**: When today's commit goal is achieved, golden victory stars glow around your companion!
 - **🎨 13 Premium Developer Themes**:
   - 🟢 **GitHub Dark (Emerald)** (`#2EA043`)
   - ⚡ **Cyberpunk Neon** (`#00F0FF` / `#FFE600`)

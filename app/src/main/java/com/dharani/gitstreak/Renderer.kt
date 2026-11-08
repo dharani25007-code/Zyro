@@ -22,15 +22,18 @@ data class CharDef(
 
 object Renderer {
     val CHARACTERS = listOf(
-        CharDef("fox", "🦊 Raincoat Fox", R.drawable.char_fox),
-        CharDef("garfield", "🐱 Garfield", R.drawable.char_garfield),
-        CharDef("pikachu", "⚡ Pikachu", R.drawable.char_pikachu),
+        CharDef("fox_coding", "🦊 3D Coding Fox (Active)", R.drawable.char_fox_coding),
+        CharDef("pika_3d", "⚡ 3D Coding Pikachu (Active)", R.drawable.char_pikachu_3d),
+        CharDef("garfield_3d", "🐱 3D Programmer Garfield (Active)", R.drawable.char_garfield_3d),
+        CharDef("fox", "🦊 3D Raincoat Fox", R.drawable.char_fox),
+        CharDef("pikachu", "⚡ Classic Pikachu", R.drawable.char_pikachu),
+        CharDef("garfield", "🐱 Classic Garfield", R.drawable.char_garfield),
         CharDef("tom", "🐱🐭 Tom & Jerry", R.drawable.char_tom),
-        CharDef("doraemon", "🔔 Doraemon", R.drawable.char_doraemon),
+        CharDef("doraemon", "🔔 Doraemon & Friends", R.drawable.char_doraemon),
         CharDef("mickey", "🐭 Mickey & Minnie", R.drawable.char_mickey),
-        CharDef("mrbean", "🧸 Mr. Bean", R.drawable.char_mrbean),
+        CharDef("mrbean", "🧸 Mr. Bean & Teddy", R.drawable.char_mrbean),
         CharDef("princesses", "👑 Disney Princesses", R.drawable.char_princesses),
-        CharDef("dexter", "🔬 Dexter", R.drawable.char_dexter),
+        CharDef("dexter", "🔬 Dexter Lab", R.drawable.char_dexter),
         CharDef("none", "🚫 Minimalist (No Character)", 0)
     )
 
@@ -115,18 +118,64 @@ object Renderer {
 
         val cardRect: RectF
         if (charBmp != null) {
-            // Place character at bottom-left
-            val maxH = 145f
-            val maxW = 120f
+            // Interactive movement & spring bounce on tap
+            val now = System.currentTimeMillis()
+            val timeSinceTap = now - p.lastWidgetTapTime
+            val bounceOffset = if (timeSinceTap in 0..1200L) {
+                val t = timeSinceTap / 1200f
+                (-20f * (1f - t) * Math.sin(t * Math.PI * 3)).toFloat()
+            } else {
+                (Math.sin((now / 1200.0) % (2 * Math.PI)) * 2.5f).toFloat()
+            }
+
+            val maxH = 148f
+            val maxW = 125f
             val scale = Math.min(maxW / charBmp.width.toFloat(), maxH / charBmp.height.toFloat())
             val charW = charBmp.width * scale
             val charH = charBmp.height * scale
-            val charX = 40f + (maxW - charW) / 2f
-            val charY = 210f + (maxH - charH)
+            val charX = 38f + (maxW - charW) / 2f
+            val charY = 208f + (maxH - charH) + bounceOffset
+
+            // 1. Realistic 3D Ground Contact Shadow (Soft Radial Gradient Ellipse)
+            val shadowCX = charX + charW / 2f
+            val shadowCY = 210f + maxH + 4f
+            val shadowRadiusX = charW * 0.46f
+            val shadowRadiusY = 12f
+
+            cv.save()
+            val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    shadowCX, shadowCY, shadowRadiusX,
+                    intArrayOf(Color.argb(165, 0, 0, 0), Color.argb(55, 0, 0, 0), Color.TRANSPARENT),
+                    floatArrayOf(0f, 0.6f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            cv.scale(1.0f, shadowRadiusY / shadowRadiusX, shadowCX, shadowCY)
+            cv.drawCircle(shadowCX, shadowCY, shadowRadiusX, shadowPaint)
+            cv.restore()
+
+            // 2. Realistic 3D Soft Ambient Glow Behind Character
+            val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f,
+                    Color.argb(45, Color.red(th), Color.green(th), Color.blue(th)),
+                    Color.TRANSPARENT,
+                    Shader.TileMode.CLAMP
+                )
+            }
+            cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f, glowPaint)
+
+            // 3. Draw Character
             cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), pt)
 
+            // 4. If Goal is active / completed, draw active celebratory energy stars!
+            if (st.todayCommits > 0) {
+                drawActiveParticles(cv, charX, charY, charW, charH)
+            }
+
             // Card is placed to the right of character
-            val cardLeft = 40f + maxW + 12f
+            val cardLeft = 38f + maxW + 12f
             cardRect = RectF(cardLeft, 215f, 355f, 355f)
         } else {
             // Minimalist mode: full width card
@@ -232,6 +281,27 @@ object Renderer {
             }
         }
         return bmp
+    }
+
+    private fun drawActiveParticles(cv: Canvas, x: Float, y: Float, w: Float, h: Float) {
+        val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = 0xFFFFD166.toInt()
+        }
+        drawDiamond(cv, x + w * 0.85f, y + 10f, 6.5f, pt)
+        drawDiamond(cv, x + 8f, y + 25f, 4.5f, pt)
+        drawDiamond(cv, x + w * 0.95f, y + h * 0.4f, 5.5f, pt)
+    }
+
+    private fun drawDiamond(cv: Canvas, cx: Float, cy: Float, r: Float, pt: Paint) {
+        val path = Path().apply {
+            moveTo(cx, cy - r)
+            lineTo(cx + r * 0.6f, cy)
+            lineTo(cx, cy + r)
+            lineTo(cx - r * 0.6f, cy)
+            close()
+        }
+        cv.drawPath(path, pt)
     }
 
     private fun flame(cv: Canvas, x: Float, y: Float, theme: ThemeDef) {
