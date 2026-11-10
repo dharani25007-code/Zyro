@@ -47,16 +47,16 @@ object Scheduler {
             c, 888, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        am.setInexactRepeating(
-            AlarmManager.ELAPSED_REALTIME,
-            SystemClock.elapsedRealtime() + 15 * 60 * 1000L,
-            15 * 60 * 1000L,
-            pi
-        )
+        val nextTrigger = SystemClock.elapsedRealtime() + 10 * 60 * 1000L
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextTrigger, pi)
+        } else {
+            am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextTrigger, pi)
+        }
     }
 
     /** Triggers an immediate asynchronous background sync from GitHub. */
-    fun refreshNow(c: Context) {
+    fun refreshNow(c: Context, onComplete: ((todayCommits: Int, streak: Int) -> Unit)? = null) {
         Thread {
             val p = Prefs(c)
             if (p.user.isBlank() && p.token.isBlank()) return@Thread
@@ -71,6 +71,13 @@ object Scheduler {
                 p.lastSync = System.currentTimeMillis()
                 StreakWidget.refresh(c)
                 ReminderManager.checkAndRemind(c)
+
+                if (onComplete != null) {
+                    val st = Streak.compute(p)
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        onComplete(st.todayCommits, st.streak)
+                    }
+                }
             }
         }.start()
     }
