@@ -369,7 +369,8 @@ object Renderer {
         val padH = 14f
         val bubbleW = (tw + padH * 2).coerceAtMost(330f)
         val bubbleH = 32f
-        val left = (cx - bubbleW / 2f).coerceIn(16f, 370f - bubbleW)
+        val maxLeft = (370f - bubbleW).coerceAtLeast(16f)
+        val left = (cx - bubbleW / 2f).coerceIn(16f, maxLeft)
         val right = left + bubbleW
         val top = (targetY - bubbleH - 7f).coerceAtLeast(10f)
         val bottom = top + bubbleH
