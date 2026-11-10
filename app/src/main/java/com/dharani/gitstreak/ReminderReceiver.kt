@@ -6,7 +6,7 @@ import android.content.Intent
 
 class ReminderReceiver : BroadcastReceiver() {
 
-    override fun onReceive(context: Context, intent: Intent?) {
+    override fun onReceive(context: Context, intent: Intent) {
         // Trigger the urgent notification if the user has not committed yet
         ReminderManager.checkAndRemind(context, isTest = false)
 
@@ -22,3 +22,4 @@ class ReminderReceiver : BroadcastReceiver() {
         const val EXTRA_MINS_LEFT = "extra_mins_left"
     }
 }
+
