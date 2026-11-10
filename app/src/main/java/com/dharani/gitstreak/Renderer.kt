@@ -188,18 +188,6 @@ object Renderer {
             cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), charPaint)
             cv.restore()
 
-            // 4. Character Interactive Status Capsule (Alert / Victory / Coding Sign)
-            val leftMinStr = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m" else "${st.minsLeft}m"
-            val signText = when {
-                isTappedRecently && st.todayCommits > 0 -> "🏆 GOAL DONE! (${st.todayCommits})"
-                isTappedRecently && st.todayCommits == 0 -> "⚡ COMMIT BEFORE ${fmt(p.hour, p.minute)}!"
-                isUrgent -> "⚠️ $leftMinStr LEFT! PUSH COMMIT"
-                st.minsLeft < -5 && !st.done -> "💤 COMMIT TO RESTART"
-                st.todayCommits > 0 -> "🏆 STREAK SAFE!"
-                else -> "🚀 READY TO CODE"
-            }
-            drawStatusCapsule(cv, signText, charX + charW / 2f, charY, isUrgent, st.todayCommits > 0)
-
             // ==========================================
             // RIGHT HALF: Streak Count Above Graph
             // ==========================================
@@ -317,56 +305,5 @@ object Renderer {
         cv.drawPath(outer, outerPaint)
         cv.drawPath(inner, innerPaint)
         cv.restore()
-    }
-
-    private fun drawStatusCapsule(cv: Canvas, text: String, cx: Float, targetY: Float, isUrgent: Boolean, isDone: Boolean) {
-        val pt = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
-        pt.typeface = FONT_BOLD
-        pt.textSize = 17f
-        val tw = pt.measureText(text)
-        val padH = 16f
-        val pillW = (tw + padH * 2).coerceIn(120f, 330f)
-        val pillH = 32f
-        val left = (cx - pillW / 2f).coerceIn(16f, 360f - pillW)
-        val right = left + pillW
-        val top = (targetY - pillH - 4f).coerceIn(14f, 32f)
-        val bottom = top + pillH
-        val rect = RectF(left, top, right, bottom)
-
-        // Drop shadow for 3D realism
-        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            color = Color.argb(160, 0, 0, 0)
-        }
-        cv.drawRoundRect(RectF(left, top + 2.5f, right, bottom + 2.5f), 16f, 16f, shadowPaint)
-
-        // Capsule Background Fill
-        val boardBg = when {
-            isUrgent -> 0xFFD90429.toInt()
-            isDone -> 0xFF14532D.toInt()
-            else -> 0xFF1E293B.toInt()
-        }
-        val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            color = boardBg
-        }
-        cv.drawRoundRect(rect, 16f, 16f, pillPaint)
-
-        // Capsule Border Outline
-        val borderColor = when {
-            isUrgent -> 0xFFFFB703.toInt()
-            isDone -> 0xFF4ADE80.toInt()
-            else -> Color.argb(150, 255, 255, 255)
-        }
-        pillPaint.style = Paint.Style.STROKE
-        pillPaint.strokeWidth = 2.0f
-        pillPaint.color = borderColor
-        cv.drawRoundRect(rect, 16f, 16f, pillPaint)
-
-        // Text centered
-        pt.color = Color.WHITE
-        pt.textAlign = Paint.Align.CENTER
-        pt.setShadowLayer(3f, 0f, 1f, Color.argb(180, 0, 0, 0))
-        cv.drawText(text, (left + right) / 2f, top + 22f, pt)
     }
 }
