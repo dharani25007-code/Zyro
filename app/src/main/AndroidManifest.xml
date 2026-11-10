@@ -36,5 +36,10 @@
                 <action android:name="com.dharani.gitstreak.ACTION_DEADLINE_REMINDER" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".ScreenReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.USER_PRESENT" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
