@@ -16,9 +16,12 @@ class ScreenReceiver : BroadcastReceiver() {
         if (p.user.isBlank() && p.token.isBlank()) return
 
         val now = System.currentTimeMillis()
-        // If at least 60 seconds elapsed since the last sync, fetch latest commits!
-        if (now - p.lastSync >= 60_000L) {
+        // Immediately fetch latest commits whenever the user unlocks device (minimum 10s debounce)
+        if (now - p.lastSync >= 10_000L) {
             Scheduler.refreshNow(context)
         }
+        // Ensure repeating background alarm and deadline reminders remain armed
+        Scheduler.scheduleAlarm(context)
+        ReminderManager.scheduleAlarms(context)
     }
 }
