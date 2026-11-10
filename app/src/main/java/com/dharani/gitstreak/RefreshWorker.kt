@@ -32,6 +32,10 @@ object Scheduler {
 
         // Schedule repeating AlarmManager fallback for OEM battery optimization persistence
         scheduleAlarm(c)
+
+        // Schedule high-priority deadline alarms & create notification channel
+        ReminderManager.createChannel(c)
+        ReminderManager.scheduleAlarms(c)
     }
 
     fun scheduleAlarm(c: Context) {
@@ -66,6 +70,7 @@ object Scheduler {
                 if (res.totalContributions != null) p.totalContributions = res.totalContributions
                 p.lastSync = System.currentTimeMillis()
                 StreakWidget.refresh(c)
+                ReminderManager.checkAndRemind(c)
             }
         }.start()
     }
@@ -91,31 +96,8 @@ class RefreshWorker(c: Context, w: WorkerParameters) : Worker(c, w) {
         }
 
         StreakWidget.refresh(ctx)
-        remind(ctx, p)
+        ReminderManager.checkAndRemind(ctx)
+        ReminderManager.scheduleAlarms(ctx)
         return Result.success()
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun remind(c: Context, p: Prefs) {
-        val st = Streak.compute(p)
-        val now = System.currentTimeMillis()
-        if (st.done || st.minsLeft !in 0..120 || now - p.lastNotify < 40 * 60_000L) return
-        if (Build.VERSION.SDK_INT >= 33 &&
-            c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        if (Build.VERSION.SDK_INT >= 26) {
-            c.getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(NotificationChannel("streak", "Streak reminders", NotificationManager.IMPORTANCE_HIGH))
-        }
-        val left = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m" else "${st.minsLeft} min"
-        val text = if (st.streak > 0) "$left left to keep your ${st.streak}-day streak. Commit now!" else "$left left. Make a commit to start a streak!"
-        val n = NotificationCompat.Builder(c, "streak")
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Don't lose your streak")
-            .setContentText(text)
-            .setAutoCancel(true)
-            .setContentIntent(android.app.PendingIntent.getActivity(c, 1, android.content.Intent(c, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE))
-            .build()
-        NotificationManagerCompat.from(c).notify(1, n)
-        p.lastNotify = now
     }
 }
