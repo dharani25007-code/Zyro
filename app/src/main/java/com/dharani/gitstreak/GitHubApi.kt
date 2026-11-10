@@ -146,9 +146,12 @@ object GitHubApi {
         val c = URL("https://api.github.com/graphql").openConnection() as HttpURLConnection
         c.requestMethod = "POST"
         c.doOutput = true
+        c.useCaches = false
         c.setRequestProperty("User-Agent", "GitStreak-Android")
         c.setRequestProperty("Authorization", "Bearer ${token.trim()}")
         c.setRequestProperty("Content-Type", "application/json")
+        c.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
+        c.setRequestProperty("Pragma", "no-cache")
         c.connectTimeout = 15000
         c.readTimeout = 15000
 
@@ -177,8 +180,13 @@ object GitHubApi {
         val to = LocalDate.now()
         val from = to.minusDays(140)
         val name = URLEncoder.encode(user.trim(), "UTF-8")
-        val c = URL("https://github.com/users/$name/contributions?from=$from&to=$to").openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", "Mozilla/5.0")
+        val ts = System.currentTimeMillis()
+        val c = URL("https://github.com/users/$name/contributions?from=$from&to=$to&_nocache=$ts").openConnection() as HttpURLConnection
+        c.useCaches = false
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+        c.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
+        c.setRequestProperty("Pragma", "no-cache")
+        c.setRequestProperty("Expires", "0")
         c.connectTimeout = 15000
         c.readTimeout = 15000
         if (c.responseCode == 200) {
