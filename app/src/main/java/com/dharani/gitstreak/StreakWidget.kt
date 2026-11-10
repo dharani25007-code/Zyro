@@ -18,6 +18,7 @@ class StreakWidget : AppWidgetProvider() {
         }
         Scheduler.start(c)
         Scheduler.refreshNow(c)
+        ReminderManager.scheduleAlarms(c)
     }
 
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, newOptions: Bundle) {
@@ -30,6 +31,7 @@ class StreakWidget : AppWidgetProvider() {
         when (intent.action) {
             ACTION_AUTO_REFRESH -> {
                 Scheduler.refreshNow(c)
+                ReminderManager.checkAndRemind(c)
             }
             ACTION_WIDGET_TAP -> {
                 val now = System.currentTimeMillis()
