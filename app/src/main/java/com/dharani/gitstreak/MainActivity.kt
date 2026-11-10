@@ -7,6 +7,7 @@ import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -25,6 +26,9 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+
+        ReminderManager.createChannel(this)
+        ReminderManager.scheduleAlarms(this)
 
         val imgPreview = findViewById<ImageView>(R.id.img_preview)
         val tvPreviewStatus = findViewById<TextView>(R.id.tv_preview_sync_status)
@@ -218,7 +222,21 @@ class MainActivity : Activity() {
                 updateDeadlineDisplay()
                 updatePreview()
                 StreakWidget.refresh(this)
+                ReminderManager.scheduleAlarms(this)
             }, hh, mm, false).show()
+        }
+
+        // Test Reminder Notification Button
+        val btnTestNotification = findViewById<Button>(R.id.btn_test_notification)
+        btnTestNotification.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                Toast.makeText(this, "Please tap ALLOW on the notification permission prompt.", Toast.LENGTH_LONG).show()
+            } else {
+                ReminderManager.checkAndRemind(this, isTest = true)
+                Toast.makeText(this, "🔔 Test reminder sent! Check your notification drawer.", Toast.LENGTH_SHORT).show()
+            }
         }
 
         // Battery Settings
