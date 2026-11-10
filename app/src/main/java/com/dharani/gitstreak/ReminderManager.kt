@@ -21,18 +21,18 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 object ReminderManager {
-    const val CHANNEL_ID = "gitstreak_reminders_v2"
+    const val CHANNEL_ID = "gitstreak_reminders_v3"
     private const val NOTIFICATION_ID = 2026
 
     fun createChannel(c: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "Streak Deadline Reminders"
-            val description = "Critical heads-up alerts before your daily commit deadline"
+            val name = "Streak Deadline Alerts"
+            val description = "Critical alerts & alarms before your daily commit deadline"
             val importance = NotificationManager.IMPORTANCE_HIGH
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 this.description = description
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 350, 180, 350)
+                vibrationPattern = longArrayOf(0, 400, 200, 400)
                 enableLights(true)
                 lightColor = 0xFFFF7A00.toInt()
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
@@ -50,7 +50,7 @@ object ReminderManager {
 
     /**
      * Schedules reliable alarms targeted at your daily commit cutoff.
-     * Uses setAndAllowWhileIdle so it wakes the device even in Android Doze mode.
+     * Uses setExactAndAllowWhileIdle so it wakes the device even in Android Doze mode.
      */
     fun scheduleAlarms(c: Context) {
         val p = Prefs(c)
@@ -68,8 +68,8 @@ object ReminderManager {
 
         val deadlineEpochMs = deadline.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-        // Reminder offsets: 2 hours, 1 hour, 30 minutes, 15 minutes before deadline
-        val offsetsMinutes = listOf(120L, 60L, 30L, 15L)
+        // Reminder offsets: 2 hours, 1 hour, 30m, 15m, 5m, 2m, and 0m (cutoff)
+        val offsetsMinutes = listOf(120L, 60L, 30L, 15L, 5L, 2L, 0L)
 
         for ((idx, offset) in offsetsMinutes.withIndex()) {
             val triggerTimeMs = deadlineEpochMs - (offset * 60 * 1000L)
@@ -83,10 +83,24 @@ object ReminderManager {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMs, pi)
-                } else {
-                    am.set(AlarmManager.RTC_WAKEUP, triggerTimeMs, pi)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        if (am.canScheduleExactAlarms()) {
+                            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMs, pi)
+                        } else {
+                            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMs, pi)
+                        }
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMs, pi)
+                    } else {
+                        am.set(AlarmManager.RTC_WAKEUP, triggerTimeMs, pi)
+                    }
+                } catch (e: Exception) {
+                    try {
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMs, pi)
+                    } catch (e2: Exception) {
+                        // ignore
+                    }
                 }
             }
         }
@@ -112,25 +126,34 @@ object ReminderManager {
             // Already committed today? No reminder needed!
             if (st.done || st.todayCommits > 0) return
 
-            // Not within the 2.5-hour urgency window? Skip.
-            if (st.minsLeft !in 0..150) return
+            // Within urgency window: from 150 minutes down to cutoff (or 5 min past)
+            if (st.minsLeft !in -5..150) return
 
-            // Debounce: don't spam if sent within the last 20 minutes
-            if (now - p.lastNotify < 20 * 60_000L) return
+            // Dynamic debounce: if less than 15m, notify every 4m; else every 15m
+            val debounceMs = if (st.minsLeft <= 15) 4 * 60_000L else 15 * 60_000L
+            if (now - p.lastNotify < debounceMs) return
         }
 
         val charDef = Renderer.CHARACTERS.find { it.id == p.mascot } ?: Renderer.CHARACTERS[0]
         val companionName = charDef.name.substringAfter(" ").trim()
-        val leftStr = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m" else "${st.minsLeft} mins"
+        val leftStr = when {
+            st.minsLeft <= 0 -> "0 mins"
+            st.minsLeft >= 60 -> "${st.minsLeft / 60}h ${st.minsLeft % 60}m"
+            else -> "${st.minsLeft} mins"
+        }
 
         val title = if (isTest) {
             "🔔 $companionName: Test Alert Working!"
+        } else if (st.minsLeft <= 0) {
+            "🚨 $companionName: DEADLINE NOW!"
         } else {
             "⚠️ $companionName Alert: $leftStr Left!"
         }
 
         val message = if (isTest) {
             "Your companion is active! You will get heads-up alerts before your ${Renderer.fmt(p.hour, p.minute)} cutoff."
+        } else if (st.minsLeft <= 0) {
+            "Cutoff time ${Renderer.fmt(p.hour, p.minute)} reached! Push your commit right now to keep your streak!"
         } else if (st.streak > 0) {
             "Your ${st.streak}-day streak ends at ${Renderer.fmt(p.hour, p.minute)}! Push a commit now to save it."
         } else {
