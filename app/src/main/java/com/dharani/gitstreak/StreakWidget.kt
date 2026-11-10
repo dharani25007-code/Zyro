@@ -31,6 +31,7 @@ class StreakWidget : AppWidgetProvider() {
         when (intent.action) {
             ACTION_AUTO_REFRESH -> {
                 Scheduler.refreshNow(c)
+                Scheduler.scheduleAlarm(c)
                 ReminderManager.checkAndRemind(c)
             }
             ACTION_WIDGET_TAP -> {
@@ -44,19 +45,19 @@ class StreakWidget : AppWidgetProvider() {
                     }
                     c.startActivity(appIntent)
                 } else {
-                    // First tap: trigger lively bounce reaction & background refresh & show commit stats toast!
+                    // First tap: trigger lively bounce reaction & instant background refresh!
                     p.lastWidgetTapTime = now
                     refresh(c)
-                    Scheduler.refreshNow(c)
-
-                    val st = Streak.compute(p)
-                    val commitWord = if (st.todayCommits == 1) "commit" else "commits"
-                    val msg = if (st.todayCommits > 0) {
-                        "🔥 ${st.streak}-day streak! ${st.todayCommits} $commitWord today.\n(Tap again to open app)"
-                    } else {
-                        "⚡ No commits yet today! Commit before ${Renderer.fmt(p.hour, p.minute)} to keep your streak.\n(Tap again to open app)"
+                    Toast.makeText(c, "🔄 Syncing latest commits from GitHub...", Toast.LENGTH_SHORT).show()
+                    Scheduler.refreshNow(c) { todayCount, streak ->
+                        val word = if (todayCount == 1) "commit" else "commits"
+                        val msg = if (todayCount > 0) {
+                            "🔥 Sync complete: $todayCount $word today! (Streak: ${streak}d)"
+                        } else {
+                            "⚡ Synced: No commits yet today. Cutoff is ${Renderer.fmt(p.hour, p.minute)}."
+                        }
+                        Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
                     }
-                    Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
                 }
             }
         }
