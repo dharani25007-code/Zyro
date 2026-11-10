@@ -37,6 +37,22 @@ class StreakWidget : AppWidgetProvider() {
             ACTION_WIDGET_TAP -> {
                 val now = System.currentTimeMillis()
                 val lastTap = p.lastWidgetTapTime
+
+                // Tactile haptic feedback on character touch
+                try {
+                    val vibrator = c.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                    if (vibrator != null && vibrator.hasVibrator()) {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                            vibrator.vibrate(android.os.VibrationEffect.createOneShot(50, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                        } else {
+                            @Suppress("DEPRECATION")
+                            vibrator.vibrate(50)
+                        }
+                    }
+                } catch (e: Exception) {
+                    // ignore
+                }
+
                 if (now - lastTap in 1..2500L) {
                     // Double-tap: open app!
                     p.lastWidgetTapTime = 0L
