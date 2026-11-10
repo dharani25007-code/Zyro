@@ -10,6 +10,8 @@ class BootReceiver : BroadcastReceiver() {
         if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             Scheduler.start(context)
             Scheduler.refreshNow(context)
+            ReminderManager.createChannel(context)
+            ReminderManager.scheduleAlarms(context)
         }
     }
 }
