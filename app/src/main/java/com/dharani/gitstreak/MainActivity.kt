@@ -98,9 +98,37 @@ class MainActivity : Activity() {
             }
         }
 
+        // Auto-request notifications permission on Android 13+ (API 33+)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
+        }
+
+        // Initialize reminder alarms & channel
+        ReminderManager.createChannel(this)
+        ReminderManager.scheduleAlarms(this)
+
         // Initialize UI values
         updateAuthUI()
         updatePreview()
+
+        // Interactive preview tap animation
+        imgPreview.setOnClickListener {
+            p.lastWidgetTapTime = System.currentTimeMillis()
+            updatePreview()
+            imgPreview.animate()
+                .scaleX(0.96f)
+                .scaleY(0.96f)
+                .setDuration(120)
+                .withEndAction {
+                    imgPreview.animate()
+                        .scaleX(1.0f)
+                        .scaleY(1.0f)
+                        .setDuration(180)
+                        .start()
+                }
+                .start()
+        }
 
         // 1-Tap Home Screen Placement
         btnPinWidget.setOnClickListener { pinWidget() }
@@ -245,6 +273,17 @@ class MainActivity : Activity() {
                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             } catch (e: Exception) {
                 Toast.makeText(this, "Please allow GitStreak background activity in Phone Settings.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val p = Prefs(this)
+        if (p.user.isNotBlank() || p.token.isNotBlank()) {
+            Scheduler.refreshNow(this) { _, _ ->
+                val imgPreview = findViewById<ImageView>(R.id.img_preview)
+                imgPreview.setImageBitmap(Renderer.render(this, p))
             }
         }
     }
