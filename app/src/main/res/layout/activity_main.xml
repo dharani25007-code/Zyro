@@ -305,6 +305,18 @@
                 android:textColor="#8B949E"
                 android:textSize="12sp"
                 android:paddingTop="6dp" />
+
+            <Button
+                android:id="@+id/btn_test_notification"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_secondary"
+                android:text="🔔 Test Reminder Alert (Instant Sound &amp; Banner)"
+                android:textColor="#58A6FF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textAllCaps="false" />
         </LinearLayout>
 
         <!-- Card 3: Auto-Refresh & Battery Settings -->
