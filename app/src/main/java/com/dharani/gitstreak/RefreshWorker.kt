@@ -47,11 +47,15 @@ object Scheduler {
             c, 888, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val nextTrigger = SystemClock.elapsedRealtime() + 10 * 60 * 1000L
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextTrigger, pi)
-        } else {
-            am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextTrigger, pi)
+        val nextTrigger = SystemClock.elapsedRealtime() + 8 * 60 * 1000L
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextTrigger, pi)
+            } else {
+                am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextTrigger, pi)
+            }
+        } catch (e: Exception) {
+            // ignore
         }
     }
 
