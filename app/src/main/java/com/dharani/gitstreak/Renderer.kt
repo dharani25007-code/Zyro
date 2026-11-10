@@ -121,11 +121,18 @@ object Renderer {
             // ==========================================
             val now = System.currentTimeMillis()
             val timeSinceTap = now - p.lastWidgetTapTime
-            val bounceOffset = if (timeSinceTap in 0..1200L) {
+            val isTappedRecently = timeSinceTap in 0..4500L
+            val isUrgent = st.minsLeft in 0..120 && !st.done
+
+            // Interactive lively bounce & tilt physics on tap or idle breathing
+            val (bounceOffset, tiltAngle) = if (timeSinceTap in 0..1200L) {
                 val t = timeSinceTap / 1200f
-                (-24f * (1f - t) * Math.sin(t * Math.PI * 3)).toFloat()
+                val yOff = (-32f * (1f - t) * Math.sin(t * Math.PI * 2.5)).toFloat()
+                val ang = (5f * (1f - t) * Math.sin(t * Math.PI * 3)).toFloat()
+                Pair(yOff, ang)
             } else {
-                (Math.sin((now / 1200.0) % (2 * Math.PI)) * 2.5f).toFloat()
+                val idleY = (Math.sin((now / 1200.0) % (2 * Math.PI)) * 2.5f).toFloat()
+                Pair(idleY, 0f)
             }
 
             // Big character dimensions filling left half
@@ -140,7 +147,7 @@ object Renderer {
             // 1. Realistic 3D Ground Contact Shadow (Soft Radial Gradient Ellipse)
             val shadowCX = charX + charW / 2f
             val shadowCY = 25f + 345f + 4f
-            val shadowRadiusX = charW * 0.44f
+            val shadowRadiusX = charW * 0.44f * (1f - (bounceOffset / -32f) * 0.25f).coerceIn(0.6f, 1f)
             val shadowRadiusY = 15f
 
             cv.save()
@@ -157,25 +164,48 @@ object Renderer {
             cv.restore()
 
             // 2. Realistic 3D Soft Ambient Glow Behind Character
+            val glowColor = if (isUrgent) 0xFFD90429.toInt() else th
             val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
                     charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f,
-                    Color.argb(70, Color.red(th), Color.green(th), Color.blue(th)),
+                    Color.argb(if (isUrgent) 90 else 70, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
                     Color.TRANSPARENT,
                     Shader.TileMode.CLAMP
                 )
             }
             cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f, glowPaint)
 
-            // 3. Draw Big Character (Half the widget!) in full 100% opacity, bright and colorful
+            // 3. Draw Big Character (Half the widget!) with interactive tilt
+            cv.save()
+            if (tiltAngle != 0f) {
+                cv.rotate(tiltAngle, charX + charW / 2f, charY + charH / 2f)
+            }
             val charPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG).apply {
                 alpha = 255
             }
             cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), charPaint)
+            cv.restore()
 
             // 4. Celebratory energy stars when goal completed
             if (st.todayCommits > 0) {
                 drawActiveParticles(cv, charX, charY, charW, charH)
+            }
+
+            // 5. Interactive Character Speech Bubble & Reminder Activity
+            val leftMinStr = if (st.minsLeft >= 60) "${st.minsLeft / 60}h ${st.minsLeft % 60}m" else "${st.minsLeft}m"
+            val bubbleText = when {
+                isTappedRecently && st.todayCommits > 0 -> "🔥 Goal Done! (${st.todayCommits} commits)"
+                isTappedRecently && st.todayCommits == 0 -> "⚡ Commit before ${fmt(p.hour, p.minute)}!"
+                isUrgent -> "⚠️ Only $leftMinStr left! Commit now"
+                st.minsLeft < 0 && !st.done -> "💤 Streak lost! Commit to restart"
+                st.todayCommits > 0 -> "✓ Streak Safe! 🔥"
+                else -> "Ready to code? 🚀"
+            }
+            drawSpeechBubble(cv, bubbleText, charX + charW / 2f, charY + 8f, isUrgent)
+
+            // 6. Urgency Alert Badge on character when deadline approaches
+            if (isUrgent) {
+                drawAlertBadge(cv, charX + charW - 14f, charY + 28f)
             }
 
             // ==========================================
@@ -257,7 +287,7 @@ object Renderer {
         pt.setShadowLayer(4f, 0f, 2f, Color.argb(170, 0, 0, 0))
 
         val todayStr = if (st.todayCommits > 0) "${st.todayCommits} ${if (st.todayCommits == 1) "commit" else "commits"} today" else "0 commits today"
-        val countText = "$todayStr  •  ${st.thisWeekCommits} this week  •  ${p.totalContributions.coerceAtLeast(st.totalContributions)} total"
+        val countText = "$todayStr  •  ${p.totalContributions.coerceAtLeast(st.totalContributions)} total"
         pt.typeface = FONT_BOLD
         pt.textSize = 24f
         pt.color = Color.WHITE
@@ -329,5 +359,84 @@ object Renderer {
         cv.drawPath(outer, outerPaint)
         cv.drawPath(inner, innerPaint)
         cv.restore()
+    }
+
+    private fun drawSpeechBubble(cv: Canvas, text: String, cx: Float, targetY: Float, isUrgent: Boolean) {
+        val pt = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
+        pt.typeface = FONT_BOLD
+        pt.textSize = 18f
+        val tw = pt.measureText(text)
+        val padH = 14f
+        val bubbleW = (tw + padH * 2).coerceAtMost(330f)
+        val bubbleH = 32f
+        val left = (cx - bubbleW / 2f).coerceIn(16f, 370f - bubbleW)
+        val right = left + bubbleW
+        val top = (targetY - bubbleH - 7f).coerceAtLeast(10f)
+        val bottom = top + bubbleH
+
+        // Drop shadow for depth
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.argb(160, 0, 0, 0)
+        }
+        cv.drawRoundRect(RectF(left, top + 2f, right, bottom + 2f), 12f, 12f, shadowPaint)
+
+        // Bubble Fill
+        val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = if (isUrgent) 0xFFD90429.toInt() else 0xFF1E293B.toInt()
+        }
+        val bubbleRect = RectF(left, top, right, bottom)
+        cv.drawRoundRect(bubbleRect, 12f, 12f, bubblePaint)
+
+        // Border
+        bubblePaint.style = Paint.Style.STROKE
+        bubblePaint.strokeWidth = 2f
+        bubblePaint.color = if (isUrgent) 0xFFFFB703.toInt() else Color.argb(130, 255, 255, 255)
+        cv.drawRoundRect(bubbleRect, 12f, 12f, bubblePaint)
+
+        // Pointer notch pointing towards character head
+        val notchX = cx.coerceIn(left + 16f, right - 16f)
+        val notchPath = Path().apply {
+            moveTo(notchX - 5f, bottom)
+            lineTo(notchX, bottom + 6f)
+            lineTo(notchX + 5f, bottom)
+            close()
+        }
+        bubblePaint.style = Paint.Style.FILL
+        bubblePaint.color = if (isUrgent) 0xFFD90429.toInt() else 0xFF1E293B.toInt()
+        cv.drawPath(notchPath, bubblePaint)
+
+        // Text inside speech bubble
+        pt.color = Color.WHITE
+        pt.setShadowLayer(3f, 0f, 1f, Color.argb(180, 0, 0, 0))
+        cv.drawText(text, left + padH, top + 22f, pt)
+    }
+
+    private fun drawAlertBadge(cv: Canvas, cx: Float, cy: Float) {
+        val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(cx, cy, 24f, Color.argb(190, 230, 57, 70), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        }
+        cv.drawCircle(cx, cy, 24f, auraPaint)
+
+        val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = 0xFFD90429.toInt()
+            setShadowLayer(4f, 0f, 2f, Color.argb(180, 0, 0, 0))
+        }
+        cv.drawCircle(cx, cy, 14f, badgePaint)
+
+        badgePaint.style = Paint.Style.STROKE
+        badgePaint.strokeWidth = 2f
+        badgePaint.color = 0xFFFFB703.toInt()
+        cv.drawCircle(cx, cy, 14f, badgePaint)
+
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            color = Color.WHITE
+            typeface = FONT_BOLD
+            textSize = 17f
+            textAlign = Paint.Align.CENTER
+        }
+        cv.drawText("!", cx, cy + 6f, textPaint)
     }
 }
