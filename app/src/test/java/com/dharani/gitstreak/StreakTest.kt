@@ -92,4 +92,41 @@ class StreakTest {
         assertEquals(0, Streak.compute(cache("2026-11-03" to 4), 22, 0, now).streak)
         assertEquals(0, Streak.compute("", 22, 0, now).streak)
     }
+
+    @Test fun resolvesLegacyMascotFallbackSafely() {
+        assertEquals("dexter", Renderer.resolveMascotId("mickey"))
+        assertEquals("garfield_3d", Renderer.resolveMascotId("mrbean"))
+        assertEquals("pika_3d", Renderer.resolveMascotId("pikachu"))
+        assertEquals("garfield_3d", Renderer.resolveMascotId("garfield"))
+        assertEquals("doraemon", Renderer.resolveMascotId("doraemon"))
+        assertEquals("tom", Renderer.resolveMascotId("tom"))
+        assertEquals("fox_coding", Renderer.resolveMascotId("fox_coding"))
+    }
+
+    @Test fun allCharactersHaveValidNamesAndUniqueIds() {
+        val ids = Renderer.CHARACTERS.map { it.id }
+        assertEquals(ids.size, ids.distinct().size)
+        for (c in Renderer.CHARACTERS) {
+            org.junit.Assert.assertTrue(c.id.isNotBlank())
+            org.junit.Assert.assertTrue(c.name.isNotBlank())
+        }
+    }
+
+    @Test fun detectsUrgentWindowCorrectly() {
+        // Cutoff at 22:00. Time is 20:30 (90 mins left, 0 commits today) -> Urgent!
+        val c = cache("2026-11-05" to 1)
+        val s = Streak.compute(c, 22, 0, LocalDateTime.of(2026, 11, 6, 20, 30))
+        val isUrgent = s.minsLeft in -5..120 && !s.done
+        org.junit.Assert.assertTrue(isUrgent)
+
+        // Cutoff at 22:00. Time is 18:00 (240 mins left) -> Not yet urgent
+        val sEarly = Streak.compute(c, 22, 0, LocalDateTime.of(2026, 11, 6, 18, 0))
+        val isEarlyUrgent = sEarly.minsLeft in -5..120 && !sEarly.done
+        org.junit.Assert.assertFalse(isEarlyUrgent)
+
+        // Committed today -> Never urgent
+        val sDone = Streak.compute(cache("2026-11-06" to 1), 22, 0, LocalDateTime.of(2026, 11, 6, 20, 30))
+        val isDoneUrgent = sDone.minsLeft in -5..120 && !sDone.done
+        org.junit.Assert.assertFalse(isDoneUrgent)
+    }
 }
