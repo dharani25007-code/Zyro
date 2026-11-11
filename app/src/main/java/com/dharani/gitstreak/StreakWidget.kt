@@ -64,6 +64,14 @@ class StreakWidget : AppWidgetProvider() {
                     // First tap: trigger lively bounce reaction & instant background refresh!
                     p.lastWidgetTapTime = now
                     refresh(c)
+
+                    // Post multi-frame jump sequence so home-screen widget animates dynamically!
+                    android.os.Handler(android.os.Looper.getMainLooper()).let { h ->
+                        h.postDelayed({ refresh(c) }, 220L)
+                        h.postDelayed({ refresh(c) }, 500L)
+                        h.postDelayed({ refresh(c) }, 800L)
+                    }
+
                     Toast.makeText(c, "🔄 Syncing latest commits from GitHub...", Toast.LENGTH_SHORT).show()
                     Scheduler.refreshNow(c) { todayCount, streak ->
                         val word = if (todayCount == 1) "commit" else "commits"
