@@ -23,16 +23,12 @@ data class CharDef(
 object Renderer {
     val CHARACTERS = listOf(
         CharDef("fox_coding", "🦊 3D Coding Fox", R.drawable.char_fox_coding),
-        CharDef("fox", "🦊 3D Raincoat Fox", R.drawable.char_fox),
-        CharDef("garfield_3d", "🐱 3D Programmer Garfield", R.drawable.char_garfield_3d),
-        CharDef("garfield", "🐱 Classic Garfield", R.drawable.char_garfield),
         CharDef("pika_3d", "⚡ 3D Coding Pikachu", R.drawable.char_pikachu_3d),
-        CharDef("pikachu", "⚡ Classic Pikachu", R.drawable.char_pikachu),
-        CharDef("tom", "🐱 Tom", R.drawable.char_tom),
-        CharDef("doraemon", "🔔 Doraemon", R.drawable.char_doraemon),
-        CharDef("mickey", "🐭 Mickey Mouse", R.drawable.char_mickey),
-        CharDef("mrbean", "🧸 Mr. Bean", R.drawable.char_mrbean),
-        CharDef("dexter", "🔬 Dexter Lab", R.drawable.char_dexter),
+        CharDef("doraemon", "🔔 3D Doraemon Coder", R.drawable.char_doraemon),
+        CharDef("garfield_3d", "🐱 3D Programmer Garfield", R.drawable.char_garfield_3d),
+        CharDef("dexter", "🔬 3D Dexter Genius Coder", R.drawable.char_dexter),
+        CharDef("tom", "🐱 3D Cyber Cat", R.drawable.char_tom),
+        CharDef("fox", "🦊 3D Raincoat Fox", R.drawable.char_fox),
         CharDef("none", "🚫 Minimalist (No Character)", 0)
     )
 
@@ -81,6 +77,14 @@ object Renderer {
 
     fun fmt(h: Int, m: Int) = String.format("%d:%02d %s", if (h % 12 == 0) 12 else h % 12, m, if (h < 12) "AM" else "PM")
 
+    fun resolveMascotId(mascot: String): String = when (mascot) {
+        "mickey" -> "dexter"
+        "mrbean" -> "garfield_3d"
+        "pikachu" -> "pika_3d"
+        "garfield" -> "garfield_3d"
+        else -> mascot
+    }
+
     fun render(c: Context, p: Prefs): Bitmap {
         val w = 880
         val h = 400
@@ -104,7 +108,8 @@ object Renderer {
         pt.style = Paint.Style.FILL
         pt.color = Color.WHITE
 
-        val charDef = CHARACTERS.find { it.id == p.mascot } ?: CHARACTERS[0]
+        val mascotId = resolveMascotId(p.mascot)
+        val charDef = CHARACTERS.find { it.id == mascotId } ?: CHARACTERS[0]
         val charBmp = if (charDef.resId != 0) {
             try { BitmapFactory.decodeResource(c.resources, charDef.resId) } catch (e: Exception) { null }
         } else null
@@ -116,31 +121,88 @@ object Renderer {
         val gap = 6f
 
         if (charBmp != null) {
-            // ==========================================
-            // BIG PROMINENT CHARACTER (Occupy Left Half)
-            // ==========================================
+            // ========================================================
+            // BIG PROMINENT 3D CHARACTER (Occupy Left Half)
+            // Duolingo-style Squash & Stretch + Emotional Performance
+            // ========================================================
             val now = System.currentTimeMillis()
             val timeSinceTap = now - p.lastWidgetTapTime
-            val isTappedRecently = timeSinceTap in 0..4500L
             val isUrgent = st.minsLeft in -5..120 && !st.done
+            val isDoneToday = st.done || st.todayCommits > 0
+            val isMissed = st.minsLeft < -5 && !st.done
 
-            // Interactive lively squash-and-stretch bounce, tilt & idle performance
-            val (bounceOffset, tiltAngle, stretchY) = if (timeSinceTap in 0..1200L) {
-                val t = timeSinceTap / 1200f
-                val yOff = (-36f * (1f - t) * Math.sin(t * Math.PI * 2.5)).toFloat()
-                val ang = (6f * (1f - t) * Math.sin(t * Math.PI * 3)).toFloat()
-                val sy = (1f + 0.10f * (1f - t) * Math.sin(t * Math.PI * 2.5)).toFloat()
-                Triple(yOff, ang, sy)
-            } else {
-                val idleY = (Math.sin((now / 1100.0) % (2 * Math.PI)) * 3.0f).toFloat()
-                Triple(idleY, 0f, 1.0f)
+            // Multi-phase Duolingo-style Squash-and-Stretch calculation
+            val (bounceOffset, tiltAngle, stretchX, stretchY) = when (timeSinceTap) {
+                in 0..220L -> {
+                    // Phase 1: High spring launch, stretch tall, slight tilt
+                    val t = timeSinceTap / 220f
+                    val yOff = -34f * (1f - (1f - t) * (1f - t))
+                    val ang = 5f * t
+                    val sy = 1.15f - 0.05f * t
+                    val sx = 0.88f + 0.04f * t
+                    Triple(yOff, ang, Pair(sx, sy))
+                }
+                in 221..500L -> {
+                    // Phase 2: Apex float, reverse tilt
+                    val t = (timeSinceTap - 220L) / 280f
+                    val yOff = -34f + 14f * t
+                    val ang = 5f - 9f * t
+                    val sy = 1.05f - 0.05f * t
+                    val sx = 0.95f + 0.05f * t
+                    Triple(yOff, ang, Pair(sx, sy))
+                }
+                in 501..800L -> {
+                    // Phase 3: Landing impact squash! (Wide & short)
+                    val t = (timeSinceTap - 500L) / 300f
+                    val yOff = -20f + 26f * (1f - (1f - t) * (1f - t))
+                    val ang = -4f * (1f - t)
+                    val sy = 0.88f + 0.12f * t
+                    val sx = 1.12f - 0.12f * t
+                    Triple(yOff, ang, Pair(sx, sy))
+                }
+                in 801..1100L -> {
+                    // Phase 4: Settle recovery to neutral
+                    val t = (timeSinceTap - 800L) / 300f
+                    val yOff = 6f * (1f - t)
+                    val ang = 0f
+                    Triple(yOff, ang, Pair(1.0f, 1.0f))
+                }
+                else -> {
+                    // Idle Emotional Performance based on Streak State
+                    when {
+                        isDoneToday -> {
+                            // Joyful celebration hop
+                            val hop = (Math.abs(Math.sin((now / 550.0) % Math.PI)) * -8.0f).toFloat()
+                            val tilt = (Math.sin((now / 800.0) % (2 * Math.PI)) * 3.0f).toFloat()
+                            Triple(hop, tilt, Pair(1.0f, 1.0f))
+                        }
+                        isUrgent -> {
+                            // Anxious micro-jitter / tremble
+                            val jitterY = (Math.sin((now / 120.0) % (2 * Math.PI)) * 2.5f).toFloat()
+                            val jitterTilt = (Math.cos((now / 150.0) % (2 * Math.PI)) * 2.5f).toFloat()
+                            Triple(jitterY, jitterTilt, Pair(1.0f, 1.0f))
+                        }
+                        isMissed -> {
+                            // Sleepy droop posture
+                            Triple(6.0f, -3.0f, Pair(1.02f, 0.98f))
+                        }
+                        else -> {
+                            // Calm breathing float
+                            val breathY = (Math.sin((now / 1100.0) % (2 * Math.PI)) * 3.5f).toFloat()
+                            Triple(breathY, 0f, Pair(1.0f, 1.0f))
+                        }
+                    }
+                }
+            }.let { (yOff, ang, sPair) ->
+                val (sx, sy) = sPair
+                Quad(yOff, ang, sx, sy)
             }
 
             // Big character dimensions filling left half (clean, bright, prominent)
             val maxH = 330f
             val maxW = 340f
             val baseScale = Math.min(maxW / charBmp.width.toFloat(), maxH / charBmp.height.toFloat())
-            val charW = charBmp.width * baseScale
+            val charW = charBmp.width * baseScale * stretchX
             val charH = charBmp.height * baseScale * stretchY
             val charX = 20f + (350f - charW) / 2f
             val charY = 30f + (335f - charH) + bounceOffset
@@ -148,7 +210,7 @@ object Renderer {
             // 1. Realistic 3D Ground Contact Shadow (Expands/contracts with character jump)
             val shadowCX = charX + charW / 2f
             val shadowCY = 30f + 335f + 4f
-            val shadowFactor = (1f - (bounceOffset / -36f) * 0.35f).coerceIn(0.5f, 1f)
+            val shadowFactor = (1f - (bounceOffset / -36f) * 0.40f).coerceIn(0.45f, 1.25f)
             val shadowRadiusX = charW * 0.42f * shadowFactor
             val shadowRadiusY = 14f * shadowFactor
 
@@ -156,7 +218,7 @@ object Renderer {
             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
                     shadowCX, shadowCY, shadowRadiusX,
-                    intArrayOf(Color.argb(180, 0, 0, 0), Color.argb(60, 0, 0, 0), Color.TRANSPARENT),
+                    intArrayOf(Color.argb(190, 0, 0, 0), Color.argb(65, 0, 0, 0), Color.TRANSPARENT),
                     floatArrayOf(0f, 0.65f, 1f),
                     Shader.TileMode.CLAMP
                 )
@@ -166,11 +228,12 @@ object Renderer {
             cv.restore()
 
             // 2. Realistic 3D Soft Ambient Backlight Glow
-            val glowColor = if (isUrgent) 0xFFD90429.toInt() else th
+            val glowColor = if (isUrgent) 0xFFD90429.toInt() else if (isDoneToday) 0xFFFFB703.toInt() else th
+            val glowAlpha = if (isUrgent) 85 else if (isDoneToday) 70 else 50
             val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
                     charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f,
-                    Color.argb(if (isUrgent) 85 else 60, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
+                    Color.argb(glowAlpha, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
                     Color.TRANSPARENT,
                     Shader.TileMode.CLAMP
                 )
@@ -187,6 +250,22 @@ object Renderer {
             }
             cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), charPaint)
             cv.restore()
+
+            // 4. Expressive State Overlays (Stars / Sweat Drop / Sleepy Z)
+            when {
+                isDoneToday -> {
+                    // Golden celebration sparkles
+                    drawCelebrationStars(cv, charX + charW / 2f, charY, now)
+                }
+                isUrgent -> {
+                    // Cartoon urgent sweat drop flying off
+                    drawSweatDrop(cv, charX + charW * 0.85f, charY + charH * 0.20f, now)
+                }
+                isMissed -> {
+                    // Sleepy floating z Z
+                    drawSleepyZ(cv, charX + charW * 0.80f, charY + charH * 0.15f, now)
+                }
+            }
 
             // ==========================================
             // RIGHT HALF: Streak Count Above Graph
@@ -262,6 +341,7 @@ object Renderer {
 
         // ==========================================
         // STATS & TODAY'S COMMITS BELOW THE CHART
+        // Clean sans-serif, no "this week", dynamic scaling
         // ==========================================
         pt.style = Paint.Style.FILL
         pt.setShadowLayer(4f, 0f, 2f, Color.argb(170, 0, 0, 0))
@@ -285,6 +365,65 @@ object Renderer {
         return bmp
     }
 
+    private fun drawCelebrationStars(cv: Canvas, cx: Float, cy: Float, now: Long) {
+        val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = 0xFFFFD700.toInt()
+        }
+        val t = (now / 400.0)
+        val s1 = (Math.sin(t) * 0.3 + 0.8).toFloat()
+        val s2 = (Math.cos(t) * 0.3 + 0.8).toFloat()
+
+        draw4PointStar(cv, cx - 110f, cy + 25f, 11f * s1, starPaint)
+        draw4PointStar(cv, cx + 115f, cy + 40f, 13f * s2, starPaint)
+        draw4PointStar(cv, cx - 70f, cy - 10f, 9f * s2, starPaint)
+    }
+
+    private fun draw4PointStar(cv: Canvas, cx: Float, cy: Float, radius: Float, paint: Paint) {
+        val path = Path().apply {
+            val inner = radius * 0.28f
+            moveTo(cx, cy - radius)
+            quadTo(cx, cy, cx + radius, cy)
+            quadTo(cx, cy, cx, cy + radius)
+            quadTo(cx, cy, cx - radius, cy)
+            quadTo(cx, cy, cx, cy - radius)
+            close()
+        }
+        cv.drawPath(path, paint)
+    }
+
+    private fun drawSweatDrop(cv: Canvas, x: Float, y: Float, now: Long) {
+        val pulse = (Math.sin((now / 200.0) % (2 * Math.PI)) * 3f).toFloat()
+        val dropPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = 0xFF38BDF8.toInt()
+        }
+        val dropPath = Path().apply {
+            moveTo(x + pulse, y - 14f)
+            cubicTo(x + 10f + pulse, y - 2f, x + 10f + pulse, y + 10f, x + pulse, y + 10f)
+            cubicTo(x - 10f + pulse, y + 10f, x - 10f + pulse, y - 2f, x + pulse, y - 14f)
+            close()
+        }
+        cv.drawPath(dropPath, dropPaint)
+
+        // Drop highlight shine
+        dropPaint.color = Color.WHITE
+        cv.drawCircle(x - 2f + pulse, y + 4f, 2.5f, dropPaint)
+    }
+
+    private fun drawSleepyZ(cv: Canvas, x: Float, y: Float, now: Long) {
+        val zPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(220, 165, 180, 252)
+            typeface = FONT_BOLD
+            textSize = 22f
+            setShadowLayer(4f, 0f, 2f, Color.argb(160, 0, 0, 0))
+        }
+        val floatY = (Math.sin((now / 800.0) % (2 * Math.PI)) * 4f).toFloat()
+        cv.drawText("Z", x, y + floatY, zPaint)
+        zPaint.textSize = 15f
+        cv.drawText("z", x + 18f, y - 14f + floatY, zPaint)
+    }
+
     private fun flame(cv: Canvas, x: Float, y: Float, theme: ThemeDef, scale: Float = 1.0f) {
         val outer = Path().apply {
             moveTo(50f, 0f); cubicTo(62f, 26f, 96f, 44f, 90f, 72f); cubicTo(86f, 94f, 68f, 100f, 50f, 100f)
@@ -306,4 +445,7 @@ object Renderer {
         cv.drawPath(inner, innerPaint)
         cv.restore()
     }
+
+    data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 }
+
