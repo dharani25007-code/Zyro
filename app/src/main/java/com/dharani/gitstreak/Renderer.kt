@@ -48,9 +48,9 @@ object Renderer {
         ThemeDef("custom", "Custom Hex", 0xFF2EA043.toInt(), 0xFF56D364.toInt(), 0xFF0D1117.toInt(), 0xFF161B22.toInt())
     )
 
-    private val FONT_BOLD = Typeface.create("sans-serif", Typeface.BOLD)
-    private val FONT_MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    private val FONT_REGULAR = Typeface.create("sans-serif", Typeface.NORMAL)
+    private val FONT_BOLD by lazy { Typeface.create("sans-serif", Typeface.BOLD) }
+    private val FONT_MEDIUM by lazy { Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+    private val FONT_REGULAR by lazy { Typeface.create("sans-serif", Typeface.NORMAL) }
 
     fun themeConfig(c: Context, p: Prefs): ThemeDef {
         val base = THEMES.find { it.id == p.theme } ?: THEMES[0]
