@@ -116,15 +116,23 @@ class MainActivity : Activity() {
         imgPreview.setOnClickListener {
             p.lastWidgetTapTime = System.currentTimeMillis()
             updatePreview()
+            android.os.Handler(android.os.Looper.getMainLooper()).let { h ->
+                h.postDelayed({ updatePreview() }, 220L)
+                h.postDelayed({ updatePreview() }, 500L)
+                h.postDelayed({ updatePreview() }, 800L)
+            }
             imgPreview.animate()
-                .scaleX(0.96f)
+                .scaleX(1.04f)
                 .scaleY(0.96f)
                 .setDuration(120)
                 .withEndAction {
                     imgPreview.animate()
-                        .scaleX(1.0f)
-                        .scaleY(1.0f)
+                        .scaleX(0.97f)
+                        .scaleY(1.03f)
                         .setDuration(180)
+                        .withEndAction {
+                            imgPreview.animate().scaleX(1.0f).scaleY(1.0f).setDuration(150).start()
+                        }
                         .start()
                 }
                 .start()
@@ -203,7 +211,8 @@ class MainActivity : Activity() {
         val charNames = Renderer.CHARACTERS.map { it.name }
         val charAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, charNames)
         spinnerCharacter.adapter = charAdapter
-        val initialCharIdx = charKeys.indexOf(p.mascot).coerceAtLeast(0)
+        val resolvedMascot = Renderer.resolveMascotId(p.mascot)
+        val initialCharIdx = charKeys.indexOf(resolvedMascot).coerceAtLeast(0)
         spinnerCharacter.setSelection(initialCharIdx)
 
         spinnerCharacter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
