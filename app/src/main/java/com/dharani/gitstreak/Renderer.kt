@@ -22,13 +22,13 @@ data class CharDef(
 
 object Renderer {
     val CHARACTERS = listOf(
-        CharDef("fox_coding", "🦊 3D Coding Fox", R.drawable.char_fox_coding),
         CharDef("pika_3d", "⚡ 3D Coding Pikachu", R.drawable.char_pikachu_3d),
-        CharDef("doraemon", "🔔 3D Doraemon Coder", R.drawable.char_doraemon),
+        CharDef("fox_coding", "🦊 3D Coding Fox", R.drawable.char_fox_coding),
         CharDef("panda", "🐼 3D Cyber Panda", R.drawable.char_panda),
         CharDef("shiba", "🐕 3D Shiba Inu Dev", R.drawable.char_shiba),
         CharDef("mouse", "🐭 3D Tech Mouse", R.drawable.char_mouse),
         CharDef("garfield_3d", "🐱 3D Programmer Garfield", R.drawable.char_garfield_3d),
+        CharDef("doraemon", "🔔 3D Doraemon Coder", R.drawable.char_doraemon),
         CharDef("dexter", "🔬 3D Dexter Genius Coder", R.drawable.char_dexter),
         CharDef("tom", "🐱 3D Cyber Cat", R.drawable.char_tom),
         CharDef("fox", "🦊 3D Raincoat Fox", R.drawable.char_fox),
