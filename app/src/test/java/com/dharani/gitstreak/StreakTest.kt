@@ -96,8 +96,8 @@ class StreakTest {
     }
 
     @Test fun resolvesLegacyMascotFallbackSafely() {
-        assertEquals("dexter", Renderer.resolveMascotId("mickey"))
-        assertEquals("garfield_3d", Renderer.resolveMascotId("mrbean"))
+        assertEquals("mouse", Renderer.resolveMascotId("mickey"))
+        assertEquals("panda", Renderer.resolveMascotId("mrbean"))
         assertEquals("pika_3d", Renderer.resolveMascotId("pikachu"))
         assertEquals("garfield_3d", Renderer.resolveMascotId("garfield"))
         assertEquals("doraemon", Renderer.resolveMascotId("doraemon"))
