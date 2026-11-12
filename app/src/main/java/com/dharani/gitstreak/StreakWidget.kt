@@ -92,7 +92,7 @@ class StreakWidget : AppWidgetProvider() {
                 // Frame 0: Back to Idle Resting
                 executor.schedule({
                     refresh(c, 0)
-                    try { pendingResult.finish() } catch (_: Exception) {}
+                    try { pendingResult.finish() } catch (e: Exception) {}
                     executor.shutdown()
                 }, 2200, java.util.concurrent.TimeUnit.MILLISECONDS)
 
