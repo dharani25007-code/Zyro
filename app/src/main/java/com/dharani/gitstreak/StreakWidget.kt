@@ -38,50 +38,74 @@ class StreakWidget : AppWidgetProvider() {
                 val now = System.currentTimeMillis()
                 val lastTap = p.lastWidgetTapTime
 
-                // Tactile haptic feedback on character touch
+                // Tactile light tick (clean mechanical click, no harsh shaking)
                 try {
                     val vibrator = c.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
                     if (vibrator != null && vibrator.hasVibrator()) {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                            vibrator.vibrate(android.os.VibrationEffect.createOneShot(50, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                            vibrator.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK))
+                        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                            vibrator.vibrate(android.os.VibrationEffect.createOneShot(20, 80))
                         } else {
                             @Suppress("DEPRECATION")
-                            vibrator.vibrate(50)
+                            vibrator.vibrate(20)
                         }
                     }
                 } catch (e: Exception) {
                     // ignore
                 }
 
-                if (now - lastTap in 1..2500L) {
-                    // Double-tap: open app!
+                // Rapid double-tap opens main application
+                if (now - lastTap in 1..380L) {
                     p.lastWidgetTapTime = 0L
                     val appIntent = Intent(c, MainActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                     }
                     c.startActivity(appIntent)
-                } else {
-                    // First tap: trigger lively bounce reaction & instant background refresh!
-                    p.lastWidgetTapTime = now
-                    refresh(c)
+                    return
+                }
 
-                    // Post multi-frame jump sequence so home-screen widget animates dynamically!
-                    android.os.Handler(android.os.Looper.getMainLooper()).let { h ->
-                        h.postDelayed({ refresh(c) }, 220L)
-                        h.postDelayed({ refresh(c) }, 500L)
-                        h.postDelayed({ refresh(c) }, 800L)
-                    }
+                p.lastWidgetTapTime = now
 
-                    Toast.makeText(c, "🔄 Syncing latest commits from GitHub...", Toast.LENGTH_SHORT).show()
-                    Scheduler.refreshNow(c) { todayCount, streak ->
-                        val word = if (todayCount == 1) "commit" else "commits"
-                        val msg = if (todayCount > 0) {
-                            "🔥 Sync complete: $todayCount $word today! (Streak: ${streak}d)"
-                        } else {
-                            "⚡ Synced: No commits yet today. Cutoff is ${Renderer.fmt(p.hour, p.minute)}."
-                        }
-                        Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
+                // Hold BroadcastReceiver process alive across animation with goAsync()
+                val pendingResult = goAsync()
+                val executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+
+                // Frame 1: Immediate High Spring Leap!
+                refresh(c, 1)
+
+                // Frame 2: Apex Float & Cheer
+                executor.schedule({
+                    refresh(c, 2)
+                }, 180, java.util.concurrent.TimeUnit.MILLISECONDS)
+
+                // Frame 3: Touchdown Impact Squash
+                executor.schedule({
+                    refresh(c, 3)
+                }, 380, java.util.concurrent.TimeUnit.MILLISECONDS)
+
+                // Frame 4: Settled with Stats Speech Bubble
+                executor.schedule({
+                    refresh(c, 4)
+                }, 580, java.util.concurrent.TimeUnit.MILLISECONDS)
+
+                // Frame 0: Back to Idle Resting
+                executor.schedule({
+                    refresh(c, 0)
+                    try { pendingResult.finish() } catch (_: Exception) {}
+                    executor.shutdown()
+                }, 2200, java.util.concurrent.TimeUnit.MILLISECONDS)
+
+                // Background commit sync & feedback toast
+                Toast.makeText(c, "🔄 Syncing latest commits from GitHub...", Toast.LENGTH_SHORT).show()
+                Scheduler.refreshNow(c) { todayCount, streak ->
+                    val word = if (todayCount == 1) "commit" else "commits"
+                    val msg = if (todayCount > 0) {
+                        "🔥 Sync complete: $todayCount $word today! (Streak: ${streak}d)"
+                    } else {
+                        "⚡ Synced: No commits yet today. Cutoff is ${Renderer.fmt(p.hour, p.minute)}."
                     }
+                    Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -91,12 +115,12 @@ class StreakWidget : AppWidgetProvider() {
         const val ACTION_WIDGET_TAP = "com.dharani.gitstreak.ACTION_WIDGET_TAP"
         const val ACTION_AUTO_REFRESH = "com.dharani.gitstreak.ACTION_AUTO_REFRESH"
 
-        fun views(c: Context): RemoteViews {
+        fun views(c: Context, animStage: Int = 0): RemoteViews {
             val p = Prefs(c)
             val v = RemoteViews(c.packageName, R.layout.widget)
-            v.setImageViewBitmap(R.id.img, Renderer.render(c, p))
+            v.setImageViewBitmap(R.id.img, Renderer.render(c, p, animStage))
 
-            // 1st tap: shows commit stats toast & triggers background refresh. 2nd tap: opens app!
+            // 1st tap: triggers lively character animation & sync. Double-tap: opens app!
             val tapPi = PendingIntent.getBroadcast(
                 c, 0,
                 Intent(c, StreakWidget::class.java).apply { action = ACTION_WIDGET_TAP },
@@ -107,11 +131,11 @@ class StreakWidget : AppWidgetProvider() {
             return v
         }
 
-        fun refresh(c: Context) {
+        fun refresh(c: Context, animStage: Int = 0) {
             val m = AppWidgetManager.getInstance(c)
             val ids = m.getAppWidgetIds(ComponentName(c, StreakWidget::class.java))
             for (id in ids) {
-                m.updateAppWidget(id, views(c))
+                m.updateAppWidget(id, views(c, animStage))
             }
         }
     }
