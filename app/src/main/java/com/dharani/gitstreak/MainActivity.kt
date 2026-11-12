@@ -45,8 +45,8 @@ class MainActivity : Activity() {
         val btnPinWidget = findViewById<Button>(R.id.btn_pin_widget)
         val btnBatterySettings = findViewById<Button>(R.id.btn_battery_settings)
 
-        fun updatePreview() {
-            imgPreview.setImageBitmap(Renderer.render(this, p))
+        fun updatePreview(animStage: Int = 0) {
+            imgPreview.setImageBitmap(Renderer.render(this, p, animStage))
             tvPreviewStatus.text = "● Updated"
         }
 
@@ -112,30 +112,35 @@ class MainActivity : Activity() {
         updateAuthUI()
         updatePreview()
 
-        // Interactive preview tap animation
+        // Interactive character preview tap animation
         imgPreview.setOnClickListener {
             p.lastWidgetTapTime = System.currentTimeMillis()
-            updatePreview()
-            android.os.Handler(android.os.Looper.getMainLooper()).let { h ->
-                h.postDelayed({ updatePreview() }, 220L)
-                h.postDelayed({ updatePreview() }, 500L)
-                h.postDelayed({ updatePreview() }, 800L)
-            }
-            imgPreview.animate()
-                .scaleX(1.04f)
-                .scaleY(0.96f)
-                .setDuration(120)
-                .withEndAction {
-                    imgPreview.animate()
-                        .scaleX(0.97f)
-                        .scaleY(1.03f)
-                        .setDuration(180)
-                        .withEndAction {
-                            imgPreview.animate().scaleX(1.0f).scaleY(1.0f).setDuration(150).start()
-                        }
-                        .start()
+
+            // Crisp tactile feedback
+            try {
+                val v = getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                if (v != null && v.hasVibrator()) {
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                        v.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK))
+                    } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                        v.vibrate(android.os.VibrationEffect.createOneShot(20, 80))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        v.vibrate(20)
+                    }
                 }
-                .start()
+            } catch (e: Exception) {
+                // ignore
+            }
+
+            // Animate character inside canvas through multi-frame leap sequence
+            updatePreview(1)
+            android.os.Handler(android.os.Looper.getMainLooper()).let { h ->
+                h.postDelayed({ updatePreview(2) }, 180L)
+                h.postDelayed({ updatePreview(3) }, 380L)
+                h.postDelayed({ updatePreview(4) }, 580L)
+                h.postDelayed({ updatePreview(0) }, 2200L)
+            }
         }
 
         // 1-Tap Home Screen Placement
