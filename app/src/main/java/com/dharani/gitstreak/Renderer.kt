@@ -88,7 +88,7 @@ object Renderer {
         else -> mascot
     }
 
-    fun render(c: Context, p: Prefs): Bitmap {
+    fun render(c: Context, p: Prefs, animStage: Int = 0): Bitmap {
         val w = 880
         val h = 400
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -140,70 +140,51 @@ object Renderer {
             val isMissed = st.minsLeft < -5 && !st.done
 
             // Multi-phase Duolingo-style Squash-and-Stretch calculation
-            val (bounceOffset, tiltAngle, stretchX, stretchY) = when (timeSinceTap) {
-                in 0..220L -> {
-                    // Phase 1: High spring launch, stretch tall, slight tilt
-                    val t = timeSinceTap / 220f
-                    val yOff = -34f * (1f - (1f - t) * (1f - t))
-                    val ang = 5f * t
-                    val sy = 1.15f - 0.05f * t
-                    val sx = 0.88f + 0.04f * t
-                    Triple(yOff, ang, Pair(sx, sy))
+            val (bounceOffset, tiltAngle, stretchX, stretchY, activityBubble) = when {
+                animStage == 1 -> {
+                    // Frame 1: High Spring Launch / Leap into the air!
+                    Pent(-45f, 7.5f, 0.88f, 1.20f, "🚀 LEAP! Let's code!")
                 }
-                in 221..500L -> {
-                    // Phase 2: Apex float, reverse tilt
-                    val t = (timeSinceTap - 220L) / 280f
-                    val yOff = -34f + 14f * t
-                    val ang = 5f - 9f * t
-                    val sy = 1.05f - 0.05f * t
-                    val sx = 0.95f + 0.05f * t
-                    Triple(yOff, ang, Pair(sx, sy))
+                animStage == 2 -> {
+                    // Frame 2: Apex Float & Cheer wave!
+                    Pent(-38f, -6.0f, 0.96f, 1.08f, "✨ Keep the fire burning!")
                 }
-                in 501..800L -> {
-                    // Phase 3: Landing impact squash! (Wide & short)
-                    val t = (timeSinceTap - 500L) / 300f
-                    val yOff = -20f + 26f * (1f - (1f - t) * (1f - t))
-                    val ang = -4f * (1f - t)
-                    val sy = 0.88f + 0.12f * t
-                    val sx = 1.12f - 0.12f * t
-                    Triple(yOff, ang, Pair(sx, sy))
+                animStage == 3 -> {
+                    // Frame 3: Touchdown landing impact squash!
+                    Pent(7f, 0f, 1.18f, 0.84f, "💥 BOOM! Syncing...")
                 }
-                in 801..1100L -> {
-                    // Phase 4: Settle recovery to neutral
-                    val t = (timeSinceTap - 800L) / 300f
-                    val yOff = 6f * (1f - t)
-                    val ang = 0f
-                    Triple(yOff, ang, Pair(1.0f, 1.0f))
+                animStage == 4 -> {
+                    // Frame 4: Settled proud stance with live stats reaction!
+                    val msg = if (st.todayCommits > 0) "🔥 ${st.todayCommits} commits today!" else "⚡ Cutoff at ${fmt(p.hour, p.minute)}"
+                    Pent(0f, 0f, 1.0f, 1.0f, msg)
+                }
+                timeSinceTap in 0..250L -> {
+                    Pent(-42f, 6.0f, 0.90f, 1.18f, "🚀 LEAP! Coding streak!")
+                }
+                timeSinceTap in 251..600L -> {
+                    Pent(-35f, -5.0f, 0.95f, 1.08f, "✨ Streak safe!")
+                }
+                timeSinceTap in 601..1000L -> {
+                    Pent(6f, 0f, 1.15f, 0.86f, "💥 All synced!")
                 }
                 else -> {
-                    // Idle Emotional Performance based on Streak State
-                    when {
-                        isDoneToday -> {
-                            // Joyful celebration hop
-                            val hop = (Math.abs(Math.sin((now / 550.0) % Math.PI)) * -8.0f).toFloat()
-                            val tilt = (Math.sin((now / 800.0) % (2 * Math.PI)) * 3.0f).toFloat()
-                            Triple(hop, tilt, Pair(1.0f, 1.0f))
-                        }
-                        isUrgent -> {
-                            // Anxious micro-jitter / tremble
-                            val jitterY = (Math.sin((now / 120.0) % (2 * Math.PI)) * 2.5f).toFloat()
-                            val jitterTilt = (Math.cos((now / 150.0) % (2 * Math.PI)) * 2.5f).toFloat()
-                            Triple(jitterY, jitterTilt, Pair(1.0f, 1.0f))
-                        }
-                        isMissed -> {
-                            // Sleepy droop posture
-                            Triple(6.0f, -3.0f, Pair(1.02f, 0.98f))
-                        }
-                        else -> {
-                            // Calm breathing float
-                            val breathY = (Math.sin((now / 1100.0) % (2 * Math.PI)) * 3.5f).toFloat()
-                            Triple(breathY, 0f, Pair(1.0f, 1.0f))
-                        }
+                    // Idle state: Contextual speech bubble based on streak status
+                    val defaultMsg = when {
+                        isDoneToday -> "🏆 STREAK SAFE!"
+                        isUrgent -> "⚠️ COMMIT BEFORE CUTOFF!"
+                        isMissed -> "💤 STREAK PAUSED"
+                        else -> "💻 READY TO CODE"
                     }
+                    val idleY = if (isDoneToday) {
+                        (Math.abs(Math.sin((now / 550.0) % Math.PI)) * -6.0f).toFloat()
+                    } else if (isUrgent) {
+                        (Math.sin((now / 120.0) % (2 * Math.PI)) * 2.0f).toFloat()
+                    } else {
+                        (Math.sin((now / 1100.0) % (2 * Math.PI)) * 2.5f).toFloat()
+                    }
+                    val idleTilt = if (isDoneToday) (Math.sin((now / 800.0) % (2 * Math.PI)) * 2.5f).toFloat() else 0f
+                    Pent(idleY, idleTilt, 1.0f, 1.0f, defaultMsg)
                 }
-            }.let { (yOff, ang, sPair) ->
-                val (sx, sy) = sPair
-                Quad(yOff, ang, sx, sy)
             }
 
             // Big character dimensions filling left half (clean, bright, prominent)
@@ -276,9 +257,11 @@ object Renderer {
             cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), charPaint)
             cv.restore()
 
-            // 4. Expressive State Overlays (Stars / Sweat Drop / Sleepy Z)
+            // 4. Expressive State Overlays (Speech Bubble / Stars / Sweat Drop / Sleepy Z)
+            drawSpeechBubble(cv, activityBubble, charX + charW / 2f, charY, isUrgent, isDoneToday, animStage)
+
             when {
-                isDoneToday -> {
+                animStage in 1..2 || isDoneToday -> {
                     // Golden celebration sparkles
                     drawCelebrationStars(cv, charX + charW / 2f, charY, now)
                 }
@@ -471,6 +454,66 @@ object Renderer {
         cv.restore()
     }
 
+    private fun drawSpeechBubble(cv: Canvas, text: String, anchorX: Float, anchorY: Float, isUrgent: Boolean, isDone: Boolean, animStage: Int) {
+        if (text.isBlank()) return
+        val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = FONT_BOLD
+            textSize = 15f
+        }
+        val tw = pt.measureText(text)
+        val padH = 14f
+        val bubbleW = (tw + padH * 2).coerceAtMost(340f)
+        val bubbleH = 32f
+        val maxLeft = (365f - bubbleW).coerceAtLeast(16f)
+        val left = (anchorX - bubbleW / 2f).coerceIn(16f, maxLeft)
+        val right = left + bubbleW
+        val top = (anchorY - bubbleH - 8f).coerceAtLeast(8f)
+        val bottom = top + bubbleH
+
+        // Shadow under bubble
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(90, 0, 0, 0)
+        }
+        cv.drawRoundRect(RectF(left, top + 2f, right, bottom + 2f), 16f, 16f, shadowPaint)
+
+        // Bubble fill
+        val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = when {
+                animStage in 1..3 -> 0xFF2EA043.toInt() // Vibrant celebratory green on leap
+                isUrgent -> 0xFFD90429.toInt()          // Alert red
+                isDone -> 0xFF238636.toInt()            // Emerald safe
+                else -> 0xFF1F242C.toInt()              // Sleek dark pill
+            }
+        }
+        cv.drawRoundRect(RectF(left, top, right, bottom), 16f, 16f, bubblePaint)
+
+        // Bubble border
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.5f
+            color = Color.argb(120, 255, 255, 255)
+        }
+        cv.drawRoundRect(RectF(left, top, right, bottom), 16f, 16f, borderPaint)
+
+        // Downward pointer tail pointing to character
+        val tailPath = Path().apply {
+            val tailCX = anchorX.coerceIn(left + 16f, right - 16f)
+            moveTo(tailCX - 6f, bottom)
+            lineTo(tailCX + 6f, bottom)
+            lineTo(tailCX, bottom + 6f)
+            close()
+        }
+        cv.drawPath(tailPath, bubblePaint)
+
+        // Text
+        pt.color = Color.WHITE
+        pt.setShadowLayer(3f, 0f, 1f, Color.argb(180, 0, 0, 0))
+        val textX = left + (bubbleW - tw) / 2f
+        val textY = top + (bubbleH / 2f) - ((pt.descent() + pt.ascent()) / 2f)
+        cv.drawText(text, textX, textY, pt)
+    }
+
     data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+    data class Pent<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
 }
 
