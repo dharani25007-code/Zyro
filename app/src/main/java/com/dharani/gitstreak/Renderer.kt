@@ -103,6 +103,11 @@ object Renderer {
         cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 48f, 48f, pt)
         pt.shader = null
 
+        // Glassmorphic top specular highlight
+        pt.shader = LinearGradient(0f, 0f, 0f, 70f, Color.argb(28, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), 70f), 48f, 48f, pt)
+        pt.shader = null
+
         // Glassmorphic subtle border
         pt.style = Paint.Style.STROKE
         pt.strokeWidth = 2.5f
@@ -210,38 +215,55 @@ object Renderer {
             val charX = 20f + (350f - charW) / 2f
             val charY = 30f + (335f - charH) + bounceOffset
 
-            // 1. Realistic 3D Ground Contact Shadow (Expands/contracts with character jump)
-            val shadowCX = charX + charW / 2f
-            val shadowCY = 30f + 335f + 4f
-            val shadowFactor = (1f - (bounceOffset / -36f) * 0.40f).coerceIn(0.45f, 1.25f)
-            val shadowRadiusX = charW * 0.42f * shadowFactor
-            val shadowRadiusY = 14f * shadowFactor
-
-            cv.save()
-            val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(
-                    shadowCX, shadowCY, shadowRadiusX,
-                    intArrayOf(Color.argb(190, 0, 0, 0), Color.argb(65, 0, 0, 0), Color.TRANSPARENT),
-                    floatArrayOf(0f, 0.65f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            cv.scale(1.0f, shadowRadiusY / shadowRadiusX, shadowCX, shadowCY)
-            cv.drawCircle(shadowCX, shadowCY, shadowRadiusX, shadowPaint)
-            cv.restore()
-
-            // 2. Realistic 3D Soft Ambient Backlight Glow
+            // 1. Realistic 3D Soft Ambient Backlight Glow (rendered behind character & shadows)
             val glowColor = if (isUrgent) 0xFFD90429.toInt() else if (isDoneToday) 0xFFFFB703.toInt() else th
-            val glowAlpha = if (isUrgent) 85 else if (isDoneToday) 70 else 50
+            val glowAlpha = if (isUrgent) 75 else if (isDoneToday) 65 else 45
             val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
-                    charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f,
+                    charX + charW / 2f, charY + charH * 0.45f, charW * 0.78f,
                     Color.argb(glowAlpha, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
                     Color.TRANSPARENT,
                     Shader.TileMode.CLAMP
                 )
             }
-            cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.75f, glowPaint)
+            cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.78f, glowPaint)
+
+            // 2. Realistic 3D Multi-Layer Ground Contact Shadow (Floor Ground Plane at y = 363f)
+            val floorCY = 363f
+            val shadowCX = charX + charW / 2f
+            val jumpFactor = (1f - (bounceOffset / -36f) * 0.45f).coerceIn(0.40f, 1.20f)
+            val shadowRadiusX = charW * 0.44f * jumpFactor
+            val shadowRadiusY = 16f * jumpFactor
+
+            // Layer A: Wide Soft Diffused Ambient Floor Shadow
+            cv.save()
+            val softShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    shadowCX, floorCY, shadowRadiusX,
+                    intArrayOf(Color.argb((150 * jumpFactor).toInt(), 0, 0, 0), Color.argb((50 * jumpFactor).toInt(), 0, 0, 0), Color.TRANSPARENT),
+                    floatArrayOf(0f, 0.65f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            cv.scale(1.0f, shadowRadiusY / shadowRadiusX, shadowCX, floorCY)
+            cv.drawCircle(shadowCX, floorCY, shadowRadiusX, softShadowPaint)
+            cv.restore()
+
+            // Layer B: Deep Tight Occlusion Contact Shadow (Directly grounding the furniture base)
+            val contactRadiusX = charW * 0.32f * jumpFactor
+            val contactRadiusY = 7.5f * jumpFactor
+            cv.save()
+            val contactShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    shadowCX, floorCY, contactRadiusX,
+                    intArrayOf(Color.argb((225 * jumpFactor).toInt(), 0, 0, 0), Color.argb((90 * jumpFactor).toInt(), 0, 0, 0), Color.TRANSPARENT),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            cv.scale(1.0f, contactRadiusY / contactRadiusX, shadowCX, floorCY)
+            cv.drawCircle(shadowCX, floorCY, contactRadiusX, contactShadowPaint)
+            cv.restore()
 
             // 3. Draw Character at 100% full opacity with interactive rotational tilt
             cv.save()
