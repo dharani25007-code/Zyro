@@ -94,7 +94,7 @@
             android:textAllCaps="false"
             android:layout_marginBottom="16dp" />
 
-        <!-- Card: Daily Commit Activity & History (In-App Detailed Breakdown) -->
+        <!-- Card: Daily Commit Activity & Date Lookup (In-App Only) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -103,50 +103,33 @@
             android:padding="18dp"
             android:layout_marginBottom="16dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="10dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="📊 Daily Commit Activity"
-                    android:textColor="#FFFFFF"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_activity_total"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_gray"
-                    android:text="0 commits this week"
-                    android:textColor="#58A6FF"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:text="📊 Previous Commit Activity"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:paddingBottom="4dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Track your contribution counts across today and previous days."
+                android:text="View your commits from today, yesterday, day before, or any specific date."
                 android:textColor="#8B949E"
                 android:textSize="12sp"
                 android:paddingBottom="14dp" />
 
-            <!-- 3 Primary Quick Cards: Today, Yesterday, Day Before Yesterday -->
+            <!-- 3 Quick Highlight Cards: Today, Yesterday, Day Before Yesterday -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="18dp">
 
                 <!-- Today -->
                 <LinearLayout
+                    android:id="@+id/card_today"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -186,6 +169,7 @@
 
                 <!-- Yesterday -->
                 <LinearLayout
+                    android:id="@+id/card_yesterday"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -225,6 +209,7 @@
 
                 <!-- Day Before Yesterday -->
                 <LinearLayout
+                    android:id="@+id/card_day_before"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -262,21 +247,183 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Detailed Past 7 Days History Breakdown -->
+            <!-- Custom Date Lookup Section (Day / Month / Year) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Past 7 Days History"
-                android:textColor="#C9D1D9"
-                android:textSize="13sp"
+                android:text="🔍 Check Specific Day Commits"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
                 android:textStyle="bold"
-                android:paddingBottom="8dp" />
+                android:paddingBottom="4dp" />
 
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Enter Day, Month, and Year (or tap calendar) to view commits on that date:"
+                android:textColor="#8B949E"
+                android:textSize="12sp"
+                android:paddingBottom="10dp" />
+
+            <!-- Day / Month / Year Inputs + Calendar Picker Button -->
             <LinearLayout
-                android:id="@+id/ll_commit_history_list"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="10dp">
+
+                <!-- Day Input -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginEnd="6dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Day"
+                        android:textColor="#8B949E"
+                        android:textSize="11sp"
+                        android:paddingBottom="3dp" />
+
+                    <EditText
+                        android:id="@+id/et_lookup_day"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="DD"
+                        android:gravity="center"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#484F58"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- Month Input -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginEnd="6dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Month"
+                        android:textColor="#8B949E"
+                        android:textSize="11sp"
+                        android:paddingBottom="3dp" />
+
+                    <EditText
+                        android:id="@+id/et_lookup_month"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="MM"
+                        android:gravity="center"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#484F58"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- Year Input -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.3"
+                    android:orientation="vertical"
+                    android:layout_marginEnd="6dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Year"
+                        android:textColor="#8B949E"
+                        android:textSize="11sp"
+                        android:paddingBottom="3dp" />
+
+                    <EditText
+                        android:id="@+id/et_lookup_year"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="YYYY"
+                        android:gravity="center"
+                        android:inputType="number"
+                        android:maxLength="4"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#484F58"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- Calendar Picker Button -->
+                <Button
+                    android:id="@+id/btn_pick_lookup_date"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_btn_secondary"
+                    android:text="📅"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <!-- Check Button -->
+            <Button
+                android:id="@+id/btn_lookup_commits"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_btn_accent"
+                android:text="Check Commits for Date"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:layout_marginBottom="12dp" />
+
+            <!-- Result Box -->
+            <LinearLayout
+                android:id="@+id/ll_lookup_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_input"
+                android:padding="14dp"
+                android:gravity="center">
+
+                <TextView
+                    android:id="@+id/tv_lookup_date_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Selected Date: Today"
+                    android:textColor="#8B949E"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tv_lookup_result_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0 commits"
+                    android:textColor="#56D364"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp" />
+
+                <TextView
+                    android:id="@+id/tv_lookup_result_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Select or enter a date above"
+                    android:textColor="#58A6FF"
+                    android:textSize="11sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Card 1: GitHub Account Setup -->
