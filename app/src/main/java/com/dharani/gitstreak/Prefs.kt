@@ -60,4 +60,8 @@ class Prefs(c: Context) {
     var lastWidgetTapTime: Long
         get() = p.getLong("lastWidgetTap", 0L)
         set(v) = p.edit().putLong("lastWidgetTap", v).apply()
+
+    var widgetTapCount: Int
+        get() = p.getInt("widgetTapCount", 0)
+        set(v) = p.edit().putInt("widgetTapCount", v).apply()
 }
