@@ -55,8 +55,18 @@ class StreakWidget : AppWidgetProvider() {
                     // ignore
                 }
 
-                // Rapid double-tap opens main application
-                if (now - lastTap in 1..380L) {
+                // Track rapid multi-taps (within 650ms between successive taps)
+                val tapCount = if (now - lastTap in 1..650L) {
+                    p.widgetTapCount + 1
+                } else {
+                    1
+                }
+                p.lastWidgetTapTime = now
+                p.widgetTapCount = tapCount
+
+                // Rapid 3 or 4 taps opens main application
+                if (tapCount >= 3) {
+                    p.widgetTapCount = 0
                     p.lastWidgetTapTime = 0L
                     val appIntent = Intent(c, MainActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -64,8 +74,6 @@ class StreakWidget : AppWidgetProvider() {
                     c.startActivity(appIntent)
                     return
                 }
-
-                p.lastWidgetTapTime = now
 
                 // Hold BroadcastReceiver process alive across animation with goAsync()
                 val pendingResult = goAsync()
