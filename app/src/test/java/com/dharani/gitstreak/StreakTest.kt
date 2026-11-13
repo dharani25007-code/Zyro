@@ -102,6 +102,7 @@ class StreakTest {
         assertEquals("garfield_3d", Renderer.resolveMascotId("garfield"))
         assertEquals("doraemon", Renderer.resolveMascotId("doraemon"))
         assertEquals("tom", Renderer.resolveMascotId("tom"))
+        assertEquals("tom", Renderer.resolveMascotId("cat"))
         assertEquals("fox_coding", Renderer.resolveMascotId("fox_coding"))
     }
 
