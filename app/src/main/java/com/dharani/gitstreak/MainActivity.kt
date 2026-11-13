@@ -9,10 +9,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
 import android.widget.*
 
@@ -49,6 +53,9 @@ class MainActivity : Activity() {
         fun updatePreview(animStage: Int = 0) {
             imgPreview.setImageBitmap(Renderer.render(this, p, animStage))
             tvPreviewStatus.text = "● Updated"
+            if (animStage == 0) {
+                updateCommitActivityUI()
+            }
         }
 
         fun updateAuthUI() {
@@ -292,13 +299,110 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun updateCommitActivityUI() {
+        val p = Prefs(this)
+        val st = Streak.compute(p)
+        val today = java.time.LocalDate.now()
+        val yesterday = today.minusDays(1)
+        val dayBefore = today.minusDays(2)
+
+        val shortFmt = java.time.format.DateTimeFormatter.ofPattern("MMM d")
+        val fullDayFmt = java.time.format.DateTimeFormatter.ofPattern("EEEE, MMM d")
+
+        val tvActivityTotal = findViewById<TextView>(R.id.tv_activity_total) ?: return
+        val tvCommitsToday = findViewById<TextView>(R.id.tv_commits_today) ?: return
+        val tvDateToday = findViewById<TextView>(R.id.tv_date_today) ?: return
+        val tvCommitsYesterday = findViewById<TextView>(R.id.tv_commits_yesterday) ?: return
+        val tvDateYesterday = findViewById<TextView>(R.id.tv_date_yesterday) ?: return
+        val tvCommitsDayBefore = findViewById<TextView>(R.id.tv_commits_day_before) ?: return
+        val tvDateDayBefore = findViewById<TextView>(R.id.tv_date_day_before) ?: return
+        val llHistoryList = findViewById<LinearLayout>(R.id.ll_commit_history_list) ?: return
+
+        tvDateToday.text = today.format(shortFmt)
+        tvDateYesterday.text = yesterday.format(shortFmt)
+        tvDateDayBefore.text = dayBefore.format(shortFmt)
+
+        val countToday = st.counts[today.toString()] ?: if (st.done) 1 else 0
+        val countYesterday = st.counts[yesterday.toString()] ?: 0
+        val countDayBefore = st.counts[dayBefore.toString()] ?: 0
+
+        tvCommitsToday.text = "$countToday"
+        tvCommitsYesterday.text = "$countYesterday"
+        tvCommitsDayBefore.text = "$countDayBefore"
+
+        val weekSum = (0..6).sumOf { st.counts[today.minusDays(it.toLong()).toString()] ?: 0 }
+        tvActivityTotal.text = "$weekSum commits this week"
+
+        llHistoryList.removeAllViews()
+        for (i in 0..6) {
+            val dt = today.minusDays(i.toLong())
+            val dtStr = dt.toString()
+            val cnt = if (i == 0) countToday else (st.counts[dtStr] ?: 0)
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(12, 16, 12, 16)
+            }
+
+            val dot = View(this).apply {
+                val size = 20
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    marginEnd = 16
+                }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(if (cnt > 0) 0xFF56D364.toInt() else 0xFF30363D.toInt())
+                }
+            }
+            row.addView(dot)
+
+            val title = when (i) {
+                0 -> "Today • ${dt.format(shortFmt)}"
+                1 -> "Yesterday • ${dt.format(shortFmt)}"
+                2 -> "2 Days Ago • ${dt.format(shortFmt)}"
+                else -> dt.format(fullDayFmt)
+            }
+            val tvDay = TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
+                text = title
+                setTextColor(if (i <= 1) Color.WHITE else 0xFFC9D1D9.toInt())
+                textSize = 13f
+                if (i == 0) typeface = Typeface.DEFAULT_BOLD
+            }
+            row.addView(tvDay)
+
+            val tvCount = TextView(this).apply {
+                text = if (cnt > 0) "$cnt ${if (cnt == 1) "commit" else "commits"}" else "No commits"
+                setTextColor(if (cnt > 0) 0xFF56D364.toInt() else 0xFF8B949E.toInt())
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+            }
+            row.addView(tvCount)
+
+            llHistoryList.addView(row)
+
+            if (i < 6) {
+                val div = View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1).apply {
+                        setMargins(36, 0, 0, 0)
+                    }
+                    setBackgroundColor(0xFF21262D.toInt())
+                }
+                llHistoryList.addView(div)
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         val p = Prefs(this)
+        updateCommitActivityUI()
         if (p.user.isNotBlank() || p.token.isNotBlank()) {
             Scheduler.refreshNow(this) { _, _ ->
                 val imgPreview = findViewById<ImageView>(R.id.img_preview)
                 imgPreview.setImageBitmap(Renderer.render(this, p))
+                updateCommitActivityUI()
             }
         }
     }
