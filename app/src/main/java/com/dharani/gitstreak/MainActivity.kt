@@ -2,6 +2,7 @@ package com.dharani.gitstreak
 
 import android.Manifest
 import android.app.Activity
+import android.app.DatePickerDialog
 import android.app.PendingIntent
 import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
@@ -154,6 +155,56 @@ class MainActivity : Activity() {
         // 1-Tap Home Screen Placement
         btnPinWidget.setOnClickListener { pinWidget() }
 
+        // Date Lookup & Previous Commits
+        val etLookupDay = findViewById<EditText>(R.id.et_lookup_day)
+        val etLookupMonth = findViewById<EditText>(R.id.et_lookup_month)
+        val etLookupYear = findViewById<EditText>(R.id.et_lookup_year)
+        val btnPickDate = findViewById<Button>(R.id.btn_pick_lookup_date)
+        val btnLookupCommits = findViewById<Button>(R.id.btn_lookup_commits)
+        val cardToday = findViewById<LinearLayout>(R.id.card_today)
+        val cardYesterday = findViewById<LinearLayout>(R.id.card_yesterday)
+        val cardDayBefore = findViewById<LinearLayout>(R.id.card_day_before)
+
+        fun setDateFieldsAndLookup(d: java.time.LocalDate) {
+            etLookupDay?.setText(String.format("%02d", d.dayOfMonth))
+            etLookupMonth?.setText(String.format("%02d", d.monthValue))
+            etLookupYear?.setText(d.year.toString())
+            displayDateCommitResult(d)
+        }
+
+        btnLookupCommits?.setOnClickListener {
+            val dStr = etLookupDay?.text?.toString()?.trim() ?: ""
+            val mStr = etLookupMonth?.text?.toString()?.trim() ?: ""
+            val yStr = etLookupYear?.text?.toString()?.trim() ?: ""
+            try {
+                val y = yStr.toInt()
+                val m = mStr.toInt()
+                val d = dStr.toInt()
+                val dt = java.time.LocalDate.of(y, m, d)
+                displayDateCommitResult(dt)
+            } catch (e: Exception) {
+                Toast.makeText(this, "Please enter valid Day (1-31), Month (1-12), and Year (e.g. 2026)", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        btnPickDate?.setOnClickListener {
+            val nowDt = java.time.LocalDate.now()
+            DatePickerDialog(this, { _, year, monthZeroBased, dayOfMonth ->
+                val selected = java.time.LocalDate.of(year, monthZeroBased + 1, dayOfMonth)
+                setDateFieldsAndLookup(selected)
+            }, nowDt.year, nowDt.monthValue - 1, nowDt.dayOfMonth).show()
+        }
+
+        cardToday?.setOnClickListener {
+            setDateFieldsAndLookup(java.time.LocalDate.now())
+        }
+        cardYesterday?.setOnClickListener {
+            setDateFieldsAndLookup(java.time.LocalDate.now().minusDays(1))
+        }
+        cardDayBefore?.setOnClickListener {
+            setDateFieldsAndLookup(java.time.LocalDate.now().minusDays(2))
+        }
+
         // Token Generator Helper
         btnGenToken.setOnClickListener {
             val url = "https://github.com/settings/tokens/new?description=GitStreak+Android+Widget&scopes=repo,read:user"
@@ -299,6 +350,30 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun displayDateCommitResult(date: java.time.LocalDate) {
+        val p = Prefs(this)
+        val st = Streak.compute(p)
+        val dateStr = date.toString()
+        val cnt = st.counts[dateStr] ?: st.data[dateStr] ?: 0
+
+        val tvDateLabel = findViewById<TextView>(R.id.tv_lookup_date_label) ?: return
+        val tvCount = findViewById<TextView>(R.id.tv_lookup_result_count) ?: return
+        val tvStatus = findViewById<TextView>(R.id.tv_lookup_result_status) ?: return
+
+        val fullFmt = java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")
+        tvDateLabel.text = "Commits for ${date.format(fullFmt)}"
+        tvCount.text = "$cnt ${if (cnt == 1) "commit" else "commits"}"
+        if (cnt > 0) {
+            tvCount.setTextColor(0xFF56D364.toInt())
+            tvStatus.text = "🔥 Active contribution day"
+            tvStatus.setTextColor(0xFF58A6FF.toInt())
+        } else {
+            tvCount.setTextColor(0xFF8B949E.toInt())
+            tvStatus.text = "💤 No commits recorded on this date"
+            tvStatus.setTextColor(0xFF8B949E.toInt())
+        }
+    }
+
     private fun updateCommitActivityUI() {
         val p = Prefs(this)
         val st = Streak.compute(p)
@@ -307,16 +382,13 @@ class MainActivity : Activity() {
         val dayBefore = today.minusDays(2)
 
         val shortFmt = java.time.format.DateTimeFormatter.ofPattern("MMM d")
-        val fullDayFmt = java.time.format.DateTimeFormatter.ofPattern("EEEE, MMM d")
 
-        val tvActivityTotal = findViewById<TextView>(R.id.tv_activity_total) ?: return
         val tvCommitsToday = findViewById<TextView>(R.id.tv_commits_today) ?: return
         val tvDateToday = findViewById<TextView>(R.id.tv_date_today) ?: return
         val tvCommitsYesterday = findViewById<TextView>(R.id.tv_commits_yesterday) ?: return
         val tvDateYesterday = findViewById<TextView>(R.id.tv_date_yesterday) ?: return
         val tvCommitsDayBefore = findViewById<TextView>(R.id.tv_commits_day_before) ?: return
         val tvDateDayBefore = findViewById<TextView>(R.id.tv_date_day_before) ?: return
-        val llHistoryList = findViewById<LinearLayout>(R.id.ll_commit_history_list) ?: return
 
         tvDateToday.text = today.format(shortFmt)
         tvDateYesterday.text = yesterday.format(shortFmt)
@@ -330,67 +402,15 @@ class MainActivity : Activity() {
         tvCommitsYesterday.text = "$countYesterday"
         tvCommitsDayBefore.text = "$countDayBefore"
 
-        val weekSum = (0..6).sumOf { st.counts[today.minusDays(it.toLong()).toString()] ?: 0 }
-        tvActivityTotal.text = "$weekSum commits this week"
+        val etDay = findViewById<EditText>(R.id.et_lookup_day)
+        val etMonth = findViewById<EditText>(R.id.et_lookup_month)
+        val etYear = findViewById<EditText>(R.id.et_lookup_year)
 
-        llHistoryList.removeAllViews()
-        for (i in 0..6) {
-            val dt = today.minusDays(i.toLong())
-            val dtStr = dt.toString()
-            val cnt = if (i == 0) countToday else (st.counts[dtStr] ?: 0)
-
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(12, 16, 12, 16)
-            }
-
-            val dot = View(this).apply {
-                val size = 20
-                layoutParams = LinearLayout.LayoutParams(size, size).apply {
-                    marginEnd = 16
-                }
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(if (cnt > 0) 0xFF56D364.toInt() else 0xFF30363D.toInt())
-                }
-            }
-            row.addView(dot)
-
-            val title = when (i) {
-                0 -> "Today • ${dt.format(shortFmt)}"
-                1 -> "Yesterday • ${dt.format(shortFmt)}"
-                2 -> "2 Days Ago • ${dt.format(shortFmt)}"
-                else -> dt.format(fullDayFmt)
-            }
-            val tvDay = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f)
-                text = title
-                setTextColor(if (i <= 1) Color.WHITE else 0xFFC9D1D9.toInt())
-                textSize = 13f
-                if (i == 0) typeface = Typeface.DEFAULT_BOLD
-            }
-            row.addView(tvDay)
-
-            val tvCount = TextView(this).apply {
-                text = if (cnt > 0) "$cnt ${if (cnt == 1) "commit" else "commits"}" else "No commits"
-                setTextColor(if (cnt > 0) 0xFF56D364.toInt() else 0xFF8B949E.toInt())
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-            }
-            row.addView(tvCount)
-
-            llHistoryList.addView(row)
-
-            if (i < 6) {
-                val div = View(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1).apply {
-                        setMargins(36, 0, 0, 0)
-                    }
-                    setBackgroundColor(0xFF21262D.toInt())
-                }
-                llHistoryList.addView(div)
-            }
+        if (etDay != null && etDay.text.isNullOrBlank()) {
+            etDay.setText(String.format("%02d", today.dayOfMonth))
+            etMonth?.setText(String.format("%02d", today.monthValue))
+            etYear?.setText(today.year.toString())
+            displayDateCommitResult(today)
         }
     }
 
