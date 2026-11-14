@@ -91,7 +91,7 @@ object Renderer {
 
     fun render(c: Context, p: Prefs, animStage: Int = 0): Bitmap {
         val w = 880
-        val h = 400
+        val h = 480
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(bmp)
         val st = Streak.compute(p)
@@ -124,7 +124,7 @@ object Renderer {
         } else null
 
         val x0 = 385f
-        val y0 = 96f
+        val y0 = 120f
         val cols = 18
         val cell = 20f
         val gap = 6f
@@ -189,13 +189,13 @@ object Renderer {
             }
 
             // Big character dimensions filling left half (clean, bright, prominent)
-            val maxH = 330f
-            val maxW = 340f
+            val maxH = 390f
+            val maxW = 360f
             val baseScale = Math.min(maxW / charBmp.width.toFloat(), maxH / charBmp.height.toFloat())
             val charW = charBmp.width * baseScale * stretchX
             val charH = charBmp.height * baseScale * stretchY
-            val charX = 20f + (350f - charW) / 2f
-            val charY = 30f + (335f - charH) + bounceOffset
+            val charX = 20f + (360f - charW) / 2f
+            val charY = 32f + (395f - charH) + bounceOffset
 
             // 1. Realistic 3D Soft Ambient Backlight Glow (rendered behind character & shadows)
             val glowColor = if (isUrgent) 0xFFD90429.toInt() else if (isDoneToday) 0xFFFFB703.toInt() else th
@@ -210,8 +210,8 @@ object Renderer {
             }
             cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.78f, glowPaint)
 
-            // 2. Realistic 3D Multi-Layer Ground Contact Shadow (Floor Ground Plane at y = 363f)
-            val floorCY = 363f
+            // 2. Realistic 3D Multi-Layer Ground Contact Shadow (Floor Ground Plane at y = 438f)
+            val floorCY = 438f
             val shadowCX = charX + charW / 2f
             val jumpFactor = (1f - (bounceOffset / -36f) * 0.45f).coerceIn(0.40f, 1.20f)
             val shadowRadiusX = charW * 0.44f * jumpFactor
@@ -279,46 +279,46 @@ object Renderer {
             // ==========================================
             // RIGHT HALF: Streak Count Above Graph
             // ==========================================
-            flame(cv, x0, 20f, theme, 0.62f)
+            flame(cv, x0, 28f, theme, 0.66f)
 
             pt.color = Color.WHITE
             pt.typeface = FONT_BOLD
             pt.textSize = 58f
             pt.setShadowLayer(5f, 0f, 2f, Color.argb(180, 0, 0, 0))
             val streakStr = st.streak.toString()
-            cv.drawText(streakStr, x0 + 64f, 68f, pt)
+            cv.drawText(streakStr, x0 + 68f, 78f, pt)
 
             val streakNumWidth = pt.measureText(streakStr)
             pt.typeface = FONT_BOLD
             pt.textSize = 23f
             pt.color = Color.argb(230, 255, 255, 255)
             val bestText = if (st.longestStreak > 0) "DAY STREAK  •  BEST ${st.longestStreak}d" else "DAY STREAK"
-            cv.drawText(bestText, x0 + 74f + streakNumWidth, 64f, pt)
+            cv.drawText(bestText, x0 + 78f + streakNumWidth, 74f, pt)
 
         } else {
             // ==========================================
             // MINIMALIST MODE (No Character)
             // ==========================================
-            flame(cv, 60f, 85f, theme, 1.35f)
+            flame(cv, 60f, 115f, theme, 1.4f)
 
             pt.color = Color.WHITE
             pt.typeface = FONT_BOLD
             pt.textSize = 120f
             pt.setShadowLayer(6f, 0f, 3f, Color.argb(180, 0, 0, 0))
-            cv.drawText(st.streak.toString(), 200f, 205f, pt)
+            cv.drawText(st.streak.toString(), 200f, 240f, pt)
 
             pt.typeface = FONT_BOLD
             pt.textSize = 24f
             pt.color = Color.argb(230, 255, 255, 255)
             val bestText = if (st.longestStreak > 0) "DAY STREAK  •  BEST ${st.longestStreak}d" else "DAY STREAK"
-            cv.drawText(bestText, 62f, 265f, pt)
+            cv.drawText(bestText, 62f, 305f, pt)
 
             // Header above graph in minimalist mode
             pt.typeface = FONT_BOLD
             pt.textSize = 24f
             pt.color = Color.argb(230, 255, 255, 255)
             val headerText = "GitHub Contribution Activity"
-            cv.drawText(headerText, x0, 68f, pt)
+            cv.drawText(headerText, x0, 78f, pt)
         }
 
         // ==========================================
@@ -368,7 +368,7 @@ object Renderer {
             pt.textSize = fontSize
         }
         pt.color = Color.WHITE
-        cv.drawText(statsLine, x0, 335f, pt)
+        cv.drawText(statsLine, x0, 380f, pt)
 
         pt.clearShadowLayer()
         return bmp
