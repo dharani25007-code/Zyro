@@ -28,6 +28,9 @@ object Renderer {
         CharDef("shiba", "🐕 3D Shiba Inu Dev", R.drawable.char_shiba),
         CharDef("mouse", "🐭 3D Tech Mouse", R.drawable.char_mouse),
         CharDef("garfield_3d", "🐱 3D Programmer Garfield", R.drawable.char_garfield_3d),
+        CharDef("dragon", "🐉 3D Baby Dragon Dev", R.drawable.char_dragon),
+        CharDef("otter", "🦦 3D Cyber Otter Coder", R.drawable.char_otter),
+        CharDef("robot", "🤖 3D Cyber Android Coder", R.drawable.char_robot),
         CharDef("doraemon", "🔔 3D Doraemon Coder", R.drawable.char_doraemon),
         CharDef("dexter", "🔬 3D Dexter Genius Coder", R.drawable.char_dexter),
         CharDef("tom", "🐱 3D Cyber Cat", R.drawable.char_tom),
@@ -189,13 +192,13 @@ object Renderer {
             }
 
             // Big character dimensions filling left half (clean, bright, prominent)
-            val maxH = 390f
-            val maxW = 360f
+            val maxH = 345f
+            val maxW = 350f
             val baseScale = Math.min(maxW / charBmp.width.toFloat(), maxH / charBmp.height.toFloat())
             val charW = charBmp.width * baseScale * stretchX
             val charH = charBmp.height * baseScale * stretchY
             val charX = 20f + (360f - charW) / 2f
-            val charY = 32f + (395f - charH) + bounceOffset
+            val charY = 55f + (365f - charH) + bounceOffset
 
             // 1. Realistic 3D Soft Ambient Backlight Glow (rendered behind character & shadows)
             val glowColor = if (isUrgent) 0xFFD90429.toInt() else if (isDoneToday) 0xFFFFB703.toInt() else th
@@ -210,8 +213,8 @@ object Renderer {
             }
             cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.78f, glowPaint)
 
-            // 2. Realistic 3D Multi-Layer Ground Contact Shadow (Floor Ground Plane at y = 438f)
-            val floorCY = 438f
+            // 2. Realistic 3D Multi-Layer Ground Contact Shadow (Floor Ground Plane at y = 432f)
+            val floorCY = 432f
             val shadowCX = charX + charW / 2f
             val jumpFactor = (1f - (bounceOffset / -36f) * 0.45f).coerceIn(0.40f, 1.20f)
             val shadowRadiusX = charW * 0.44f * jumpFactor
@@ -468,7 +471,7 @@ object Renderer {
         val maxLeft = (365f - bubbleW).coerceAtLeast(16f)
         val left = (anchorX - bubbleW / 2f).coerceIn(16f, maxLeft)
         val right = left + bubbleW
-        val top = (anchorY - bubbleH - 8f).coerceAtLeast(8f)
+        val top = (anchorY - bubbleH - 8f).coerceAtLeast(16f)
         val bottom = top + bubbleH
 
         // Shadow under bubble
