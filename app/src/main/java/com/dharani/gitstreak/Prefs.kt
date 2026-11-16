@@ -64,4 +64,8 @@ class Prefs(c: Context) {
     var widgetTapCount: Int
         get() = p.getInt("widgetTapCount", 0)
         set(v) = p.edit().putInt("widgetTapCount", v).apply()
+
+    var actionIndex: Int
+        get() = p.getInt("actionIndex", 0)
+        set(v) = p.edit().putInt("actionIndex", v).apply()
 }
