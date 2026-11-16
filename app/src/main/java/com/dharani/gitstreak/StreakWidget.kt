@@ -75,24 +75,27 @@ class StreakWidget : AppWidgetProvider() {
                     return
                 }
 
+                // Advance to next action performance (Dance -> Sing -> Turbo -> Leap -> Coffee)
+                p.actionIndex = (p.actionIndex + 1) % 5
+
                 // Hold BroadcastReceiver process alive across animation with goAsync()
                 val pendingResult = goAsync()
                 val executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
 
-                // Frame 1: Immediate High Spring Leap!
+                // Frame 1: Immediate action start
                 refresh(c, 1)
 
-                // Frame 2: Apex Float & Cheer
+                // Frame 2: Apex rhythm / high note / typing surge
                 executor.schedule({
                     refresh(c, 2)
                 }, 180, java.util.concurrent.TimeUnit.MILLISECONDS)
 
-                // Frame 3: Touchdown Impact Squash
+                // Frame 3: Landing flourish / beat dip
                 executor.schedule({
                     refresh(c, 3)
                 }, 380, java.util.concurrent.TimeUnit.MILLISECONDS)
 
-                // Frame 4: Settled with Stats Speech Bubble
+                // Frame 4: Grand finish pose with live reaction
                 executor.schedule({
                     refresh(c, 4)
                 }, 580, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -102,7 +105,7 @@ class StreakWidget : AppWidgetProvider() {
                     refresh(c, 0)
                     try { pendingResult.finish() } catch (e: Exception) {}
                     executor.shutdown()
-                }, 2200, java.util.concurrent.TimeUnit.MILLISECONDS)
+                }, 2400, java.util.concurrent.TimeUnit.MILLISECONDS)
 
                 // Background commit sync & feedback toast
                 Toast.makeText(c, "🔄 Syncing latest commits from GitHub...", Toast.LENGTH_SHORT).show()
