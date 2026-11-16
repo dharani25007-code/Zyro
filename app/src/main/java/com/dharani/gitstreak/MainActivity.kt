@@ -124,6 +124,7 @@ class MainActivity : Activity() {
         // Interactive character preview tap animation
         imgPreview.setOnClickListener {
             p.lastWidgetTapTime = System.currentTimeMillis()
+            p.actionIndex = (p.actionIndex + 1) % 5
 
             // Crisp tactile feedback
             try {
@@ -142,13 +143,13 @@ class MainActivity : Activity() {
                 // ignore
             }
 
-            // Animate character inside canvas through multi-frame leap sequence
+            // Animate character inside canvas through multi-action performance
             updatePreview(1)
             android.os.Handler(android.os.Looper.getMainLooper()).let { h ->
                 h.postDelayed({ updatePreview(2) }, 180L)
                 h.postDelayed({ updatePreview(3) }, 380L)
                 h.postDelayed({ updatePreview(4) }, 580L)
-                h.postDelayed({ updatePreview(0) }, 2200L)
+                h.postDelayed({ updatePreview(0) }, 2400L)
             }
         }
 
