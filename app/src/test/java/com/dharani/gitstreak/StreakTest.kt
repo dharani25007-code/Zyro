@@ -104,6 +104,22 @@ class StreakTest {
         assertEquals("tom", Renderer.resolveMascotId("tom"))
         assertEquals("tom", Renderer.resolveMascotId("cat"))
         assertEquals("fox_coding", Renderer.resolveMascotId("fox_coding"))
+        assertEquals("dragon", Renderer.resolveMascotId("dragon"))
+        assertEquals("otter", Renderer.resolveMascotId("otter"))
+        assertEquals("robot", Renderer.resolveMascotId("robot"))
+    }
+
+    @Test fun actionPoseHoldsCorrectMovementProperties() {
+        val dancePose = Renderer.ActionPose(-14f, -9.0f, 0.94f, 1.08f, "💃 DANCE BREAK! Groove on! 🎶", -18f, "dance")
+        assertEquals(-14f, dancePose.bounce, 0.001f)
+        assertEquals(-9.0f, dancePose.tilt, 0.001f)
+        assertEquals(-18f, dancePose.swayX, 0.001f)
+        assertEquals("dance", dancePose.actionType)
+        assertTrue(dancePose.bubble.contains("DANCE"))
+
+        val singPose = Renderer.ActionPose(-36f, -8.5f, 0.90f, 1.18f, "🎶 HIGH NOTE: git push main! ♬", 0f, "sing")
+        assertEquals("sing", singPose.actionType)
+        assertTrue(singPose.bubble.contains("HIGH NOTE"))
     }
 
     @Test fun allCharactersHaveValidNamesAndUniqueIds() {
