@@ -143,53 +143,101 @@ object Renderer {
             val isDoneToday = st.done || st.todayCommits > 0
             val isMissed = st.minsLeft < -5 && !st.done
 
-            // Multi-phase Duolingo-style Squash-and-Stretch calculation
-            val (bounceOffset, tiltAngle, stretchX, stretchY, activityBubble) = when {
-                animStage == 1 -> {
-                    // Frame 1: High Spring Launch / Leap into the air!
-                    Pent(-45f, 7.5f, 0.88f, 1.20f, "🚀 LEAP! Let's code!")
-                }
-                animStage == 2 -> {
-                    // Frame 2: Apex Float & Cheer wave!
-                    Pent(-38f, -6.0f, 0.96f, 1.08f, "✨ Keep the fire burning!")
-                }
-                animStage == 3 -> {
-                    // Frame 3: Touchdown landing impact squash!
-                    Pent(7f, 0f, 1.18f, 0.84f, "💥 BOOM! Syncing...")
-                }
-                animStage == 4 -> {
-                    // Frame 4: Settled proud stance with live stats reaction!
-                    val msg = if (st.todayCommits > 0) "🔥 ${st.todayCommits} commits today!" else "⚡ Cutoff at ${fmt(p.hour, p.minute)}"
-                    Pent(0f, 0f, 1.0f, 1.0f, msg)
-                }
-                timeSinceTap in 0..250L -> {
-                    Pent(-42f, 6.0f, 0.90f, 1.18f, "🚀 LEAP! Coding streak!")
-                }
-                timeSinceTap in 251..600L -> {
-                    Pent(-35f, -5.0f, 0.95f, 1.08f, "✨ Streak safe!")
-                }
-                timeSinceTap in 601..1000L -> {
-                    Pent(6f, 0f, 1.15f, 0.86f, "💥 All synced!")
-                }
+            val currentAction = p.actionIndex % 5
+            val effectiveStage = if (animStage in 1..4) (currentAction * 10 + animStage) else animStage
+
+            // Multi-action expressive performance:
+            // 0: Idle living movement (Dance/Sing when done, Sweating when urgent, Sleeping when missed)
+            // 11..14: Action 0 - 💃 Dance Break (Sway Left, Dip, Sway Right, Disco Pose)
+            // 21..24: Action 1 - 🎤 Singing Rockstar (Head Tilt, High Note Vibrato, Melody Bounce, Encore Bow)
+            // 31..34: Action 2 - ⚡ Turbo Coding Sprint (Typing Jitter, Matrix Sparks, Compile Burst, Success)
+            // 41..44: Action 3 - 🚀 Super Spring Leap (Launch, Apex Float, Impact Squash, Proud Stance)
+            // 51..54: Action 4 - ☕ Coffee Energy Boost (Sip, Caffeine Shockwave, Energy Touchdown, Ready)
+            val pose = when (effectiveStage) {
+                // ==========================================
+                // ACTION 0: 💃 DANCE PARTY / TWO-STEP GROOVE
+                // ==========================================
+                11 -> ActionPose(-14f, -9.0f, 0.94f, 1.08f, "💃 DANCE BREAK! Groove on! 🎶", -18f, "dance")
+                12 -> ActionPose(8f, 0f, 1.15f, 0.86f, "🎵 TWO-STEP COMMIT! Rhythm alive! 🕺", 0f, "dance")
+                13 -> ActionPose(-20f, 9.5f, 0.92f, 1.12f, "🪩 DISCO GIT! Stash & groove! ♬", 18f, "dance")
+                14 -> ActionPose(0f, -3.5f, 1.0f, 1.0f, "✨ Streak safe & dancin'!", 0f, "dance")
+
+                // ==========================================
+                // ACTION 1: 🎤 SINGING ROCKSTAR / MELODY
+                // ==========================================
+                21 -> ActionPose(-8f, 6.0f, 0.95f, 1.08f, "🎤 SINGING: ♪ Let it code! ♫", -8f, "sing")
+                22 -> ActionPose(-36f, -8.5f, 0.90f, 1.18f, "🎶 HIGH NOTE: git push main! ♬", 0f, "sing")
+                23 -> ActionPose(7f, 4.0f, 1.16f, 0.84f, "🎵 ROCKSTAR DEV: No conflicts! ♪", 8f, "sing")
+                24 -> ActionPose(0f, 0f, 1.0f, 1.0f, "🎸 ${st.todayCommits} commits & rockin'!", 0f, "sing")
+
+                // ==========================================
+                // ACTION 2: ⚡ TURBO CODING SPRINT
+                // ==========================================
+                31 -> ActionPose(4f, -3.0f, 1.08f, 0.94f, "⚡ TURBO CODING 140 WPM!", -6f, "turbo")
+                32 -> ActionPose(-12f, 3.5f, 0.94f, 1.08f, "🔥 COMPILING AT LIGHT SPEED!", 6f, "turbo")
+                33 -> ActionPose(-22f, 0f, 1.15f, 0.88f, "💥 BUILD SUCCESS in 0.4s!", 0f, "turbo")
+                34 -> ActionPose(0f, 0f, 1.0f, 1.0f, "⚡ All tests passing! Streak on fire!", 0f, "turbo")
+
+                // ==========================================
+                // ACTION 3: 🚀 SUPER SPRING LEAP
+                // ==========================================
+                41 -> ActionPose(-46f, 7.5f, 0.88f, 1.20f, "🚀 SUPER LEAP! Let's code!", 0f, "leap")
+                42 -> ActionPose(-38f, -6.0f, 0.96f, 1.08f, "✨ Keep the fire burning!", 0f, "leap")
+                43 -> ActionPose(7f, 0f, 1.18f, 0.84f, "💥 BOOM! All synced!", 0f, "leap")
+                44 -> ActionPose(0f, 0f, 1.0f, 1.0f, if (st.todayCommits > 0) "🔥 ${st.todayCommits} commits today!" else "⚡ Cutoff at ${fmt(p.hour, p.minute)}", 0f, "leap")
+
+                // ==========================================
+                // ACTION 4: ☕ COFFEE & ENERGY BOOST
+                // ==========================================
+                51 -> ActionPose(4f, 5.0f, 1.05f, 0.95f, "☕ SIPPIN' COFFEE... Ahh!", -6f, "coffee")
+                52 -> ActionPose(-28f, -6.0f, 0.92f, 1.15f, "⚡ CAFFEINE POWER: OVER 9000!", 0f, "coffee")
+                53 -> ActionPose(6f, 0f, 1.14f, 0.86f, "🔋 FULLY CHARGED! Deploying!", 0f, "coffee")
+                54 -> ActionPose(0f, 0f, 1.0f, 1.0f, "💻 Recharged & ready to ship!", 0f, "coffee")
+
+                // ==========================================
+                // IDLE LIVING MOVEMENT (Continuous Ambient Life)
+                // ==========================================
                 else -> {
-                    // Idle state: Contextual speech bubble based on streak status
-                    val defaultMsg = when {
-                        isDoneToday -> "🏆 STREAK SAFE!"
-                        isUrgent -> "⚠️ COMMIT BEFORE CUTOFF!"
-                        isMissed -> "💤 STREAK PAUSED"
-                        else -> "💻 READY TO CODE"
+                    when {
+                        isDoneToday -> {
+                            // Continuously dancing & singing humming groove!
+                            val idleY = (Math.sin(now / 350.0) * -7.0f).toFloat()
+                            val idleTilt = (Math.sin(now / 450.0) * 4.5f).toFloat()
+                            val idleSway = (Math.cos(now / 450.0) * 5.0f).toFloat()
+                            val msg = when (((now / 4000L) % 3).toInt()) {
+                                0 -> "💃 DANCING: Streak is safe!"
+                                1 -> "♪ Groovin' with ${st.todayCommits} commits! ♫"
+                                else -> "🏆 Top of the leaderboard!"
+                            }
+                            ActionPose(idleY, idleTilt, 1.0f, 1.0f, msg, idleSway, "dance_idle")
+                        }
+                        isUrgent -> {
+                            // Panicked fast typing jitter & sweat
+                            val idleY = (Math.sin(now / 90.0) * 2.5f).toFloat()
+                            val idleSway = (Math.cos(now / 90.0) * 2.0f).toFloat()
+                            ActionPose(idleY, 0f, 1.0f, 1.0f, "⚠️ COMMIT BEFORE CUTOFF (${st.minsLeft}m)!", idleSway, "urgent")
+                        }
+                        isMissed -> {
+                            // Sleeping deep breathing
+                            val idleY = (Math.sin(now / 900.0) * 3.0f).toFloat()
+                            ActionPose(idleY, 0f, 1.0f, 1.0f, "💤 STREAK PAUSED", 0f, "sleep")
+                        }
+                        else -> {
+                            // Ready to code rhythmic breathing
+                            val idleY = (Math.sin(now / 700.0) * 2.5f).toFloat()
+                            ActionPose(idleY, 0f, 1.0f, 1.0f, "💻 READY TO CODE", 0f, "ready")
+                        }
                     }
-                    val idleY = if (isDoneToday) {
-                        (Math.abs(Math.sin((now / 550.0) % Math.PI)) * -6.0f).toFloat()
-                    } else if (isUrgent) {
-                        (Math.sin((now / 120.0) % (2 * Math.PI)) * 2.0f).toFloat()
-                    } else {
-                        (Math.sin((now / 1100.0) % (2 * Math.PI)) * 2.5f).toFloat()
-                    }
-                    val idleTilt = if (isDoneToday) (Math.sin((now / 800.0) % (2 * Math.PI)) * 2.5f).toFloat() else 0f
-                    Pent(idleY, idleTilt, 1.0f, 1.0f, defaultMsg)
                 }
             }
+
+            val bounceOffset = pose.bounce
+            val tiltAngle = pose.tilt
+            val stretchX = pose.stretchX
+            val stretchY = pose.stretchY
+            val activityBubble = pose.bubble
+            val swayX = pose.swayX
+            val actionType = pose.actionType
 
             // Big character dimensions filling left half (clean, bright, prominent)
             val maxH = 345f
@@ -197,7 +245,7 @@ object Renderer {
             val baseScale = Math.min(maxW / charBmp.width.toFloat(), maxH / charBmp.height.toFloat())
             val charW = charBmp.width * baseScale * stretchX
             val charH = charBmp.height * baseScale * stretchY
-            val charX = 20f + (360f - charW) / 2f
+            val charX = 20f + (360f - charW) / 2f + swayX
             val charY = 55f + (365f - charH) + bounceOffset
 
             // 1. Realistic 3D Soft Ambient Backlight Glow (rendered behind character & shadows)
@@ -261,21 +309,36 @@ object Renderer {
             cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), charPaint)
             cv.restore()
 
-            // 4. Expressive State Overlays (Speech Bubble / Stars / Sweat Drop / Sleepy Z)
-            drawSpeechBubble(cv, activityBubble, charX + charW / 2f, charY, isUrgent, isDoneToday, animStage)
+            // 4. Expressive State Overlays (Musical Notes / Dance Soundwaves / Sparks / Stars / Sweat / Zzz)
+            drawSpeechBubble(cv, activityBubble, charX + charW / 2f, charY, isUrgent, isDoneToday, actionType)
 
-            when {
-                animStage in 1..2 || isDoneToday -> {
-                    // Golden celebration sparkles
+            when (actionType) {
+                "dance", "dance_idle" -> {
+                    drawDanceSoundwaves(cv, charX + charW / 2f, charY, now)
+                    drawMusicalNotes(cv, charX + charW / 2f, charY, now, isSinging = false)
                     drawCelebrationStars(cv, charX + charW / 2f, charY, now)
                 }
-                isUrgent -> {
-                    // Cartoon urgent sweat drop flying off
+                "sing" -> {
+                    drawMusicalNotes(cv, charX + charW / 2f, charY, now, isSinging = true)
+                    drawCelebrationStars(cv, charX + charW / 2f, charY, now)
+                }
+                "turbo" -> {
+                    drawCodingSparks(cv, charX + charW / 2f, charY, now)
+                }
+                "coffee" -> {
+                    drawCoffeeSteam(cv, charX + charW * 0.85f, charY + charH * 0.40f, now)
+                    drawCelebrationStars(cv, charX + charW / 2f, charY, now)
+                }
+                "urgent" -> {
                     drawSweatDrop(cv, charX + charW * 0.85f, charY + charH * 0.20f, now)
                 }
-                isMissed -> {
-                    // Sleepy floating z Z
+                "sleep" -> {
                     drawSleepyZ(cv, charX + charW * 0.80f, charY + charH * 0.15f, now)
+                }
+                else -> {
+                    if (isDoneToday) {
+                        drawCelebrationStars(cv, charX + charW / 2f, charY, now)
+                    }
                 }
             }
 
@@ -458,7 +521,99 @@ object Renderer {
         cv.restore()
     }
 
-    private fun drawSpeechBubble(cv: Canvas, text: String, anchorX: Float, anchorY: Float, isUrgent: Boolean, isDone: Boolean, animStage: Int) {
+    private fun drawMusicalNotes(cv: Canvas, cx: Float, cy: Float, now: Long, isSinging: Boolean) {
+        val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = FONT_BOLD
+            setShadowLayer(4f, 0f, 2f, Color.argb(180, 0, 0, 0))
+        }
+        val t = now / 300.0
+        val notes = listOf(
+            Triple("♪", 0xFFFFD700.toInt(), -75f to -15f),
+            Triple("♫", 0xFF00F0FF.toInt(), 80f to -25f),
+            Triple("♬", 0xFFFF79C6.toInt(), -45f to -40f),
+            Triple("♩", 0xFF56D364.toInt(), 65f to -50f)
+        )
+        for ((idx, item) in notes.withIndex()) {
+            val (symbol, color, offset) = item
+            val floatY = (Math.sin(t + idx * 1.3) * 6f).toFloat()
+            val floatX = (Math.cos(t + idx * 0.9) * 4f).toFloat()
+            val size = if (isSinging && idx < 2) 26f else 20f
+            pt.textSize = size
+            pt.color = color
+            cv.drawText(symbol, cx + offset.first + floatX, cy + offset.second + floatY, pt)
+        }
+    }
+
+    private fun drawDanceSoundwaves(cv: Canvas, cx: Float, cy: Float, now: Long) {
+        val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = 0xFF00F0FF.toInt()
+            setShadowLayer(4f, 0f, 2f, Color.argb(160, 0, 0, 0))
+        }
+        val barCount = 5
+        val barW = 6f
+        val gap = 5f
+        val totalW = barCount * barW + (barCount - 1) * gap
+        val startX = cx - totalW / 2f
+        val baseY = cy - 25f
+        for (i in 0 until barCount) {
+            val freq = (Math.abs(Math.sin((now / 160.0) + i * 0.8)) * 18f + 6f).toFloat()
+            val bx = startX + i * (barW + gap)
+            val rect = RectF(bx, baseY - freq, bx + barW, baseY)
+            wavePaint.color = if (i % 2 == 0) 0xFF00F0FF.toInt() else 0xFF56D364.toInt()
+            cv.drawRoundRect(rect, 3f, 3f, wavePaint)
+        }
+    }
+
+    private fun drawCodingSparks(cv: Canvas, cx: Float, cy: Float, now: Long) {
+        val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = FONT_BOLD
+            textSize = 18f
+            setShadowLayer(4f, 0f, 2f, Color.argb(180, 0, 0, 0))
+        }
+        val t = now / 250.0
+        val tokens = listOf(
+            Triple("{ }", 0xFF56D364.toInt(), -90f to 20f),
+            Triple("</>", 0xFF00F0FF.toInt(), 85f to 25f),
+            Triple("⚡", 0xFFFFE600.toInt(), -60f to -25f),
+            Triple("01", 0xFF56D364.toInt(), 75f to -20f)
+        )
+        for ((idx, item) in tokens.withIndex()) {
+            val (token, color, offset) = item
+            val fx = (Math.sin(t + idx * 1.1) * 3f).toFloat()
+            val fy = (Math.cos(t + idx * 1.4) * 4f).toFloat()
+            pt.color = color
+            cv.drawText(token, cx + offset.first + fx, cy + offset.second + fy, pt)
+        }
+    }
+
+    private fun drawCoffeeSteam(cv: Canvas, x: Float, y: Float, now: Long) {
+        val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = FONT_BOLD
+            textSize = 22f
+            setShadowLayer(4f, 0f, 2f, Color.argb(180, 0, 0, 0))
+        }
+        cv.drawText("☕", x - 10f, y, pt)
+        val steamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            strokeCap = Paint.Cap.ROUND
+            color = Color.argb(190, 255, 230, 200)
+        }
+        val t = now / 300.0
+        for (i in 0..2) {
+            val sx = x - 6f + i * 8f
+            val sy = y - 18f
+            val drift = (Math.sin(t + i) * 3f).toFloat()
+            val path = Path().apply {
+                moveTo(sx, sy)
+                quadTo(sx + 4f + drift, sy - 8f, sx + drift, sy - 16f)
+            }
+            cv.drawPath(path, steamPaint)
+        }
+    }
+
+    private fun drawSpeechBubble(cv: Canvas, text: String, anchorX: Float, anchorY: Float, isUrgent: Boolean, isDone: Boolean, actionType: String) {
         if (text.isBlank()) return
         val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = FONT_BOLD
@@ -483,10 +638,14 @@ object Renderer {
         // Bubble fill
         val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = when {
-                animStage in 1..3 -> 0xFF2EA043.toInt() // Vibrant celebratory green on leap
-                isUrgent -> 0xFFD90429.toInt()          // Alert red
-                isDone -> 0xFF238636.toInt()            // Emerald safe
-                else -> 0xFF1F242C.toInt()              // Sleek dark pill
+                actionType.startsWith("dance") -> 0xFF8B5CF6.toInt() // Vibrant party purple
+                actionType == "sing" -> 0xFF0284C7.toInt()           // Electric ocean blue
+                actionType == "turbo" -> 0xFFEA580C.toInt()          // Burning turbo orange
+                actionType == "coffee" -> 0xFFB45309.toInt()         // Warm amber coffee
+                actionType == "leap" -> 0xFF2EA043.toInt()           // Vibrant green leap
+                isUrgent -> 0xFFD90429.toInt()                       // Alert red
+                isDone -> 0xFF238636.toInt()                         // Emerald safe
+                else -> 0xFF1F242C.toInt()                           // Sleek dark pill
             }
         }
         cv.drawRoundRect(RectF(left, top, right, bottom), 16f, 16f, bubblePaint)
@@ -516,6 +675,16 @@ object Renderer {
         val textY = top + (bubbleH / 2f) - ((pt.descent() + pt.ascent()) / 2f)
         cv.drawText(text, textX, textY, pt)
     }
+
+    data class ActionPose(
+        val bounce: Float,
+        val tilt: Float,
+        val stretchX: Float,
+        val stretchY: Float,
+        val bubble: String,
+        val swayX: Float = 0f,
+        val actionType: String = ""
+    )
 
     data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
     data class Pent<A, B, C, D, E>(val first: A, val second: B, val third: C, val fourth: D, val fifth: E)
