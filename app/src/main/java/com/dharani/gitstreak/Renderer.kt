@@ -449,9 +449,9 @@ object Renderer {
         val s1 = (Math.sin(t) * 0.3 + 0.8).toFloat()
         val s2 = (Math.cos(t) * 0.3 + 0.8).toFloat()
 
-        draw4PointStar(cv, cx - 110f, cy + 25f, 11f * s1, starPaint)
-        draw4PointStar(cv, cx + 115f, cy + 40f, 13f * s2, starPaint)
-        draw4PointStar(cv, cx - 70f, cy - 10f, 9f * s2, starPaint)
+        draw4PointStar(cv, cx - 130f, cy + 35f, 11f * s1, starPaint)
+        draw4PointStar(cv, cx + 130f, cy + 30f, 13f * s2, starPaint)
+        draw4PointStar(cv, cx + 115f, cy + 90f, 9f * s2, starPaint)
     }
 
     private fun draw4PointStar(cv: Canvas, cx: Float, cy: Float, radius: Float, paint: Paint) {
@@ -528,19 +528,21 @@ object Renderer {
         }
         val t = now / 300.0
         val notes = listOf(
-            Triple("♪", 0xFFFFD700.toInt(), -75f to -15f),
-            Triple("♫", 0xFF00F0FF.toInt(), 80f to -25f),
-            Triple("♬", 0xFFFF79C6.toInt(), -45f to -40f),
-            Triple("♩", 0xFF56D364.toInt(), 65f to -50f)
+            Triple("♪", 0xFFFFD700.toInt(), -140f to 30f),
+            Triple("♫", 0xFF00F0FF.toInt(), 135f to 25f),
+            Triple("♬", 0xFFFF79C6.toInt(), -125f to 80f),
+            Triple("♩", 0xFF56D364.toInt(), 135f to 75f)
         )
         for ((idx, item) in notes.withIndex()) {
             val (symbol, color, offset) = item
             val floatY = (Math.sin(t + idx * 1.3) * 6f).toFloat()
             val floatX = (Math.cos(t + idx * 0.9) * 4f).toFloat()
-            val size = if (isSinging && idx < 2) 26f else 20f
+            val size = if (isSinging && idx < 2) 24f else 18f
             pt.textSize = size
             pt.color = color
-            cv.drawText(symbol, cx + offset.first + floatX, cy + offset.second + floatY, pt)
+            val nx = (cx + offset.first + floatX).coerceIn(12f, 370f)
+            val ny = cy + offset.second + floatY
+            cv.drawText(symbol, nx, ny, pt)
         }
     }
 
@@ -551,39 +553,41 @@ object Renderer {
             setShadowLayer(4f, 0f, 2f, Color.argb(160, 0, 0, 0))
         }
         val barCount = 5
-        val barW = 6f
-        val gap = 5f
+        val barW = 5f
+        val gap = 4f
         val totalW = barCount * barW + (barCount - 1) * gap
-        val startX = cx - totalW / 2f
-        val baseY = cy - 25f
+        val startX = (cx - 150f).coerceAtLeast(16f)
+        val baseY = cy + 65f
         for (i in 0 until barCount) {
-            val freq = (Math.abs(Math.sin((now / 160.0) + i * 0.8)) * 18f + 6f).toFloat()
+            val freq = (Math.abs(Math.sin((now / 160.0) + i * 0.8)) * 16f + 5f).toFloat()
             val bx = startX + i * (barW + gap)
             val rect = RectF(bx, baseY - freq, bx + barW, baseY)
             wavePaint.color = if (i % 2 == 0) 0xFF00F0FF.toInt() else 0xFF56D364.toInt()
-            cv.drawRoundRect(rect, 3f, 3f, wavePaint)
+            cv.drawRoundRect(rect, 2.5f, 2.5f, wavePaint)
         }
     }
 
     private fun drawCodingSparks(cv: Canvas, cx: Float, cy: Float, now: Long) {
         val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = FONT_BOLD
-            textSize = 18f
+            textSize = 17f
             setShadowLayer(4f, 0f, 2f, Color.argb(180, 0, 0, 0))
         }
         val t = now / 250.0
         val tokens = listOf(
-            Triple("{ }", 0xFF56D364.toInt(), -90f to 20f),
-            Triple("</>", 0xFF00F0FF.toInt(), 85f to 25f),
-            Triple("⚡", 0xFFFFE600.toInt(), -60f to -25f),
-            Triple("01", 0xFF56D364.toInt(), 75f to -20f)
+            Triple("{ }", 0xFF56D364.toInt(), -140f to 35f),
+            Triple("</>", 0xFF00F0FF.toInt(), 135f to 25f),
+            Triple("⚡", 0xFFFFE600.toInt(), -120f to 80f),
+            Triple("01", 0xFF56D364.toInt(), 130f to 80f)
         )
         for ((idx, item) in tokens.withIndex()) {
             val (token, color, offset) = item
             val fx = (Math.sin(t + idx * 1.1) * 3f).toFloat()
             val fy = (Math.cos(t + idx * 1.4) * 4f).toFloat()
             pt.color = color
-            cv.drawText(token, cx + offset.first + fx, cy + offset.second + fy, pt)
+            val tx = (cx + offset.first + fx).coerceIn(12f, 370f)
+            val ty = cy + offset.second + fy
+            cv.drawText(token, tx, ty, pt)
         }
     }
 
@@ -617,10 +621,16 @@ object Renderer {
         if (text.isBlank()) return
         val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = FONT_BOLD
-            textSize = 15f
         }
-        val tw = pt.measureText(text)
+        var textSize = 15f
+        pt.textSize = textSize
+        var tw = pt.measureText(text)
         val padH = 14f
+        while (tw + padH * 2 > 340f && textSize > 11f) {
+            textSize -= 0.5f
+            pt.textSize = textSize
+            tw = pt.measureText(text)
+        }
         val bubbleW = (tw + padH * 2).coerceAtMost(340f)
         val bubbleH = 32f
         val maxLeft = (365f - bubbleW).coerceAtLeast(16f)
