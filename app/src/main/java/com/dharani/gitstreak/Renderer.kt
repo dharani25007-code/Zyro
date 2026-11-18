@@ -215,7 +215,8 @@ object Renderer {
                             // Panicked fast typing jitter & sweat
                             val idleY = (Math.sin(now / 90.0) * 2.5f).toFloat()
                             val idleSway = (Math.cos(now / 90.0) * 2.0f).toFloat()
-                            ActionPose(idleY, 0f, 1.0f, 1.0f, "⚠️ COMMIT BEFORE CUTOFF (${st.minsLeft}m)!", idleSway, "urgent")
+                            val urgentMsg = if (st.minsLeft in 1..120) "⚠️ Commit before cutoff (${st.minsLeft}m)!" else "⚠️ Commit before cutoff!"
+                            ActionPose(idleY, 0f, 1.0f, 1.0f, urgentMsg, idleSway, "urgent")
                         }
                         isMissed -> {
                             // Sleeping deep breathing
@@ -248,18 +249,18 @@ object Renderer {
             val charX = 20f + (360f - charW) / 2f + swayX
             val charY = 55f + (365f - charH) + bounceOffset
 
-            // 1. Realistic 3D Soft Ambient Backlight Glow (rendered behind character & shadows)
-            val glowColor = if (isUrgent) 0xFFD90429.toInt() else if (isDoneToday) 0xFFFFB703.toInt() else th
-            val glowAlpha = if (isUrgent) 75 else if (isDoneToday) 65 else 45
+            // 1. Subtle Clean Vignette Glow (smooth, no murky blotches)
+            val glowColor = if (isDoneToday) 0xFFFFB703.toInt() else th
+            val glowAlpha = if (isDoneToday) 35 else 20
             val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
-                    charX + charW / 2f, charY + charH * 0.45f, charW * 0.78f,
+                    charX + charW / 2f, charY + charH * 0.45f, charW * 0.85f,
                     Color.argb(glowAlpha, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
                     Color.TRANSPARENT,
                     Shader.TileMode.CLAMP
                 )
             }
-            cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.78f, glowPaint)
+            cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.85f, glowPaint)
 
             // 2. Realistic 3D Multi-Layer Ground Contact Shadow (Floor Ground Plane at y = 432f)
             val floorCY = 432f
@@ -467,23 +468,66 @@ object Renderer {
         cv.drawPath(path, paint)
     }
 
-    private fun drawSweatDrop(cv: Canvas, x: Float, y: Float, now: Long) {
-        val pulse = (Math.sin((now / 200.0) % (2 * Math.PI)) * 3f).toFloat()
+    private fun drawSweatDrop(cv: Canvas, cx: Float, cy: Float, now: Long) {
+        val slideY = (Math.sin(now / 250.0) * 3f).toFloat()
+        val swayX = (Math.cos(now / 250.0) * 1.5f).toFloat()
+        val dropX = cx + swayX
+        val dropY = cy + slideY
+
+        // 1. Soft Ambient Cast Shadow under droplet on face/head
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(85, 0, 0, 0)
+        }
+        val shadowPath = Path().apply {
+            moveTo(dropX + 2.5f, dropY - 14f + 3f)
+            cubicTo(dropX + 13f + 2.5f, dropY - 2f + 3f, dropX + 13f + 2.5f, dropY + 14f + 3f, dropX + 2.5f, dropY + 14f + 3f)
+            cubicTo(dropX - 13f + 2.5f, dropY + 14f + 3f, dropX - 13f + 2.5f, dropY - 2f + 3f, dropX + 2.5f, dropY - 14f + 3f)
+            close()
+        }
+        cv.drawPath(shadowPath, shadowPaint)
+
+        // 2. 3D Translucent Water Body with Dual Gradient (Specular Cyan to Deep Ocean Blue)
         val dropPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            color = 0xFF38BDF8.toInt()
+            shader = LinearGradient(
+                dropX - 6f, dropY - 14f, dropX + 6f, dropY + 14f,
+                intArrayOf(0xF567E8F9.toInt(), 0xF00284C7.toInt(), 0xF50369A1.toInt()),
+                floatArrayOf(0f, 0.65f, 1f),
+                Shader.TileMode.CLAMP
+            )
         }
         val dropPath = Path().apply {
-            moveTo(x + pulse, y - 14f)
-            cubicTo(x + 10f + pulse, y - 2f, x + 10f + pulse, y + 10f, x + pulse, y + 10f)
-            cubicTo(x - 10f + pulse, y + 10f, x - 10f + pulse, y - 2f, x + pulse, y - 14f)
+            moveTo(dropX, dropY - 15f)
+            cubicTo(dropX + 12f, dropY - 2f, dropX + 12f, dropY + 13f, dropX, dropY + 13f)
+            cubicTo(dropX - 12f, dropY + 13f, dropX - 12f, dropY - 2f, dropX, dropY - 15f)
             close()
         }
         cv.drawPath(dropPath, dropPaint)
 
-        // Drop highlight shine
-        dropPaint.color = Color.WHITE
-        cv.drawCircle(x - 2f + pulse, y + 4f, 2.5f, dropPaint)
+        // 3. Crisp Glass Specular Highlight (Upper-Left Curved Reflection)
+        val specPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(235, 255, 255, 255)
+            style = Paint.Style.FILL
+        }
+        val highlightArc = Path().apply {
+            moveTo(dropX - 3f, dropY - 11f)
+            cubicTo(dropX - 8f, dropY - 5f, dropX - 8f, dropY + 4f, dropX - 4f, dropY + 7f)
+            cubicTo(dropX - 6f, dropY + 3f, dropX - 6f, dropY - 4f, dropX - 2f, dropY - 9f)
+            close()
+        }
+        cv.drawPath(highlightArc, specPaint)
+        cv.drawCircle(dropX - 3f, dropY - 9f, 1.8f, specPaint)
+
+        // 4. Secondary Caustic Refraction Rim (Bottom-Right Glow)
+        val causticPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(160, 224, 242, 254)
+            style = Paint.Style.STROKE
+            strokeWidth = 1.2f
+        }
+        val causticArc = Path().apply {
+            moveTo(dropX + 1f, dropY + 12f)
+            quadTo(dropX + 9f, dropY + 8f, dropX + 9f, dropY + 2f)
+        }
+        cv.drawPath(causticArc, causticPaint)
     }
 
     private fun drawSleepyZ(cv: Canvas, x: Float, y: Float, now: Long) {
@@ -622,28 +666,29 @@ object Renderer {
         val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = FONT_BOLD
         }
-        var textSize = 15f
+        var textSize = 21f
         pt.textSize = textSize
         var tw = pt.measureText(text)
-        val padH = 14f
-        while (tw + padH * 2 > 340f && textSize > 11f) {
+        val padH = 18f
+        while (tw + padH * 2 > 355f && textSize > 16.5f) {
             textSize -= 0.5f
             pt.textSize = textSize
             tw = pt.measureText(text)
         }
-        val bubbleW = (tw + padH * 2).coerceAtMost(340f)
-        val bubbleH = 32f
+        val bubbleW = (tw + padH * 2).coerceAtMost(360f)
+        val bubbleH = 42f
         val maxLeft = (365f - bubbleW).coerceAtLeast(16f)
         val left = (anchorX - bubbleW / 2f).coerceIn(16f, maxLeft)
         val right = left + bubbleW
-        val top = (anchorY - bubbleH - 8f).coerceAtLeast(16f)
+        val top = (anchorY - bubbleH - 10f).coerceAtLeast(14f)
         val bottom = top + bubbleH
+        val cornerR = 21f
 
         // Shadow under bubble
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(90, 0, 0, 0)
+            color = Color.argb(130, 0, 0, 0)
         }
-        cv.drawRoundRect(RectF(left, top + 2f, right, bottom + 2f), 16f, 16f, shadowPaint)
+        cv.drawRoundRect(RectF(left, top + 3f, right, bottom + 3f), cornerR, cornerR, shadowPaint)
 
         // Bubble fill
         val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -653,34 +698,34 @@ object Renderer {
                 actionType == "turbo" -> 0xFFEA580C.toInt()          // Burning turbo orange
                 actionType == "coffee" -> 0xFFB45309.toInt()         // Warm amber coffee
                 actionType == "leap" -> 0xFF2EA043.toInt()           // Vibrant green leap
-                isUrgent -> 0xFFD90429.toInt()                       // Alert red
+                isUrgent -> 0xFFE63946.toInt()                       // High-visibility bright alert red
                 isDone -> 0xFF238636.toInt()                         // Emerald safe
                 else -> 0xFF1F242C.toInt()                           // Sleek dark pill
             }
         }
-        cv.drawRoundRect(RectF(left, top, right, bottom), 16f, 16f, bubblePaint)
+        cv.drawRoundRect(RectF(left, top, right, bottom), cornerR, cornerR, bubblePaint)
 
         // Bubble border
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 1.5f
-            color = Color.argb(120, 255, 255, 255)
+            strokeWidth = 2.0f
+            color = Color.argb(180, 255, 255, 255)
         }
-        cv.drawRoundRect(RectF(left, top, right, bottom), 16f, 16f, borderPaint)
+        cv.drawRoundRect(RectF(left, top, right, bottom), cornerR, cornerR, borderPaint)
 
         // Downward pointer tail pointing to character
         val tailPath = Path().apply {
-            val tailCX = anchorX.coerceIn(left + 16f, right - 16f)
-            moveTo(tailCX - 6f, bottom)
-            lineTo(tailCX + 6f, bottom)
-            lineTo(tailCX, bottom + 6f)
+            val tailCX = anchorX.coerceIn(left + 20f, right - 20f)
+            moveTo(tailCX - 7f, bottom)
+            lineTo(tailCX + 7f, bottom)
+            lineTo(tailCX, bottom + 7f)
             close()
         }
         cv.drawPath(tailPath, bubblePaint)
 
         // Text
         pt.color = Color.WHITE
-        pt.setShadowLayer(3f, 0f, 1f, Color.argb(180, 0, 0, 0))
+        pt.setShadowLayer(4f, 0f, 2f, Color.argb(220, 0, 0, 0))
         val textX = left + (bubbleW - tw) / 2f
         val textY = top + (bubbleH / 2f) - ((pt.descent() + pt.ascent()) / 2f)
         cv.drawText(text, textX, textY, pt)
