@@ -28,6 +28,7 @@
 Every companion is a high-detail 3D developer character seated at a centered workstation with their paws/hands typing on their laptop keyboard, rendered with 100% solid opacity and clean transparent backgrounds (no white floor discs or jagged shadows):
 - 🐕 **3D Shiba Inu Dev**: Orange shiba in developer hoodie and glasses typing on laptop.
 - 🐼 **3D Cyber Panda**: Fluffy panda coder with glasses at a wooden coding desk.
+- 🦝 **3D Cyber Raccoon Dev**: Fluffy raccoon coder in cyan circuit hoodie with dev headphones, Dev Coffee, and syntax-glowing laptop.
 - 🦊 **3D Coding Fox**: Pixar-style red fox developer actively typing at workstation.
 - ⚡ **3D Coding Pikachu**: Electric yellow companion in headphones coding on laptop.
 - 🐉 **3D Baby Dragon Dev**: Cute green baby dragon with glasses typing at a wooden desk.
