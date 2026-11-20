@@ -107,6 +107,7 @@ class StreakTest {
         assertEquals("dragon", Renderer.resolveMascotId("dragon"))
         assertEquals("otter", Renderer.resolveMascotId("otter"))
         assertEquals("robot", Renderer.resolveMascotId("robot"))
+        assertEquals("raccoon", Renderer.resolveMascotId("raccoon"))
     }
 
     @Test fun actionPoseHoldsCorrectMovementProperties() {
