@@ -25,6 +25,7 @@ object Renderer {
         CharDef("pika_3d", "⚡ 3D Coding Pikachu", R.drawable.char_pikachu_3d),
         CharDef("fox_coding", "🦊 3D Coding Fox", R.drawable.char_fox_coding),
         CharDef("panda", "🐼 3D Cyber Panda", R.drawable.char_panda),
+        CharDef("raccoon", "🦝 3D Cyber Raccoon Dev", R.drawable.char_raccoon),
         CharDef("shiba", "🐕 3D Shiba Inu Dev", R.drawable.char_shiba),
         CharDef("mouse", "🐭 3D Tech Mouse", R.drawable.char_mouse),
         CharDef("garfield_3d", "🐱 3D Programmer Garfield", R.drawable.char_garfield_3d),
@@ -299,10 +300,13 @@ object Renderer {
             cv.drawCircle(shadowCX, floorCY, contactRadiusX, contactShadowPaint)
             cv.restore()
 
-            // 3. Draw Character at 100% full opacity with interactive rotational tilt
+            // 3. Draw Character at 100% full opacity with ground-anchored interactive rotational tilt
             cv.save()
             if (tiltAngle != 0f) {
-                cv.rotate(tiltAngle, charX + charW / 2f, charY + charH / 2f)
+                // Ground-anchored pivot: desk stays planted on the floor plane while character bobs/leans organically
+                val pivotX = charX + charW / 2f
+                val pivotY = charY + charH * 0.96f
+                cv.rotate(tiltAngle * 0.70f, pivotX, pivotY)
             }
             val charPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG).apply {
                 alpha = 255
@@ -310,7 +314,10 @@ object Renderer {
             cv.drawBitmap(charBmp, null, RectF(charX, charY, charX + charW, charY + charH), charPaint)
             cv.restore()
 
-            // 4. Expressive State Overlays (Musical Notes / Dance Soundwaves / Sparks / Stars / Sweat / Zzz)
+            // 4. Realistic Dynamic Laptop Screen Glow & Keystroke Illumination
+            drawLaptopScreenGlow(cv, charX, charY, charW, charH, now, actionType, th, isUrgent, isDoneToday)
+
+            // 5. Expressive State Overlays (Musical Notes / Dance Soundwaves / Sparks / Stars / Sweat / Zzz)
             drawSpeechBubble(cv, activityBubble, charX + charW / 2f, charY, isUrgent, isDoneToday, actionType)
 
             when (actionType) {
@@ -466,6 +473,66 @@ object Renderer {
             close()
         }
         cv.drawPath(path, paint)
+    }
+
+    private fun drawLaptopScreenGlow(
+        cv: Canvas,
+        charX: Float, charY: Float, charW: Float, charH: Float,
+        now: Long, actionType: String, th: Int, isUrgent: Boolean, isDoneToday: Boolean
+    ) {
+        // Laptop screen approximate focal region across AI companions
+        val screenX = charX + charW * 0.38f
+        val screenY = charY + charH * 0.52f
+        val glowRadius = charW * 0.28f
+
+        // 1. Dynamic Illuminating Ambient Glow from Laptop Screen onto Character & Desk
+        val glowBaseColor = when {
+            isUrgent -> 0xFFE63946.toInt()                     // Pulsing alert amber/red
+            actionType == "turbo" -> 0xFF00F0FF.toInt()       // Electric cyan surge
+            actionType == "coffee" -> 0xFFFFB703.toInt()      // Warm amber glow
+            isDoneToday -> 0xFF56D364.toInt()                 // Emerald celebration
+            else -> th                                        // Active theme neon
+        }
+
+        val pulseSpeed = if (actionType == "turbo") 90.0 else 350.0
+        val baseAlpha = if (actionType == "sleep") 12 else 38
+        val glowAlpha = (baseAlpha + Math.sin(now / pulseSpeed) * (if (actionType == "turbo") 18 else 10)).toInt().coerceIn(10, 60)
+
+        val screenGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                screenX, screenY, glowRadius,
+                Color.argb(glowAlpha, Color.red(glowBaseColor), Color.green(glowBaseColor), Color.blue(glowBaseColor)),
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
+            )
+        }
+        cv.drawCircle(screenX, screenY, glowRadius, screenGlowPaint)
+
+        // 2. Micro Floating Keystroke Syntax Particles (Live Typing Atmosphere)
+        if (actionType != "sleep") {
+            val sparkPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = FONT_BOLD
+                textSize = 13f
+                setShadowLayer(3f, 0f, 1f, Color.argb(160, 0, 0, 0))
+            }
+            val t = now / 300.0
+            val particles = listOf(
+                Pair("✦", 0xCC00F0FF.toInt()),
+                Pair("{ }", 0xCC56D364.toInt()),
+                Pair("</>", 0xCCBD93F9.toInt()),
+                Pair("⚡", 0xCCFFE600.toInt())
+            )
+            for ((idx, p) in particles.withIndex()) {
+                val (symbol, color) = p
+                val phase = (t + idx * 1.57) % (2 * Math.PI)
+                val floatUp = (Math.sin(phase) * 12f).toFloat()
+                val floatDrift = (Math.cos(phase * 0.7) * 8f).toFloat()
+                val px = screenX - 25f + idx * 18f + floatDrift
+                val py = screenY - 8f - Math.abs(floatUp)
+                sparkPt.color = color
+                cv.drawText(symbol, px, py, sparkPt)
+            }
+        }
     }
 
     private fun drawSweatDrop(cv: Canvas, cx: Float, cy: Float, now: Long) {
