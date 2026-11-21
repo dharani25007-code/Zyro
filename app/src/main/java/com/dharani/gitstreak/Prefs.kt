@@ -68,4 +68,8 @@ class Prefs(c: Context) {
     var actionIndex: Int
         get() = p.getInt("actionIndex", 0)
         set(v) = p.edit().putInt("actionIndex", v).apply()
+
+    var musicApp: String
+        get() = p.getString("musicApp", "auto") ?: "auto"
+        set(v) = p.edit().putString("musicApp", v).apply()
 }
