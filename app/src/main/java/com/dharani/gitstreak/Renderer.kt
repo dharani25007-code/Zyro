@@ -338,7 +338,8 @@ object Renderer {
                     drawCelebrationStars(cv, charX + charW / 2f, charY, now)
                 }
                 "urgent" -> {
-                    drawSweatDrop(cv, charX + charW * 0.85f, charY + charH * 0.20f, now)
+                    // Realistic forehead anchor on the character's temple/brow
+                    drawSweatDrop(cv, charX + charW * 0.62f, charY + charH * 0.22f, now)
                 }
                 "sleep" -> {
                     drawSleepyZ(cv, charX + charW * 0.80f, charY + charH * 0.15f, now)
@@ -595,6 +596,18 @@ object Renderer {
             quadTo(dropX + 9f, dropY + 8f, dropX + 9f, dropY + 2f)
         }
         cv.drawPath(causticArc, causticPaint)
+
+        // 5. Realistic upper sweat condensation micro-bead on brow
+        val microBeadPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(180, 186, 230, 253)
+            style = Paint.Style.FILL
+        }
+        cv.drawCircle(dropX - 1.5f, dropY - 21f, 2.5f, microBeadPaint)
+        val microSpecPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(240, 255, 255, 255)
+            style = Paint.Style.FILL
+        }
+        cv.drawCircle(dropX - 2.2f, dropY - 21.8f, 1.0f, microSpecPaint)
     }
 
     private fun drawSleepyZ(cv: Canvas, x: Float, y: Float, now: Long) {
@@ -735,23 +748,23 @@ object Renderer {
         val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = FONT_BOLD
         }
-        var textSize = 22f
+        var textSize = 23f
         pt.textSize = textSize
         var tw = pt.measureText(text)
-        val padH = 20f
-        while (tw + padH * 2 > 350f && textSize > 17f) {
+        val padH = 22f
+        while (tw + padH * 2 > 350f && textSize > 18f) {
             textSize -= 0.5f
             pt.textSize = textSize
             tw = pt.measureText(text)
         }
-        val bubbleW = (tw + padH * 2).coerceIn(120f, 360f)
-        val bubbleH = 46f
+        val bubbleW = (tw + padH * 2).coerceIn(130f, 360f)
+        val bubbleH = 48f
         val maxLeft = (365f - bubbleW).coerceAtLeast(18f)
         val left = (anchorX - bubbleW / 2f).coerceIn(18f, maxLeft)
         val right = left + bubbleW
         val top = 16f
         val bottom = top + bubbleH
-        val cornerR = 23f
+        val cornerR = 24f
 
         // Shadow under bubble
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
