@@ -64,7 +64,7 @@ class StreakWidget : AppWidgetProvider() {
                 p.lastWidgetTapTime = now
                 p.widgetTapCount = tapCount
 
-                // Rapid 3 or 4 taps opens main application
+                // Rapid 3 or more taps opens main application
                 if (tapCount >= 3) {
                     p.widgetTapCount = 0
                     p.lastWidgetTapTime = 0L
@@ -75,7 +75,30 @@ class StreakWidget : AppWidgetProvider() {
                     return
                 }
 
-                // Advance to next action performance (Dance -> Sing -> Turbo -> Leap -> Coffee)
+                // Double-tap: Resume / Play stopped music track in user's preferred music app
+                if (tapCount == 2) {
+                    val statusMsg = MediaHelper.resumePlayback(c)
+                    Toast.makeText(c, statusMsg, Toast.LENGTH_SHORT).show()
+
+                    // Switch companion to Singing / Rockstar action with music notes
+                    p.actionIndex = 1
+
+                    val pendingResult = goAsync()
+                    val executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+
+                    refresh(c, 21)
+                    executor.schedule({ refresh(c, 22) }, 180, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    executor.schedule({ refresh(c, 23) }, 380, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    executor.schedule({ refresh(c, 24) }, 580, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    executor.schedule({
+                        refresh(c, 0)
+                        try { pendingResult.finish() } catch (e: Exception) {}
+                        executor.shutdown()
+                    }, 2400, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    return
+                }
+
+                // Single tap: Advance to next action performance (Dance -> Sing -> Turbo -> Leap -> Coffee)
                 p.actionIndex = (p.actionIndex + 1) % 5
 
                 // Hold BroadcastReceiver process alive across animation with goAsync()
