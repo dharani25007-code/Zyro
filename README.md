@@ -90,10 +90,19 @@ Track your contribution history directly inside the companion app without clutte
 
 ### 📐 Expanded Responsive Widget (3 Rows / 140dp)
 - **480px Canvas**: Spacious 880×480 layout with 48px corner radius and dual-layer ground contact shadow at `floorCY = 432f`.
-- **Generous Headroom**: Speech bubbles have at least 16px of top padding (resting naturally at `y ≈ 35px`), preventing any collision with top specular highlights.
-- **Multi-Tap Navigation**:
-  - **Single Tap**: Triggers character performance routine, tactile haptic tick, and background commit sync.
-  - **3 or 4 Rapid Taps**: Instantly launches the GitStreak companion app.
+- **Generous Headroom**: Speech bubbles have at least 16px of top padding with crisp high-contrast pill styling and perfectly readable text, preventing any collision with top specular highlights.
+- **Smart Multi-Tap Gestures**:
+  - **Single Tap**: Triggers lively character performance routine, tactile haptic tick, and background commit sync.
+  - **Double Tap**: 🎵 Instantly plays / resumes your paused music (Spotify, YouTube Music, Apple Music, or system player) with companion singing animation!
+  - **3 or More Rapid Taps**: Instantly launches the GitStreak companion app.
+
+---
+
+### 🎵 Universal Music Playback Companion (Spotify, YouTube Music & All Media Apps)
+- **Double-Tap to Resume**: Double-tapping the widget immediately dispatches universal playback resume commands (`KEYCODE_MEDIA_PLAY` / `KEYCODE_MEDIA_PLAY_PAUSE`) to continue your playlist from where you left off.
+- **Universal Player Support**: Works seamlessly with Spotify, YouTube Music, Apple Music, Amazon Music, SoundCloud, Poweramp, Musicolet, Tidal, Deezer, and all standard Android media apps.
+- **Custom Player Preference**: Select your preferred player in GitStreak settings or leave it on **Auto** to automatically control whichever music app was last playing audio.
+- **Instant In-App Test Button**: Verify playback with a single tap inside the app settings.
 
 ---
 
