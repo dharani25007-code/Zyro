@@ -341,6 +341,36 @@ class MainActivity : Activity() {
             }
         }
 
+        // Music Companion Setup
+        val spinnerMusicApp = findViewById<Spinner>(R.id.spinner_music_app)
+        val btnTestMusic = findViewById<Button>(R.id.btn_test_music)
+
+        val musicApps = MediaHelper.getInstalledMusicApps(this)
+        val musicNames = musicApps.map { it.name }
+        val musicAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, musicNames)
+        spinnerMusicApp.adapter = musicAdapter
+
+        val currentMusicPref = p.musicApp
+        val selectedMusicIdx = musicApps.indexOfFirst { it.packageName == currentMusicPref || it.id == currentMusicPref }
+        if (selectedMusicIdx >= 0) {
+            spinnerMusicApp.setSelection(selectedMusicIdx)
+        } else {
+            spinnerMusicApp.setSelection(0)
+        }
+
+        spinnerMusicApp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                val chosen = musicApps[pos]
+                p.musicApp = if (chosen.id == "auto") "auto" else chosen.packageName
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        btnTestMusic.setOnClickListener {
+            val statusMsg = MediaHelper.resumePlayback(this)
+            Toast.makeText(this, statusMsg, Toast.LENGTH_SHORT).show()
+        }
+
         // Battery Settings
         btnBatterySettings.setOnClickListener {
             try {
