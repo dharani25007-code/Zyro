@@ -149,4 +149,18 @@ class StreakTest {
         val isDoneUrgent = sDone.minsLeft in -5..120 && !sDone.done
         org.junit.Assert.assertFalse(isDoneUrgent)
     }
+
+    @Test fun mediaHelperProvidesSupportedMusicPlayers() {
+        val players = MediaHelper.KNOWN_PLAYERS
+        assertTrue(players.isNotEmpty())
+        val ids = players.map { it.id }
+        assertTrue(ids.contains("spotify"))
+        assertTrue(ids.contains("ytmusic"))
+        assertTrue(ids.contains("applemusic"))
+        assertTrue(ids.contains("amazonmusic"))
+
+        val spotify = players.find { it.id == "spotify" }
+        assertEquals("com.spotify.music", spotify?.packageName)
+        assertEquals("Spotify", spotify?.name)
+    }
 }
