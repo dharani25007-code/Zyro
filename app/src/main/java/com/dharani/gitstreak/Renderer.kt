@@ -243,11 +243,11 @@ object Renderer {
 
             // Big character dimensions filling left half (clean, bright, prominent)
             val maxH = 345f
-            val maxW = 350f
+            val maxW = 340f
             val baseScale = Math.min(maxW / charBmp.width.toFloat(), maxH / charBmp.height.toFloat())
             val charW = charBmp.width * baseScale * stretchX
             val charH = charBmp.height * baseScale * stretchY
-            val charX = 20f + (360f - charW) / 2f + swayX
+            val charX = (32f + (340f - charW) / 2f + swayX).coerceAtLeast(24f)
             val charY = 55f + (365f - charH) + bounceOffset
 
             // 1. Subtle Clean Vignette Glow (smooth, no murky blotches)
@@ -638,11 +638,12 @@ object Renderer {
             setShadowLayer(4f, 0f, 2f, Color.argb(180, 0, 0, 0))
         }
         val t = now / 300.0
+        // Positioned safely around the character sides/headphones, never overlapping the top speech bubble
         val notes = listOf(
-            Triple("♪", 0xFFFFD700.toInt(), -140f to 30f),
-            Triple("♫", 0xFF00F0FF.toInt(), 135f to 25f),
-            Triple("♬", 0xFFFF79C6.toInt(), -125f to 80f),
-            Triple("♩", 0xFF56D364.toInt(), 135f to 75f)
+            Triple("♪", 0xFFFFD700.toInt(), -140f to 105f),
+            Triple("♫", 0xFF00F0FF.toInt(), 135f to 95f),
+            Triple("♬", 0xFFFF79C6.toInt(), -125f to 155f),
+            Triple("♩", 0xFF56D364.toInt(), 135f to 150f)
         )
         for ((idx, item) in notes.withIndex()) {
             val (symbol, color, offset) = item
@@ -667,8 +668,9 @@ object Renderer {
         val barW = 5f
         val gap = 4f
         val totalW = barCount * barW + (barCount - 1) * gap
-        val startX = (cx - 150f).coerceAtLeast(16f)
-        val baseY = cy + 65f
+        // Positioned safely near table / laptop, well below speech bubble
+        val startX = (cx - 145f).coerceAtLeast(16f)
+        val baseY = cy + 125f
         for (i in 0 until barCount) {
             val freq = (Math.abs(Math.sin((now / 160.0) + i * 0.8)) * 16f + 5f).toFloat()
             val bx = startX + i * (barW + gap)
@@ -686,10 +688,10 @@ object Renderer {
         }
         val t = now / 250.0
         val tokens = listOf(
-            Triple("{ }", 0xFF56D364.toInt(), -140f to 35f),
-            Triple("</>", 0xFF00F0FF.toInt(), 135f to 25f),
-            Triple("⚡", 0xFFFFE600.toInt(), -120f to 80f),
-            Triple("01", 0xFF56D364.toInt(), 130f to 80f)
+            Triple("{ }", 0xFF56D364.toInt(), -140f to 105f),
+            Triple("</>", 0xFF00F0FF.toInt(), 135f to 95f),
+            Triple("⚡", 0xFFFFE600.toInt(), -120f to 155f),
+            Triple("01", 0xFF56D364.toInt(), 130f to 150f)
         )
         for ((idx, item) in tokens.withIndex()) {
             val (token, color, offset) = item
@@ -733,66 +735,68 @@ object Renderer {
         val pt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = FONT_BOLD
         }
-        var textSize = 21f
+        var textSize = 22f
         pt.textSize = textSize
         var tw = pt.measureText(text)
-        val padH = 18f
-        while (tw + padH * 2 > 355f && textSize > 16.5f) {
+        val padH = 20f
+        while (tw + padH * 2 > 350f && textSize > 17f) {
             textSize -= 0.5f
             pt.textSize = textSize
             tw = pt.measureText(text)
         }
-        val bubbleW = (tw + padH * 2).coerceAtMost(360f)
-        val bubbleH = 42f
-        val maxLeft = (365f - bubbleW).coerceAtLeast(16f)
-        val left = (anchorX - bubbleW / 2f).coerceIn(16f, maxLeft)
+        val bubbleW = (tw + padH * 2).coerceIn(120f, 360f)
+        val bubbleH = 46f
+        val maxLeft = (365f - bubbleW).coerceAtLeast(18f)
+        val left = (anchorX - bubbleW / 2f).coerceIn(18f, maxLeft)
         val right = left + bubbleW
-        val top = (anchorY - bubbleH - 10f).coerceAtLeast(14f)
+        val top = 16f
         val bottom = top + bubbleH
-        val cornerR = 21f
+        val cornerR = 23f
 
         // Shadow under bubble
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(130, 0, 0, 0)
+            color = Color.argb(150, 0, 0, 0)
         }
         cv.drawRoundRect(RectF(left, top + 3f, right, bottom + 3f), cornerR, cornerR, shadowPaint)
 
-        // Bubble fill
+        // Bubble fill with vibrant, crystal-clear gradient
+        val (fillStart, fillEnd) = when {
+            actionType.startsWith("dance") -> 0xFF7C3AED.toInt() to 0xFF6D28D9.toInt() // Party purple
+            actionType == "sing" -> 0xFF0284C7.toInt() to 0xFF0369A1.toInt()           // Rockstar blue
+            actionType == "turbo" -> 0xFFEA580C.toInt() to 0xFFC2410C.toInt()          // Burning turbo orange
+            actionType == "coffee" -> 0xFFB45309.toInt() to 0xFF92400E.toInt()         // Warm amber coffee
+            actionType == "leap" -> 0xFF16A34A.toInt() to 0xFF15803D.toInt()           // Vibrant green leap
+            isUrgent -> 0xFFDC2626.toInt() to 0xFFB91C1C.toInt()                       // Bright alert red
+            isDone -> 0xFF16A34A.toInt() to 0xFF15803D.toInt()                         // Emerald safe
+            else -> 0xFF1F2937.toInt() to 0xFF111827.toInt()                           // Sleek dark pill
+        }
         val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = when {
-                actionType.startsWith("dance") -> 0xFF8B5CF6.toInt() // Vibrant party purple
-                actionType == "sing" -> 0xFF0284C7.toInt()           // Electric ocean blue
-                actionType == "turbo" -> 0xFFEA580C.toInt()          // Burning turbo orange
-                actionType == "coffee" -> 0xFFB45309.toInt()         // Warm amber coffee
-                actionType == "leap" -> 0xFF2EA043.toInt()           // Vibrant green leap
-                isUrgent -> 0xFFE63946.toInt()                       // High-visibility bright alert red
-                isDone -> 0xFF238636.toInt()                         // Emerald safe
-                else -> 0xFF1F242C.toInt()                           // Sleek dark pill
-            }
+            shader = LinearGradient(left, top, right, bottom, fillStart, fillEnd, Shader.TileMode.CLAMP)
         }
         cv.drawRoundRect(RectF(left, top, right, bottom), cornerR, cornerR, bubblePaint)
 
-        // Bubble border
+        // Bubble crisp border
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 2.0f
-            color = Color.argb(180, 255, 255, 255)
+            color = Color.argb(210, 255, 255, 255)
         }
         cv.drawRoundRect(RectF(left, top, right, bottom), cornerR, cornerR, borderPaint)
 
         // Downward pointer tail pointing to character
         val tailPath = Path().apply {
-            val tailCX = anchorX.coerceIn(left + 20f, right - 20f)
-            moveTo(tailCX - 7f, bottom)
-            lineTo(tailCX + 7f, bottom)
-            lineTo(tailCX, bottom + 7f)
+            val tailCX = anchorX.coerceIn(left + 24f, right - 24f)
+            moveTo(tailCX - 8f, bottom)
+            lineTo(tailCX + 8f, bottom)
+            lineTo(tailCX, bottom + 8f)
             close()
         }
         cv.drawPath(tailPath, bubblePaint)
+        cv.drawPath(tailPath, borderPaint)
 
-        // Text
+        // Text - perfectly readable, bold and crisp
         pt.color = Color.WHITE
-        pt.setShadowLayer(4f, 0f, 2f, Color.argb(220, 0, 0, 0))
+        pt.setShadowLayer(4f, 0f, 2f, Color.argb(230, 0, 0, 0))
         val textX = left + (bubbleW - tw) / 2f
         val textY = top + (bubbleH / 2f) - ((pt.descent() + pt.ascent()) / 2f)
         cv.drawText(text, textX, textY, pt)
