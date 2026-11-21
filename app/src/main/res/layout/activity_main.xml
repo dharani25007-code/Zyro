@@ -651,6 +651,58 @@
                 android:textAllCaps="false" />
         </LinearLayout>
 
+        <!-- Card: Music Player Integration -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="18dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🎵 Music Companion &amp; Quick Play"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:paddingBottom="4dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Double-tap your home screen widget to instantly play/resume the song you stopped! If you use multiple music apps, pick your favorite below:"
+                android:textColor="#8B949E"
+                android:textSize="12sp"
+                android:paddingBottom="12dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Preferred Music Player"
+                android:textColor="#C9D1D9"
+                android:textSize="13sp"
+                android:paddingBottom="6dp" />
+
+            <Spinner
+                android:id="@+id/spinner_music_app"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_input"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btn_test_music"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_btn_secondary"
+                android:text="▶️ Test Resume Music Playback"
+                android:textColor="#58A6FF"
+                android:textSize="13sp"
+                android:textAllCaps="false" />
+        </LinearLayout>
+
         <!-- Card 3: Auto-Refresh & Battery Settings -->
         <LinearLayout
             android:layout_width="match_parent"
