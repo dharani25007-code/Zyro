@@ -64,8 +64,8 @@ class StreakWidget : AppWidgetProvider() {
                 p.lastWidgetTapTime = now
                 p.widgetTapCount = tapCount
 
-                // Rapid 3 or more taps opens main application
-                if (tapCount >= 3) {
+                // Rapid 4 or more taps opens main application
+                if (tapCount >= 4) {
                     p.widgetTapCount = 0
                     p.lastWidgetTapTime = 0L
                     val appIntent = Intent(c, MainActivity::class.java).apply {
@@ -75,8 +75,20 @@ class StreakWidget : AppWidgetProvider() {
                     return
                 }
 
-                // Double-tap: Resume / Play stopped music track in user's preferred music app
-                if (tapCount == 2) {
+                // Double or Triple tap: Resume / Play stopped music track in user's preferred music app
+                // If user has multiple music apps and has not yet chosen a preference, prompt them with chooser dialog
+                if (tapCount in 2..3) {
+                    if (MediaHelper.shouldPromptForApp(c)) {
+                        p.widgetTapCount = 0
+                        p.lastWidgetTapTime = 0L
+                        val chooserIntent = Intent(c, MusicChooserActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            putExtra(MusicChooserActivity.EXTRA_AUTO_PLAY, true)
+                        }
+                        c.startActivity(chooserIntent)
+                        return
+                    }
+
                     val statusMsg = MediaHelper.resumePlayback(c)
                     Toast.makeText(c, statusMsg, Toast.LENGTH_SHORT).show()
 
@@ -154,7 +166,7 @@ class StreakWidget : AppWidgetProvider() {
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.setImageViewBitmap(R.id.img, Renderer.render(c, p, animStage))
 
-            // 1st tap: triggers lively character animation & sync. Double-tap: opens app!
+            // 1st tap: triggers lively animation & sync. Double/Triple tap: resumes music! 4+ taps: opens app!
             val tapPi = PendingIntent.getBroadcast(
                 c, 0,
                 Intent(c, StreakWidget::class.java).apply { action = ACTION_WIDGET_TAP },
