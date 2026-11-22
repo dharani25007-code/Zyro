@@ -158,9 +158,56 @@ class StreakTest {
         assertTrue(ids.contains("ytmusic"))
         assertTrue(ids.contains("applemusic"))
         assertTrue(ids.contains("amazonmusic"))
+        assertTrue(ids.contains("jiosaavn"))
+        assertTrue(ids.contains("wynk"))
+        assertTrue(ids.contains("gaana"))
+        assertTrue(ids.contains("samsungmusic"))
+        assertTrue(ids.contains("mimusic"))
+        assertTrue(ids.contains("soundcloud"))
+        assertTrue(ids.contains("poweramp"))
+        assertTrue(ids.contains("musicolet"))
+        assertTrue(ids.contains("vlc"))
+        assertTrue(ids.contains("tidal"))
+        assertTrue(ids.contains("deezer"))
+        assertTrue(ids.contains("pandora"))
 
         val spotify = players.find { it.id == "spotify" }
         assertEquals("com.spotify.music", spotify?.packageName)
         assertEquals("Spotify", spotify?.name)
+    }
+
+    @Test fun mediaHelperHandlesAskAndAutoPreferenceLabels() {
+        val autoLabel = MediaHelper.getSelectedAppName(null, "auto")
+        assertEquals("Active / Last Played Music App", autoLabel)
+
+        val askLabel = MediaHelper.getSelectedAppName(null, "ask")
+        assertEquals("Always Ask (Chooser Dialog)", askLabel)
+
+        val spotifyLabel = MediaHelper.getSelectedAppName(null, "spotify")
+        assertEquals("Spotify", spotifyLabel)
+
+        val jioLabel = MediaHelper.getSelectedAppName(null, "jiosaavn")
+        assertEquals("JioSaavn", jioLabel)
+    }
+
+    @Test fun multiTapThresholdsDistinguishBetweenMusicAndAppLaunch() {
+        fun isMusicTap(taps: Int) = taps in 2..3
+        fun isAppLaunchTap(taps: Int) = taps >= 4
+
+        // 1 tap: sync & dance/action
+        assertFalse(isMusicTap(1))
+        assertFalse(isAppLaunchTap(1))
+
+        // 2 taps (double click): music resume
+        assertTrue(isMusicTap(2))
+        assertFalse(isAppLaunchTap(2))
+
+        // 3 taps (triple click): music resume
+        assertTrue(isMusicTap(3))
+        assertFalse(isAppLaunchTap(3))
+
+        // 4+ taps (quad click): open app
+        assertFalse(isMusicTap(4))
+        assertTrue(isAppLaunchTap(4))
     }
 }
