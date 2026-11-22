@@ -30,7 +30,7 @@ class Prefs(c: Context) {
         set(v) = p.edit().putString("custom", v).apply()
 
     var mascot: String
-        get() = p.getString("mascot", "fox") ?: "fox"
+        get() = p.getString("mascot", "fox_coding") ?: "fox_coding"
         set(v) = p.edit().putString("mascot", v).apply()
 
     var cache: String
@@ -72,4 +72,8 @@ class Prefs(c: Context) {
     var musicApp: String
         get() = p.getString("musicApp", "auto") ?: "auto"
         set(v) = p.edit().putString("musicApp", v).apply()
+
+    var musicAppChosen: Boolean
+        get() = p.getBoolean("musicAppChosen", false)
+        set(v) = p.edit().putBoolean("musicAppChosen", v).apply()
 }
