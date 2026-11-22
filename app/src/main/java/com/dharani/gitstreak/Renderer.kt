@@ -263,8 +263,8 @@ object Renderer {
             }
             cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.85f, glowPaint)
 
-            // 2. Realistic 3D Multi-Layer Ground Contact Shadow (Floor Ground Plane at y = 432f)
-            val floorCY = 432f
+            // 2. Realistic 3D Multi-Layer Ground Contact Shadow (Directly anchored to desk base)
+            val floorCY = charY + charH - 6f
             val shadowCX = charX + charW / 2f
             val jumpFactor = (1f - (bounceOffset / -36f) * 0.45f).coerceIn(0.40f, 1.20f)
             val shadowRadiusX = charW * 0.44f * jumpFactor
