@@ -90,6 +90,7 @@ object Renderer {
         "pikachu" -> "pika_3d"
         "garfield" -> "garfield_3d"
         "cat" -> "tom"
+        "fox" -> "fox_coding"
         else -> mascot
     }
 
