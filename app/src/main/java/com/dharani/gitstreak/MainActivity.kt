@@ -361,7 +361,8 @@ class MainActivity : Activity() {
         spinnerMusicApp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
                 val chosen = musicApps[pos]
-                p.musicApp = if (chosen.id == "auto") "auto" else chosen.packageName
+                p.musicApp = if (chosen.id == "auto") "auto" else if (chosen.id == "ask") "ask" else chosen.packageName
+                p.musicAppChosen = (chosen.id != "ask")
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -369,6 +370,10 @@ class MainActivity : Activity() {
         btnTestMusic.setOnClickListener {
             val statusMsg = MediaHelper.resumePlayback(this)
             Toast.makeText(this, statusMsg, Toast.LENGTH_SHORT).show()
+        }
+
+        findViewById<Button?>(R.id.btn_choose_music_dialog)?.setOnClickListener {
+            startActivity(Intent(this, MusicChooserActivity::class.java))
         }
 
         // Battery Settings
