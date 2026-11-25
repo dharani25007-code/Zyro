@@ -144,17 +144,15 @@ object MediaHelper {
             // 1. Send targeted Media Button Broadcast with KEYCODE_MEDIA_PLAY
             try {
                 sendTargetedMediaButton(c, pkgName, KeyEvent.KEYCODE_MEDIA_PLAY)
-                sendTargetedMediaButton(c, pkgName, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             } catch (e: Exception) {
                 // fallback
             }
 
-            // 2. If app is not currently active, launch intent or bring forward to trigger playback
+            // 2. If app is not currently active, launch intent to start playback
             try {
                 val launchIntent = c.packageManager.getLaunchIntentForPackage(pkgName)
                 if (launchIntent != null) {
                     launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-                    // If audio is not currently playing, start app intent
                     if (audioManager?.isMusicActive != true) {
                         c.startActivity(launchIntent)
                     }
@@ -164,7 +162,7 @@ object MediaHelper {
             }
         }
 
-        // 3. Universal dispatch: send KEYCODE_MEDIA_PLAY & KEYCODE_MEDIA_PLAY_PAUSE via AudioManager
+        // 3. Universal dispatch: send KEYCODE_MEDIA_PLAY via AudioManager
         try {
             if (audioManager != null) {
                 val eventTime = SystemClock.uptimeMillis()
@@ -172,24 +170,24 @@ object MediaHelper {
                 val upEvent = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
                 audioManager.dispatchMediaKeyEvent(downEvent)
                 audioManager.dispatchMediaKeyEvent(upEvent)
-
-                // Also send PLAY_PAUSE as fallback in case player listens to toggle
-                val downToggle = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0)
-                val upToggle = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0)
-                audioManager.dispatchMediaKeyEvent(downToggle)
-                audioManager.dispatchMediaKeyEvent(upToggle)
             }
         } catch (e: Exception) {
             // ignore
         }
 
-        // 4. Standard broadcast ACTION_MEDIA_BUTTON to any listening media receiver
+        // 4. Standard broadcast ACTION_MEDIA_BUTTON to any listening media receiver (both DOWN and UP)
         try {
-            val globalIntent = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
-                val event = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY)
-                putExtra(Intent.EXTRA_KEY_EVENT, event)
+            val eventTime = SystemClock.uptimeMillis()
+            val downEvent = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
+            val upEvent = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
+            val downIntent = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
+                putExtra(Intent.EXTRA_KEY_EVENT, downEvent)
             }
-            c.sendOrderedBroadcast(globalIntent, null)
+            val upIntent = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
+                putExtra(Intent.EXTRA_KEY_EVENT, upEvent)
+            }
+            c.sendOrderedBroadcast(downIntent, null)
+            c.sendOrderedBroadcast(upIntent, null)
         } catch (e: Exception) {
             // ignore
         }
