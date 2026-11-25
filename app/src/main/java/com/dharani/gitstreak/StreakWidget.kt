@@ -55,6 +55,12 @@ class StreakWidget : AppWidgetProvider() {
                     // ignore
                 }
 
+                // Cancel any previous in-flight animation executor to prevent frame collisions
+                try {
+                    activeExecutor?.shutdownNow()
+                    activeExecutor = null
+                } catch (e: Exception) {}
+
                 // Track rapid multi-taps (within 650ms between successive taps)
                 val tapCount = if (now - lastTap in 1..650L) {
                     p.widgetTapCount + 1
@@ -97,6 +103,7 @@ class StreakWidget : AppWidgetProvider() {
 
                     val pendingResult = goAsync()
                     val executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+                    activeExecutor = executor
 
                     refresh(c, 21)
                     executor.schedule({ refresh(c, 22) }, 180, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -116,6 +123,7 @@ class StreakWidget : AppWidgetProvider() {
                 // Hold BroadcastReceiver process alive across animation with goAsync()
                 val pendingResult = goAsync()
                 val executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+                activeExecutor = executor
 
                 // Frame 1: Immediate action start
                 refresh(c, 1)
@@ -142,16 +150,19 @@ class StreakWidget : AppWidgetProvider() {
                     executor.shutdown()
                 }, 2400, java.util.concurrent.TimeUnit.MILLISECONDS)
 
-                // Background commit sync & feedback toast
+                // Background commit sync & feedback toast (Single tap only)
                 Toast.makeText(c, "🔄 Syncing latest commits from GitHub...", Toast.LENGTH_SHORT).show()
                 Scheduler.refreshNow(c) { todayCount, streak ->
-                    val word = if (todayCount == 1) "commit" else "commits"
-                    val msg = if (todayCount > 0) {
-                        "🔥 Sync complete: $todayCount $word today! (Streak: ${streak}d)"
-                    } else {
-                        "⚡ Synced: No commits yet today. Cutoff is ${Renderer.fmt(p.hour, p.minute)}."
+                    // Only display toast if user hasn't switched to another rapid tap flow
+                    if (p.widgetTapCount <= 1) {
+                        val word = if (todayCount == 1) "commit" else "commits"
+                        val msg = if (todayCount > 0) {
+                            "🔥 Sync complete: $todayCount $word today! (Streak: ${streak}d)"
+                        } else {
+                            "⚡ Synced: No commits yet today. Cutoff is ${Renderer.fmt(p.hour, p.minute)}."
+                        }
+                        Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
                     }
-                    Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -160,6 +171,8 @@ class StreakWidget : AppWidgetProvider() {
     companion object {
         const val ACTION_WIDGET_TAP = "com.dharani.gitstreak.ACTION_WIDGET_TAP"
         const val ACTION_AUTO_REFRESH = "com.dharani.gitstreak.ACTION_AUTO_REFRESH"
+
+        private var activeExecutor: java.util.concurrent.ScheduledExecutorService? = null
 
         fun views(c: Context, animStage: Int = 0): RemoteViews {
             val p = Prefs(c)
