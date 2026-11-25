@@ -104,6 +104,7 @@ class StreakTest {
         assertEquals("tom", Renderer.resolveMascotId("tom"))
         assertEquals("tom", Renderer.resolveMascotId("cat"))
         assertEquals("fox_coding", Renderer.resolveMascotId("fox_coding"))
+        assertEquals("fox_coding", Renderer.resolveMascotId("fox"))
         assertEquals("dragon", Renderer.resolveMascotId("dragon"))
         assertEquals("otter", Renderer.resolveMascotId("otter"))
         assertEquals("robot", Renderer.resolveMascotId("robot"))
@@ -126,6 +127,8 @@ class StreakTest {
     @Test fun allCharactersHaveValidNamesAndUniqueIds() {
         val ids = Renderer.CHARACTERS.map { it.id }
         assertEquals(ids.size, ids.distinct().size)
+        val names = Renderer.CHARACTERS.map { it.name }
+        assertEquals("No duplicate character display names allowed", names.size, names.distinct().size)
         for (c in Renderer.CHARACTERS) {
             org.junit.Assert.assertTrue(c.id.isNotBlank())
             org.junit.Assert.assertTrue(c.name.isNotBlank())
