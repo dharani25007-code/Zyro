@@ -35,7 +35,6 @@ object Renderer {
         CharDef("doraemon", "🔔 3D Doraemon Coder", R.drawable.char_doraemon),
         CharDef("dexter", "🔬 3D Dexter Genius Coder", R.drawable.char_dexter),
         CharDef("tom", "🐱 3D Cyber Cat", R.drawable.char_tom),
-        CharDef("fox", "🦊 3D Raincoat Fox", R.drawable.char_fox),
         CharDef("none", "🚫 Minimalist (No Character)", 0)
     )
 
@@ -510,8 +509,8 @@ object Renderer {
         }
         cv.drawCircle(screenX, screenY, glowRadius, screenGlowPaint)
 
-        // 2. Micro Floating Keystroke Syntax Particles (Live Typing Atmosphere)
-        if (actionType != "sleep") {
+        // 2. Micro Floating Keystroke Syntax Particles (During Turbo Coding Sprint)
+        if (actionType == "turbo") {
             val sparkPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = FONT_BOLD
                 textSize = 13f
