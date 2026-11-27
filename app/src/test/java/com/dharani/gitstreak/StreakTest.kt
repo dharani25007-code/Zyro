@@ -194,18 +194,18 @@ class StreakTest {
     }
 
     @Test fun multiTapThresholdsDistinguishBetweenMusicAndAppLaunch() {
-        fun isMusicTap(taps: Int) = taps in 2..3
+        fun isMusicTap(taps: Int) = taps in 1..3
         fun isAppLaunchTap(taps: Int) = taps >= 4
 
-        // 1 tap: sync & dance/action
-        assertFalse(isMusicTap(1))
+        // 1 tap: music play/resume & sync
+        assertTrue(isMusicTap(1))
         assertFalse(isAppLaunchTap(1))
 
-        // 2 taps (double click): music resume
+        // 2 taps (double click): next track
         assertTrue(isMusicTap(2))
         assertFalse(isAppLaunchTap(2))
 
-        // 3 taps (triple click): music resume
+        // 3 taps (triple click): previous track
         assertTrue(isMusicTap(3))
         assertFalse(isAppLaunchTap(3))
 
