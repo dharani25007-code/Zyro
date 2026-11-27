@@ -74,73 +74,62 @@ class StreakWidget : AppWidgetProvider() {
                 if (tapCount >= 4) {
                     p.widgetTapCount = 0
                     p.lastWidgetTapTime = 0L
-                    val appIntent = Intent(c, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    }
-                    c.startActivity(appIntent)
-                    return
-                }
-
-                // Double or Triple tap: Resume / Play stopped music track in user's preferred music app
-                // If user has multiple music apps and has not yet chosen a preference, prompt them with chooser dialog
-                if (tapCount in 2..3) {
-                    if (MediaHelper.shouldPromptForApp(c)) {
-                        p.widgetTapCount = 0
-                        p.lastWidgetTapTime = 0L
-                        val chooserIntent = Intent(c, MusicChooserActivity::class.java).apply {
+                    try {
+                        val appIntent = Intent(c, MainActivity::class.java).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                            putExtra(MusicChooserActivity.EXTRA_AUTO_PLAY, true)
                         }
-                        c.startActivity(chooserIntent)
-                        return
-                    }
-
-                    val statusMsg = MediaHelper.resumePlayback(c)
-                    Toast.makeText(c, statusMsg, Toast.LENGTH_SHORT).show()
-
-                    // Switch companion to Singing / Rockstar action with music notes
-                    p.actionIndex = 1
-
-                    val pendingResult = goAsync()
-                    val executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
-                    activeExecutor = executor
-
-                    refresh(c, 21)
-                    executor.schedule({ refresh(c, 22) }, 180, java.util.concurrent.TimeUnit.MILLISECONDS)
-                    executor.schedule({ refresh(c, 23) }, 380, java.util.concurrent.TimeUnit.MILLISECONDS)
-                    executor.schedule({ refresh(c, 24) }, 580, java.util.concurrent.TimeUnit.MILLISECONDS)
-                    executor.schedule({
-                        refresh(c, 0)
-                        try { pendingResult.finish() } catch (e: Exception) {}
-                        executor.shutdown()
-                    }, 2400, java.util.concurrent.TimeUnit.MILLISECONDS)
+                        c.startActivity(appIntent)
+                    } catch (e: Exception) {}
                     return
                 }
 
-                // Single tap: Advance to next action performance (Dance -> Sing -> Turbo -> Leap -> Coffee)
-                p.actionIndex = (p.actionIndex + 1) % 5
+                // Rapid 2 taps (Double tap): Skip to Next Track in music player
+                if (tapCount == 2) {
+                    val msg = MediaHelper.skipNext(c)
+                    Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
+                    p.actionIndex = 1
+                    refresh(c, 21)
+                    return
+                }
+
+                // Rapid 3 taps (Triple tap): Skip to Previous Track in music player
+                if (tapCount == 3) {
+                    val msg = MediaHelper.skipPrevious(c)
+                    Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
+                    p.actionIndex = 1
+                    refresh(c, 21)
+                    return
+                }
+
+                // Single tap (1st tap):
+                // 1. Instantly play / resume the stopped song in Spotify or user's preferred music app
+                val statusMsg = MediaHelper.resumePlayback(c)
+                Toast.makeText(c, statusMsg, Toast.LENGTH_SHORT).show()
+
+                // 2. Advance to lively rockstar / singing companion action with musical notes
+                p.actionIndex = 1
 
                 // Hold BroadcastReceiver process alive across animation with goAsync()
                 val pendingResult = goAsync()
                 val executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
                 activeExecutor = executor
 
-                // Frame 1: Immediate action start
-                refresh(c, 1)
+                // Frame 1: Immediate action start with singing notes
+                refresh(c, 21)
 
-                // Frame 2: Apex rhythm / high note / typing surge
+                // Frame 2: Apex rhythm / high note
                 executor.schedule({
-                    refresh(c, 2)
+                    refresh(c, 22)
                 }, 180, java.util.concurrent.TimeUnit.MILLISECONDS)
 
                 // Frame 3: Landing flourish / beat dip
                 executor.schedule({
-                    refresh(c, 3)
+                    refresh(c, 23)
                 }, 380, java.util.concurrent.TimeUnit.MILLISECONDS)
 
-                // Frame 4: Grand finish pose with live reaction
+                // Frame 4: Grand finish pose
                 executor.schedule({
-                    refresh(c, 4)
+                    refresh(c, 24)
                 }, 580, java.util.concurrent.TimeUnit.MILLISECONDS)
 
                 // Frame 0: Back to Idle Resting
@@ -150,8 +139,7 @@ class StreakWidget : AppWidgetProvider() {
                     executor.shutdown()
                 }, 2400, java.util.concurrent.TimeUnit.MILLISECONDS)
 
-                // Background commit sync & feedback toast (Single tap only)
-                Toast.makeText(c, "🔄 Syncing latest commits from GitHub...", Toast.LENGTH_SHORT).show()
+                // 3. Background commit sync & feedback toast
                 Scheduler.refreshNow(c) { todayCount, streak ->
                     // Only display toast if user hasn't switched to another rapid tap flow
                     if (p.widgetTapCount <= 1) {
