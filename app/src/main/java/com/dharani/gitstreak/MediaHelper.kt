@@ -125,7 +125,7 @@ object MediaHelper {
 
     /**
      * Resumes the paused/stopped song on the user's preferred music app or active media session.
-     * Dispatches standardized Android KEYCODE_MEDIA_PLAY / KEYCODE_MEDIA_PLAY_PAUSE events.
+     * Dispatches standardized Android KEYCODE_MEDIA_PLAY / KEYCODE_MEDIA_PLAY_PAUSE / KEYCODE_HEADSETHOOK events.
      * Returns a status message string suitable for user notification toasts.
      */
     fun resumePlayback(c: Context, overridePackage: String? = null): String {
@@ -133,70 +133,136 @@ object MediaHelper {
         val prefTarget = (overridePackage ?: p.musicApp).trim()
         val audioManager = c.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
-        var targetName = "Music"
-
-        // If a specific package is selected by the user
-        if (prefTarget.isNotBlank() && prefTarget != "auto" && prefTarget != "ask") {
+        // Resolve target package name and display label
+        val realPlayers = getInstalledRealPlayers(c)
+        val targetPkg = if (prefTarget.isNotBlank() && prefTarget != "auto" && prefTarget != "ask") {
             val match = KNOWN_PLAYERS.find { it.id == prefTarget || it.packageName == prefTarget }
-            val pkgName = match?.packageName ?: prefTarget
-            targetName = match?.name ?: getSelectedAppName(c, prefTarget)
+            match?.packageName ?: prefTarget
+        } else {
+            // Smart auto: prioritize Spotify if installed, else first installed real player, else universal
+            realPlayers.find { it.packageName == "com.spotify.music" }?.packageName
+                ?: realPlayers.firstOrNull()?.packageName
+        }
 
-            // 1. Send targeted Media Button Broadcast with KEYCODE_MEDIA_PLAY
-            try {
-                sendTargetedMediaButton(c, pkgName, KeyEvent.KEYCODE_MEDIA_PLAY)
-            } catch (e: Exception) {
-                // fallback
-            }
+        val targetName = if (!targetPkg.isNullOrBlank()) {
+            getSelectedAppName(c, targetPkg)
+        } else {
+            "Music"
+        }
 
-            // 2. If app is not currently active, launch intent to start playback
+        // 1. Send targeted Media Button Broadcasts (PLAY, PLAY_PAUSE, HEADSETHOOK) directly to player
+        if (!targetPkg.isNullOrBlank()) {
             try {
-                val launchIntent = c.packageManager.getLaunchIntentForPackage(pkgName)
-                if (launchIntent != null) {
-                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-                    if (audioManager?.isMusicActive != true) {
-                        c.startActivity(launchIntent)
-                    }
-                }
+                sendTargetedMediaButton(c, targetPkg, KeyEvent.KEYCODE_MEDIA_PLAY)
+                sendTargetedMediaButton(c, targetPkg, KeyEvent.KEYCODE_HEADSETHOOK)
             } catch (e: Exception) {
                 // ignore
             }
+
+            // 2. If app is not currently active, wake it up to resume playback
+            if (audioManager?.isMusicActive != true) {
+                try {
+                    val playIntent = Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+                        setPackage(targetPkg)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                    c.startActivity(playIntent)
+                } catch (e: Exception) {
+                    try {
+                        val launchIntent = c.packageManager.getLaunchIntentForPackage(targetPkg)
+                        if (launchIntent != null) {
+                            launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                            c.startActivity(launchIntent)
+                        }
+                    } catch (e2: Exception) {
+                        // ignore
+                    }
+                }
+            }
         }
 
-        // 3. Universal dispatch: send KEYCODE_MEDIA_PLAY via AudioManager
+        // 3. Universal dispatch via AudioManager (Both PLAY and PLAY_PAUSE)
         try {
             if (audioManager != null) {
-                val eventTime = SystemClock.uptimeMillis()
-                val downEvent = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
-                val upEvent = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
-                audioManager.dispatchMediaKeyEvent(downEvent)
-                audioManager.dispatchMediaKeyEvent(upEvent)
+                dispatchKeyEvents(audioManager, KeyEvent.KEYCODE_MEDIA_PLAY)
+                if (!audioManager.isMusicActive) {
+                    dispatchKeyEvents(audioManager, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                    dispatchKeyEvents(audioManager, KeyEvent.KEYCODE_HEADSETHOOK)
+                }
             }
         } catch (e: Exception) {
             // ignore
         }
 
-        // 4. Standard broadcast ACTION_MEDIA_BUTTON to any listening media receiver (both DOWN and UP)
+        // 4. Standard broadcast ACTION_MEDIA_BUTTON to any listening media receiver
         try {
-            val eventTime = SystemClock.uptimeMillis()
-            val downEvent = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
-            val upEvent = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
-            val downIntent = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
-                putExtra(Intent.EXTRA_KEY_EVENT, downEvent)
-            }
-            val upIntent = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
-                putExtra(Intent.EXTRA_KEY_EVENT, upEvent)
-            }
-            c.sendOrderedBroadcast(downIntent, null)
-            c.sendOrderedBroadcast(upIntent, null)
+            broadcastMediaKey(c, KeyEvent.KEYCODE_MEDIA_PLAY)
+            broadcastMediaKey(c, KeyEvent.KEYCODE_HEADSETHOOK)
         } catch (e: Exception) {
             // ignore
         }
 
         return if (targetName != "Music") {
-            "🎵 Resuming playback in $targetName!"
+            "🎵 Playing in $targetName!"
         } else {
-            "🎵 Resuming your paused music!"
+            "🎵 Resuming your music!"
         }
+    }
+
+    fun skipNext(c: Context): String {
+        val audioManager = c.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val p = Prefs(c)
+        val realPlayers = getInstalledRealPlayers(c)
+        val targetPkg = if (p.musicApp.isNotBlank() && p.musicApp != "auto" && p.musicApp != "ask") {
+            p.musicApp
+        } else {
+            realPlayers.firstOrNull()?.packageName
+        }
+
+        if (!targetPkg.isNullOrBlank()) {
+            sendTargetedMediaButton(c, targetPkg, KeyEvent.KEYCODE_MEDIA_NEXT)
+        }
+        if (audioManager != null) {
+            dispatchKeyEvents(audioManager, KeyEvent.KEYCODE_MEDIA_NEXT)
+        }
+        broadcastMediaKey(c, KeyEvent.KEYCODE_MEDIA_NEXT)
+        return "⏭️ Next track"
+    }
+
+    fun skipPrevious(c: Context): String {
+        val audioManager = c.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val p = Prefs(c)
+        val realPlayers = getInstalledRealPlayers(c)
+        val targetPkg = if (p.musicApp.isNotBlank() && p.musicApp != "auto" && p.musicApp != "ask") {
+            p.musicApp
+        } else {
+            realPlayers.firstOrNull()?.packageName
+        }
+
+        if (!targetPkg.isNullOrBlank()) {
+            sendTargetedMediaButton(c, targetPkg, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        }
+        if (audioManager != null) {
+            dispatchKeyEvents(audioManager, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        }
+        broadcastMediaKey(c, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        return "⏮️ Previous track"
+    }
+
+    private fun dispatchKeyEvents(audioManager: AudioManager, keyCode: Int) {
+        val eventTime = SystemClock.uptimeMillis()
+        val down = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN, keyCode, 0)
+        val up = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_UP, keyCode, 0)
+        audioManager.dispatchMediaKeyEvent(down)
+        audioManager.dispatchMediaKeyEvent(up)
+    }
+
+    private fun broadcastMediaKey(c: Context, keyCode: Int) {
+        val eventTime = SystemClock.uptimeMillis()
+        val down = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_DOWN, keyCode, 0)
+        val up = KeyEvent(eventTime, eventTime, KeyEvent.ACTION_UP, keyCode, 0)
+        c.sendOrderedBroadcast(Intent(Intent.ACTION_MEDIA_BUTTON).apply { putExtra(Intent.EXTRA_KEY_EVENT, down) }, null)
+        c.sendOrderedBroadcast(Intent(Intent.ACTION_MEDIA_BUTTON).apply { putExtra(Intent.EXTRA_KEY_EVENT, up) }, null)
     }
 
     private fun sendTargetedMediaButton(c: Context, pkgName: String, keyCode: Int) {
