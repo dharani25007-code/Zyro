@@ -150,8 +150,34 @@ object MediaHelper {
             "Music"
         }
 
+        // 0. High-priority direct transport control via MediaListenerService if connected
+        try {
+            if (MediaListenerService.resumeActiveMedia(c, targetPkg)) {
+                return if (targetName != "Music") "🎵 Playing in $targetName!" else "🎵 Playing your music!"
+            }
+        } catch (e: Exception) {}
+
         // 1. Send targeted Media Button Broadcasts (PLAY, PLAY_PAUSE, HEADSETHOOK) directly to player
         if (!targetPkg.isNullOrBlank()) {
+            if (targetPkg == "com.spotify.music") {
+                try {
+                    val spotWidgetIntent = Intent("com.spotify.mobile.android.ui.widget.PLAY").apply {
+                        setPackage("com.spotify.music")
+                    }
+                    c.sendBroadcast(spotWidgetIntent)
+                } catch (e: Exception) {}
+
+                try {
+                    val spotButtonIntent = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
+                        component = android.content.ComponentName("com.spotify.music", "com.spotify.music.MediaButtonReceiver")
+                        val now = SystemClock.uptimeMillis()
+                        val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
+                        putExtra(Intent.EXTRA_KEY_EVENT, down)
+                    }
+                    c.sendOrderedBroadcast(spotButtonIntent, null)
+                } catch (e: Exception) {}
+            }
+
             try {
                 sendTargetedMediaButton(c, targetPkg, KeyEvent.KEYCODE_MEDIA_PLAY)
                 sendTargetedMediaButton(c, targetPkg, KeyEvent.KEYCODE_HEADSETHOOK)
@@ -161,21 +187,30 @@ object MediaHelper {
 
             // 2. If app is not currently active, wake it up to resume playback
             if (audioManager?.isMusicActive != true) {
-                try {
-                    val playIntent = Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
-                        setPackage(targetPkg)
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                    c.startActivity(playIntent)
-                } catch (e: Exception) {
+                if (targetPkg == "com.spotify.music") {
                     try {
-                        val launchIntent = c.packageManager.getLaunchIntentForPackage(targetPkg)
-                        if (launchIntent != null) {
-                            launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-                            c.startActivity(launchIntent)
+                        val spotifyUri = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("spotify:play")).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         }
-                    } catch (e2: Exception) {
-                        // ignore
+                        c.startActivity(spotifyUri)
+                    } catch (e: Exception) {}
+                } else {
+                    try {
+                        val playIntent = Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+                            setPackage(targetPkg)
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                        c.startActivity(playIntent)
+                    } catch (e: Exception) {
+                        try {
+                            val launchIntent = c.packageManager.getLaunchIntentForPackage(targetPkg)
+                            if (launchIntent != null) {
+                                launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                                c.startActivity(launchIntent)
+                            }
+                        } catch (e2: Exception) {
+                            // ignore
+                        }
                     }
                 }
             }
@@ -210,6 +245,10 @@ object MediaHelper {
     }
 
     fun skipNext(c: Context): String {
+        try {
+            if (MediaListenerService.skipNext(c)) return "⏭️ Next track"
+        } catch (e: Exception) {}
+
         val audioManager = c.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         val p = Prefs(c)
         val realPlayers = getInstalledRealPlayers(c)
@@ -230,6 +269,10 @@ object MediaHelper {
     }
 
     fun skipPrevious(c: Context): String {
+        try {
+            if (MediaListenerService.skipPrevious(c)) return "⏮️ Previous track"
+        } catch (e: Exception) {}
+
         val audioManager = c.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         val p = Prefs(c)
         val realPlayers = getInstalledRealPlayers(c)
@@ -247,6 +290,19 @@ object MediaHelper {
         }
         broadcastMediaKey(c, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
         return "⏮️ Previous track"
+    }
+
+    fun isNotificationAccessGranted(c: Context): Boolean {
+        val flat = android.provider.Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners") ?: ""
+        return flat.contains(c.packageName)
+    }
+
+    fun openNotificationSettings(c: Context) {
+        try {
+            c.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            })
+        } catch (e: Exception) {}
     }
 
     private fun dispatchKeyEvents(audioManager: AudioManager, keyCode: Int) {
