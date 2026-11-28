@@ -704,6 +704,17 @@
                 android:textAllCaps="false" />
 
             <Button
+                android:id="@+id/btn_media_access"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_btn_secondary"
+                android:text="🎧 Enable Media Access (Play Spotify in Background)"
+                android:textColor="#56D364"
+                android:textSize="13sp"
+                android:layout_marginBottom="8dp"
+                android:textAllCaps="false" />
+
+            <Button
                 android:id="@+id/btn_choose_music_dialog"
                 android:layout_width="match_parent"
                 android:layout_height="44dp"

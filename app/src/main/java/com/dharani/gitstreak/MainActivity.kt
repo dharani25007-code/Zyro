@@ -372,6 +372,22 @@ class MainActivity : Activity() {
             Toast.makeText(this, statusMsg, Toast.LENGTH_SHORT).show()
         }
 
+        val btnMediaAccess = findViewById<Button?>(R.id.btn_media_access)
+        fun updateMediaAccessUI() {
+            if (MediaHelper.isNotificationAccessGranted(this)) {
+                btnMediaAccess?.text = "🟢 System Media Access: Active (Background Play Ready)"
+                btnMediaAccess?.setTextColor(0xFF56D364.toInt())
+            } else {
+                btnMediaAccess?.text = "🎧 Enable Media Access (Play Spotify in Background)"
+                btnMediaAccess?.setTextColor(0xFF58A6FF.toInt())
+            }
+        }
+        updateMediaAccessUI()
+        btnMediaAccess?.setOnClickListener {
+            MediaHelper.openNotificationSettings(this)
+            Toast.makeText(this, "Enable 'GitStreak Media Controller' so widget can play music in background.", Toast.LENGTH_LONG).show()
+        }
+
         findViewById<Button?>(R.id.btn_choose_music_dialog)?.setOnClickListener {
             startActivity(Intent(this, MusicChooserActivity::class.java))
         }
@@ -454,6 +470,14 @@ class MainActivity : Activity() {
         super.onResume()
         val p = Prefs(this)
         updateCommitActivityUI()
+        val btnMediaAccess = findViewById<Button?>(R.id.btn_media_access)
+        if (MediaHelper.isNotificationAccessGranted(this)) {
+            btnMediaAccess?.text = "🟢 System Media Access: Active (Background Play Ready)"
+            btnMediaAccess?.setTextColor(0xFF56D364.toInt())
+        } else {
+            btnMediaAccess?.text = "🎧 Enable Media Access (Play Spotify in Background)"
+            btnMediaAccess?.setTextColor(0xFF58A6FF.toInt())
+        }
         if (p.user.isNotBlank() || p.token.isNotBlank()) {
             Scheduler.refreshNow(this) { _, _ ->
                 val imgPreview = findViewById<ImageView>(R.id.img_preview)
