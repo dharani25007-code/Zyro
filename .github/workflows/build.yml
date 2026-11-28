@@ -1,5 +1,9 @@
 name: Build APK
 on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,8 +23,28 @@ jobs:
         run: gradle testDebugUnitTest --no-daemon --stacktrace
       - name: Build APK with Gradle
         run: gradle assembleDebug --no-daemon --stacktrace
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: GitStreak-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Prepare Release APK Asset
+        run: cp app/build/outputs/apk/debug/app-debug.apk GitStreak.apk
+      - name: Publish Direct Download APK Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-latest
+          name: "GitStreak Latest APK Release"
+          body: |
+            ### 🚀 GitStreak Latest Release
+            - 🎨 **Clean Dark Background**: Completely removed all white gradients, milky fog overlays, and white cell borders.
+            - 🪑 **Solid Grounded Table**: Fixed desk tilting and wobbling; desk remains 100% horizontal and stationary.
+            - 🎵 **Instant Music Control**: 1-tap on widget immediately plays/resumes music in Spotify and other music players.
+            - ⏭️ **Multi-Tap Controls**: Double-tap skips to next song; triple-tap plays previous song.
+            - 📱 **System Media Service**: Integrated `MediaListenerService` for seamless background media session control.
+
+            **Direct Download:** Click `GitStreak.apk` below to download and install directly on your device.
+          files: GitStreak.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
