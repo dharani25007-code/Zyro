@@ -174,6 +174,7 @@ class StreakWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             v.setOnClickPendingIntent(R.id.img, tapPi)
+            v.setOnClickPendingIntent(R.id.widget_root, tapPi)
 
             return v
         }
