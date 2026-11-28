@@ -108,16 +108,11 @@ object Renderer {
         cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 48f, 48f, pt)
         pt.shader = null
 
-        // Glassmorphic top specular highlight
-        pt.shader = LinearGradient(0f, 0f, 0f, 70f, Color.argb(28, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP)
-        cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), 70f), 48f, 48f, pt)
-        pt.shader = null
-
-        // Glassmorphic subtle border
+        // Sleek subtle border matching GitHub dark theme
         pt.style = Paint.Style.STROKE
-        pt.strokeWidth = 2.5f
-        pt.color = Color.argb(45, 255, 255, 255)
-        cv.drawRoundRect(RectF(1.25f, 1.25f, w - 1.25f, h - 1.25f), 48f, 48f, pt)
+        pt.strokeWidth = 2.0f
+        pt.color = Color.argb(180, 48, 54, 61)
+        cv.drawRoundRect(RectF(1.0f, 1.0f, w - 1.0f, h - 1.0f), 48f, 48f, pt)
         pt.style = Paint.Style.FILL
         pt.color = Color.WHITE
 
@@ -148,50 +143,45 @@ object Renderer {
             val effectiveStage = if (animStage in 1..4) (currentAction * 10 + animStage) else animStage
 
             // Multi-action expressive performance:
-            // 0: Idle living movement (Dance/Sing when done, Sweating when urgent, Sleeping when missed)
-            // 11..14: Action 0 - 💃 Dance Break (Sway Left, Dip, Sway Right, Disco Pose)
-            // 21..24: Action 1 - 🎤 Singing Rockstar (Head Tilt, High Note Vibrato, Melody Bounce, Encore Bow)
-            // 31..34: Action 2 - ⚡ Turbo Coding Sprint (Typing Jitter, Matrix Sparks, Compile Burst, Success)
-            // 41..44: Action 3 - 🚀 Super Spring Leap (Launch, Apex Float, Impact Squash, Proud Stance)
-            // 51..54: Action 4 - ☕ Coffee Energy Boost (Sip, Caffeine Shockwave, Energy Touchdown, Ready)
+            // Desks remain 100% grounded and horizontal (tilt = 0f) while characters squash/stretch & bounce
             val pose = when (effectiveStage) {
                 // ==========================================
                 // ACTION 0: 💃 DANCE PARTY / TWO-STEP GROOVE
                 // ==========================================
-                11 -> ActionPose(-14f, -9.0f, 0.94f, 1.08f, "💃 DANCE BREAK! Groove on! 🎶", -18f, "dance")
+                11 -> ActionPose(-14f, 0f, 0.94f, 1.08f, "💃 DANCE BREAK! Groove on! 🎶", -18f, "dance")
                 12 -> ActionPose(8f, 0f, 1.15f, 0.86f, "🎵 TWO-STEP COMMIT! Rhythm alive! 🕺", 0f, "dance")
-                13 -> ActionPose(-20f, 9.5f, 0.92f, 1.12f, "🪩 DISCO GIT! Stash & groove! ♬", 18f, "dance")
-                14 -> ActionPose(0f, -3.5f, 1.0f, 1.0f, "✨ Streak safe & dancin'!", 0f, "dance")
+                13 -> ActionPose(-20f, 0f, 0.92f, 1.12f, "🪩 DISCO GIT! Stash & groove! ♬", 18f, "dance")
+                14 -> ActionPose(0f, 0f, 1.0f, 1.0f, "✨ Streak safe & dancin'!", 0f, "dance")
 
                 // ==========================================
                 // ACTION 1: 🎤 SINGING ROCKSTAR / MELODY
                 // ==========================================
-                21 -> ActionPose(-8f, 6.0f, 0.95f, 1.08f, "🎤 SINGING: ♪ Let it code! ♫", -8f, "sing")
-                22 -> ActionPose(-36f, -8.5f, 0.90f, 1.18f, "🎶 HIGH NOTE: git push main! ♬", 0f, "sing")
-                23 -> ActionPose(7f, 4.0f, 1.16f, 0.84f, "🎵 ROCKSTAR DEV: No conflicts! ♪", 8f, "sing")
+                21 -> ActionPose(-8f, 0f, 0.95f, 1.08f, "🎤 SINGING: ♪ Let it code! ♫", -8f, "sing")
+                22 -> ActionPose(-36f, 0f, 0.90f, 1.18f, "🎶 HIGH NOTE: git push main! ♬", 0f, "sing")
+                23 -> ActionPose(7f, 0f, 1.16f, 0.84f, "🎵 ROCKSTAR DEV: No conflicts! ♪", 8f, "sing")
                 24 -> ActionPose(0f, 0f, 1.0f, 1.0f, "🎸 ${st.todayCommits} commits & rockin'!", 0f, "sing")
 
                 // ==========================================
                 // ACTION 2: ⚡ TURBO CODING SPRINT
                 // ==========================================
-                31 -> ActionPose(4f, -3.0f, 1.08f, 0.94f, "⚡ TURBO CODING 140 WPM!", -6f, "turbo")
-                32 -> ActionPose(-12f, 3.5f, 0.94f, 1.08f, "🔥 COMPILING AT LIGHT SPEED!", 6f, "turbo")
+                31 -> ActionPose(4f, 0f, 1.08f, 0.94f, "⚡ TURBO CODING 140 WPM!", -6f, "turbo")
+                32 -> ActionPose(-12f, 0f, 0.94f, 1.08f, "🔥 COMPILING AT LIGHT SPEED!", 6f, "turbo")
                 33 -> ActionPose(-22f, 0f, 1.15f, 0.88f, "💥 BUILD SUCCESS in 0.4s!", 0f, "turbo")
                 34 -> ActionPose(0f, 0f, 1.0f, 1.0f, "⚡ All tests passing! Streak on fire!", 0f, "turbo")
 
                 // ==========================================
                 // ACTION 3: 🚀 SUPER SPRING LEAP
                 // ==========================================
-                41 -> ActionPose(-46f, 7.5f, 0.88f, 1.20f, "🚀 SUPER LEAP! Let's code!", 0f, "leap")
-                42 -> ActionPose(-38f, -6.0f, 0.96f, 1.08f, "✨ Keep the fire burning!", 0f, "leap")
+                41 -> ActionPose(-46f, 0f, 0.88f, 1.20f, "🚀 SUPER LEAP! Let's code!", 0f, "leap")
+                42 -> ActionPose(-38f, 0f, 0.96f, 1.08f, "✨ Keep the fire burning!", 0f, "leap")
                 43 -> ActionPose(7f, 0f, 1.18f, 0.84f, "💥 BOOM! All synced!", 0f, "leap")
                 44 -> ActionPose(0f, 0f, 1.0f, 1.0f, if (st.todayCommits > 0) "🔥 ${st.todayCommits} commits today!" else "⚡ Cutoff at ${fmt(p.hour, p.minute)}", 0f, "leap")
 
                 // ==========================================
                 // ACTION 4: ☕ COFFEE & ENERGY BOOST
                 // ==========================================
-                51 -> ActionPose(4f, 5.0f, 1.05f, 0.95f, "☕ SIPPIN' COFFEE... Ahh!", -6f, "coffee")
-                52 -> ActionPose(-28f, -6.0f, 0.92f, 1.15f, "⚡ CAFFEINE POWER: OVER 9000!", 0f, "coffee")
+                51 -> ActionPose(4f, 0f, 1.05f, 0.95f, "☕ SIPPIN' COFFEE... Ahh!", -6f, "coffee")
+                52 -> ActionPose(-28f, 0f, 0.92f, 1.15f, "⚡ CAFFEINE POWER: OVER 9000!", 0f, "coffee")
                 53 -> ActionPose(6f, 0f, 1.14f, 0.86f, "🔋 FULLY CHARGED! Deploying!", 0f, "coffee")
                 54 -> ActionPose(0f, 0f, 1.0f, 1.0f, "💻 Recharged & ready to ship!", 0f, "coffee")
 
@@ -201,16 +191,15 @@ object Renderer {
                 else -> {
                     when {
                         isDoneToday -> {
-                            // Continuously dancing & singing humming groove!
+                            // Continuously dancing & singing humming groove - table stays flat!
                             val idleY = (Math.sin(now / 350.0) * -7.0f).toFloat()
-                            val idleTilt = (Math.sin(now / 450.0) * 4.5f).toFloat()
                             val idleSway = (Math.cos(now / 450.0) * 5.0f).toFloat()
                             val msg = when (((now / 4000L) % 3).toInt()) {
                                 0 -> "💃 DANCING: Streak is safe!"
                                 1 -> "♪ Groovin' with ${st.todayCommits} commits! ♫"
                                 else -> "🏆 Top of the leaderboard!"
                             }
-                            ActionPose(idleY, idleTilt, 1.0f, 1.0f, msg, idleSway, "dance_idle")
+                            ActionPose(idleY, 0f, 1.0f, 1.0f, msg, idleSway, "dance_idle")
                         }
                         isUrgent -> {
                             // Panicked fast typing jitter & sweat
@@ -410,7 +399,7 @@ object Renderer {
             if (date.isAfter(today)) continue
             val lv = st.data[date.toString()] ?: 0
             pt.style = Paint.Style.FILL
-            pt.color = if (lv == 0) Color.argb(35, 255, 255, 255) else {
+            pt.color = if (lv == 0) Color.argb(160, 22, 27, 34) else {
                 val base = if (lv == 4) mix(th, Color.WHITE, 0.25f) else th
                 Color.argb(alpha[lv], Color.red(base), Color.green(base), Color.blue(base))
             }
