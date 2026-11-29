@@ -6,9 +6,15 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.widget.RemoteViews
 import android.widget.Toast
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 
 class StreakWidget : AppWidgetProvider() {
 
@@ -34,34 +40,33 @@ class StreakWidget : AppWidgetProvider() {
                 Scheduler.scheduleAlarm(c)
                 ReminderManager.checkAndRemind(c)
             }
-            ACTION_WIDGET_TAP -> {
+            ACTION_WIDGET_TAP, ACTION_CHARACTER_TAP -> {
                 val now = System.currentTimeMillis()
                 val lastTap = p.lastWidgetTapTime
+                val isCharTap = (intent.action == ACTION_CHARACTER_TAP)
 
-                // Tactile light tick (clean mechanical click, no harsh shaking)
+                // 1. Tactile haptic feedback tick
                 try {
-                    val vibrator = c.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                    val vibrator = c.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
                     if (vibrator != null && vibrator.hasVibrator()) {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                            vibrator.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK))
-                        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                            vibrator.vibrate(android.os.VibrationEffect.createOneShot(20, 80))
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            vibrator.vibrate(VibrationEffect.createOneShot(20, 80))
                         } else {
                             @Suppress("DEPRECATION")
                             vibrator.vibrate(20)
                         }
                     }
-                } catch (e: Exception) {
-                    // ignore
-                }
+                } catch (e: Exception) {}
 
-                // Cancel any previous in-flight animation executor to prevent frame collisions
+                // Cancel any previous in-flight animation executor to prevent collisions
                 try {
                     activeExecutor?.shutdownNow()
                     activeExecutor = null
                 } catch (e: Exception) {}
 
-                // Track rapid multi-taps (within 650ms between successive taps)
+                // Track rapid multi-taps within 650ms window
                 val tapCount = if (now - lastTap in 1..650L) {
                     p.widgetTapCount + 1
                 } else {
@@ -70,79 +75,84 @@ class StreakWidget : AppWidgetProvider() {
                 p.lastWidgetTapTime = now
                 p.widgetTapCount = tapCount
 
-                // Rapid 4 or more taps opens main application
-                if (tapCount >= 4) {
+                // =====================================================================
+                // DOUBLE TAP (2+ rapid taps):
+                // IMMEDIATELY OPEN GITSTREAK APP (MainActivity)
+                // (User requirement: "if i doubble tap na gitstrick sapp want to open not which app is playing music")
+                // =====================================================================
+                if (tapCount >= 2) {
                     p.widgetTapCount = 0
                     p.lastWidgetTapTime = 0L
                     try {
                         val appIntent = Intent(c, MainActivity::class.java).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         }
                         c.startActivity(appIntent)
                     } catch (e: Exception) {}
                     return
                 }
 
-                // Rapid 2 taps (Double tap): Skip to Next Track in music player
-                if (tapCount == 2) {
-                    val msg = MediaHelper.skipNext(c)
-                    Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
-                    p.actionIndex = 1
-                    refresh(c, 21)
-                    return
-                }
-
-                // Rapid 3 taps (Triple tap): Skip to Previous Track in music player
-                if (tapCount == 3) {
-                    val msg = MediaHelper.skipPrevious(c)
-                    Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
-                    p.actionIndex = 1
-                    refresh(c, 21)
-                    return
-                }
-
-                // Single tap (1st tap):
-                // 1. Instantly play / resume the stopped song in Spotify or user's preferred music app
+                // =====================================================================
+                // SINGLE TAP:
+                // 1. Play / resume the stopped track in Spotify or preferred music app (Background only)
+                // (User requirement: "if single tap na music want to play")
+                // =====================================================================
                 val statusMsg = MediaHelper.resumePlayback(c)
-                Toast.makeText(c, statusMsg, Toast.LENGTH_SHORT).show()
 
-                // 2. Advance to lively rockstar / singing companion action with musical notes
-                p.actionIndex = 1
+                // 2. If Character was tapped: Advance action and execute animated reaction!
+                // (User requirement: "and if tap in the charactor na i want do somethings")
+                if (isCharTap) {
+                    // Cycle companion action: 0 -> 1 -> 2 -> 3 -> 4 -> 0
+                    p.actionIndex = (p.actionIndex + 1) % 5
+                    val actionName = when (p.actionIndex) {
+                        0 -> "💃 Dance Party Break!"
+                        1 -> "🎤 Rockstar Melody!"
+                        2 -> "⚡ Turbo Coding 140 WPM!"
+                        3 -> "🚀 Super Spring Leap!"
+                        4 -> "☕ Coffee Energy Boost!"
+                        else -> "✨ Action!"
+                    }
+                    val mascotId = Renderer.resolveMascotId(p.mascot)
+                    val mascotName = Renderer.CHARACTERS.find { it.id == mascotId }?.name ?: "Companion"
+                    Toast.makeText(c, "$mascotName: $actionName\n$statusMsg", Toast.LENGTH_SHORT).show()
+                } else {
+                    // Tapped on card / streak / graph area:
+                    Toast.makeText(c, "$statusMsg\n(Double-tap to open GitStreak)", Toast.LENGTH_SHORT).show()
+                }
 
-                // Hold BroadcastReceiver process alive across animation with goAsync()
+                // 3. Execute 4-frame animated sequence on the home screen
                 val pendingResult = goAsync()
-                val executor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+                val executor = Executors.newSingleThreadScheduledExecutor()
                 activeExecutor = executor
 
-                // Frame 1: Immediate action start with singing notes
-                refresh(c, 21)
+                // Frame 1: Immediate action start
+                refresh(c, 1)
 
-                // Frame 2: Apex rhythm / high note
+                // Frame 2: Apex rhythm / high note / leap height
                 executor.schedule({
-                    refresh(c, 22)
-                }, 180, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    refresh(c, 2)
+                }, 180, TimeUnit.MILLISECONDS)
 
                 // Frame 3: Landing flourish / beat dip
                 executor.schedule({
-                    refresh(c, 23)
-                }, 380, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    refresh(c, 3)
+                }, 380, TimeUnit.MILLISECONDS)
 
                 // Frame 4: Grand finish pose
                 executor.schedule({
-                    refresh(c, 24)
-                }, 580, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    refresh(c, 4)
+                }, 580, TimeUnit.MILLISECONDS)
 
                 // Frame 0: Back to Idle Resting
                 executor.schedule({
                     refresh(c, 0)
                     try { pendingResult.finish() } catch (e: Exception) {}
                     executor.shutdown()
-                }, 2400, java.util.concurrent.TimeUnit.MILLISECONDS)
+                }, 2400, TimeUnit.MILLISECONDS)
 
-                // 3. Background commit sync & feedback toast
+                // 4. Background commit sync & streak confirmation
                 Scheduler.refreshNow(c) { todayCount, streak ->
-                    // Only display toast if user hasn't switched to another rapid tap flow
-                    if (p.widgetTapCount <= 1) {
+                    if (p.widgetTapCount <= 1 && !isCharTap) {
                         val word = if (todayCount == 1) "commit" else "commits"
                         val msg = if (todayCount > 0) {
                             "🔥 Sync complete: $todayCount $word today! (Streak: ${streak}d)"
@@ -158,23 +168,33 @@ class StreakWidget : AppWidgetProvider() {
 
     companion object {
         const val ACTION_WIDGET_TAP = "com.dharani.gitstreak.ACTION_WIDGET_TAP"
+        const val ACTION_CHARACTER_TAP = "com.dharani.gitstreak.ACTION_CHARACTER_TAP"
         const val ACTION_AUTO_REFRESH = "com.dharani.gitstreak.ACTION_AUTO_REFRESH"
 
-        private var activeExecutor: java.util.concurrent.ScheduledExecutorService? = null
+        private var activeExecutor: ScheduledExecutorService? = null
 
         fun views(c: Context, animStage: Int = 0): RemoteViews {
             val p = Prefs(c)
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.setImageViewBitmap(R.id.img, Renderer.render(c, p, animStage))
 
-            // 1st tap: triggers lively animation & sync. Double/Triple tap: resumes music! 4+ taps: opens app!
-            val tapPi = PendingIntent.getBroadcast(
-                c, 0,
+            // Dedicated Character Tap Target (Left 42%): Triggers character reactions, action cycling & animation!
+            val charTapPi = PendingIntent.getBroadcast(
+                c, 1,
+                Intent(c, StreakWidget::class.java).apply { action = ACTION_CHARACTER_TAP },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            v.setOnClickPendingIntent(R.id.area_character, charTapPi)
+
+            // Content & Card Tap Target (Right 58% + Full root fallback): Single tap plays music, Double tap opens GitStreak!
+            val widgetTapPi = PendingIntent.getBroadcast(
+                c, 2,
                 Intent(c, StreakWidget::class.java).apply { action = ACTION_WIDGET_TAP },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            v.setOnClickPendingIntent(R.id.img, tapPi)
-            v.setOnClickPendingIntent(R.id.widget_root, tapPi)
+            v.setOnClickPendingIntent(R.id.area_content, widgetTapPi)
+            v.setOnClickPendingIntent(R.id.img, widgetTapPi)
+            v.setOnClickPendingIntent(R.id.widget_root, widgetTapPi)
 
             return v
         }
