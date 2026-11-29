@@ -139,8 +139,8 @@ object Renderer {
             val isDoneToday = st.done || st.todayCommits > 0
             val isMissed = st.minsLeft < -5 && !st.done
 
-            val currentAction = p.actionIndex % 5
-            val effectiveStage = if (animStage in 1..4) (currentAction * 10 + animStage) else animStage
+            val currentAction = Math.abs(p.actionIndex) % 5
+            val effectiveStage = if (animStage in 1..4) ((currentAction + 1) * 10 + animStage) else animStage
 
             // Multi-action expressive performance:
             // Desks remain 100% grounded and horizontal (tilt = 0f) while characters squash/stretch & bounce
@@ -325,6 +325,10 @@ object Renderer {
                 "coffee" -> {
                     drawCoffeeSteam(cv, charX + charW * 0.85f, charY + charH * 0.40f, now)
                     drawCelebrationStars(cv, charX + charW / 2f, charY, now)
+                }
+                "leap" -> {
+                    drawCelebrationStars(cv, charX + charW / 2f, charY, now)
+                    drawCodingSparks(cv, charX + charW / 2f, charY, now)
                 }
                 "urgent" -> {
                     // Realistic forehead anchor on the character's temple/brow
