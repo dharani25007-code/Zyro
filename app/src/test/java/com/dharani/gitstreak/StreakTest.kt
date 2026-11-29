@@ -194,23 +194,18 @@ class StreakTest {
     }
 
     @Test fun multiTapThresholdsDistinguishBetweenMusicAndAppLaunch() {
-        fun isMusicTap(taps: Int) = taps in 1..3
-        fun isAppLaunchTap(taps: Int) = taps >= 4
+        fun isMusicTap(taps: Int) = taps == 1
+        fun isAppLaunchTap(taps: Int) = taps >= 2
 
-        // 1 tap: music play/resume & sync
+        // 1 tap: music play/resume & character action
         assertTrue(isMusicTap(1))
         assertFalse(isAppLaunchTap(1))
 
-        // 2 taps (double click): next track
-        assertTrue(isMusicTap(2))
-        assertFalse(isAppLaunchTap(2))
+        // 2 taps (double click): open GitStreak app directly
+        assertFalse(isMusicTap(2))
+        assertTrue(isAppLaunchTap(2))
 
-        // 3 taps (triple click): previous track
-        assertTrue(isMusicTap(3))
-        assertFalse(isAppLaunchTap(3))
-
-        // 4+ taps (quad click): open app
-        assertFalse(isMusicTap(4))
-        assertTrue(isAppLaunchTap(4))
+        // 3+ taps: also open GitStreak app directly
+        assertTrue(isAppLaunchTap(3))
     }
 }
