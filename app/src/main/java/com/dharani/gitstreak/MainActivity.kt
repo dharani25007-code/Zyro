@@ -368,7 +368,7 @@ class MainActivity : Activity() {
         }
 
         btnTestMusic.setOnClickListener {
-            val statusMsg = MediaHelper.resumePlayback(this)
+            val statusMsg = MediaHelper.resumePlayback(this, openAppIfInactive = true)
             Toast.makeText(this, statusMsg, Toast.LENGTH_SHORT).show()
         }
 
