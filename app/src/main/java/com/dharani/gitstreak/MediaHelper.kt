@@ -128,7 +128,7 @@ object MediaHelper {
      * Dispatches standardized Android KEYCODE_MEDIA_PLAY / KEYCODE_MEDIA_PLAY_PAUSE / KEYCODE_HEADSETHOOK events.
      * Returns a status message string suitable for user notification toasts.
      */
-    fun resumePlayback(c: Context, overridePackage: String? = null): String {
+    fun resumePlayback(c: Context, overridePackage: String? = null, openAppIfInactive: Boolean = false): String {
         val p = Prefs(c)
         val prefTarget = (overridePackage ?: p.musicApp).trim()
         val audioManager = c.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -185,8 +185,8 @@ object MediaHelper {
                 // ignore
             }
 
-            // 2. If app is not currently active, wake it up to resume playback
-            if (audioManager?.isMusicActive != true) {
+            // 2. Only launch player activity if explicitly requested (e.g. In-App Test Button), never on widget tap
+            if (openAppIfInactive && audioManager?.isMusicActive != true) {
                 if (targetPkg == "com.spotify.music") {
                     try {
                         val spotifyUri = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("spotify:play")).apply {
