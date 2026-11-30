@@ -1,5 +1,6 @@
 package com.dharani.gitstreak
 
+import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -42,7 +43,7 @@ class StreakWidget : AppWidgetProvider() {
             }
             ACTION_WIDGET_TAP, ACTION_CHARACTER_TAP -> {
                 val now = System.currentTimeMillis()
-                val lastTap = p.lastWidgetTapTime
+                val lastTap = if (memLastTapTime > 0L) memLastTapTime else p.lastWidgetTapTime
                 val isCharTap = (intent.action == ACTION_CHARACTER_TAP)
 
                 // 1. Tactile haptic feedback tick
@@ -66,31 +67,30 @@ class StreakWidget : AppWidgetProvider() {
                     activeExecutor = null
                 } catch (e: Exception) {}
 
-                // Track rapid multi-taps within 650ms window
-                val tapCount = if (now - lastTap in 1..650L) {
-                    p.widgetTapCount + 1
-                } else {
-                    1
-                }
+                // Track rapid multi-taps within generous 850ms double-tap window
+                val timeDiff = now - lastTap
+                val isDoubleTap = (timeDiff in 1..850L) && (memTapCount >= 1 || p.widgetTapCount >= 1)
+
+                memLastTapTime = now
                 p.lastWidgetTapTime = now
-                p.widgetTapCount = tapCount
 
                 // =====================================================================
-                // DOUBLE TAP (2+ rapid taps):
+                // DOUBLE TAP:
                 // IMMEDIATELY OPEN GITSTREAK APP (MainActivity)
                 // (User requirement: "if i doubble tap na gitstrick sapp want to open not which app is playing music")
                 // =====================================================================
-                if (tapCount >= 2) {
+                if (isDoubleTap) {
+                    memTapCount = 0
+                    memLastTapTime = 0L
                     p.widgetTapCount = 0
                     p.lastWidgetTapTime = 0L
-                    try {
-                        val appIntent = Intent(c, MainActivity::class.java).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        }
-                        c.startActivity(appIntent)
-                    } catch (e: Exception) {}
+                    Toast.makeText(c, "🔥 Opening GitStreak...", Toast.LENGTH_SHORT).show()
+                    launchMainActivity(c)
                     return
                 }
+
+                memTapCount = 1
+                p.widgetTapCount = 1
 
                 // =====================================================================
                 // SINGLE TAP:
@@ -171,7 +171,42 @@ class StreakWidget : AppWidgetProvider() {
         const val ACTION_CHARACTER_TAP = "com.dharani.gitstreak.ACTION_CHARACTER_TAP"
         const val ACTION_AUTO_REFRESH = "com.dharani.gitstreak.ACTION_AUTO_REFRESH"
 
+        @Volatile private var memLastTapTime: Long = 0L
+        @Volatile private var memTapCount: Int = 0
         private var activeExecutor: ScheduledExecutorService? = null
+
+        fun launchMainActivity(c: Context) {
+            val appIntent = Intent(c, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+
+            val pendingIntent = PendingIntent.getActivity(
+                c, 1001, appIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val options = if (Build.VERSION.SDK_INT >= 34) {
+                try {
+                    ActivityOptions.makeBasic().apply {
+                        setPendingIntentBackgroundActivityStartMode(
+                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                        )
+                    }.toBundle()
+                } catch (e: Throwable) {
+                    null
+                }
+            } else {
+                null
+            }
+
+            try {
+                pendingIntent.send(c, 0, null, null, null, null, options)
+            } catch (e: Throwable) {
+                try {
+                    c.startActivity(appIntent)
+                } catch (e2: Throwable) {}
+            }
+        }
 
         fun views(c: Context, animStage: Int = 0): RemoteViews {
             val p = Prefs(c)
@@ -186,7 +221,17 @@ class StreakWidget : AppWidgetProvider() {
             )
             v.setOnClickPendingIntent(R.id.area_character, charTapPi)
 
-            // Content & Card Tap Target (Right 58% + Full root fallback): Single tap plays music, Double tap opens GitStreak!
+            // Direct App Launch Target (Top-Right Flame & Streak Count Header): 100% reliable 1-Tap Open
+            val openAppPi = PendingIntent.getActivity(
+                c, 0,
+                Intent(c, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            v.setOnClickPendingIntent(R.id.area_open_app, openAppPi)
+
+            // Content & Card Tap Target (Heatmap, Stats & Full root fallback): Single tap plays music, Double tap opens GitStreak!
             val widgetTapPi = PendingIntent.getBroadcast(
                 c, 2,
                 Intent(c, StreakWidget::class.java).apply { action = ACTION_WIDGET_TAP },
