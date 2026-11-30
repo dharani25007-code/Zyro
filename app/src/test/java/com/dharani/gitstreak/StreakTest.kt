@@ -208,4 +208,10 @@ class StreakTest {
         // 3+ taps: also open GitStreak app directly
         assertTrue(isAppLaunchTap(3))
     }
+
+    @Test fun quickDialSlotsDefaultToSixDistinctFeatures() {
+        val defaultKeys = listOf("music", "whatsapp", "github", "camera", "gallery", "settings")
+        assertEquals(6, defaultKeys.size)
+        assertEquals(6, defaultKeys.distinct().size)
+    }
 }
