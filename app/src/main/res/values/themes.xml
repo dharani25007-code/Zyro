@@ -17,5 +17,14 @@
         <item name="android:colorPrimary">#2EA043</item>
         <item name="android:colorAccent">#58A6FF</item>
     </style>
-</resources>
 
+    <style name="Theme.GitStreak.RadialOverlay" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="android:statusBarColor">#80000000</item>
+        <item name="android:navigationBarColor">#80000000</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+    </style>
+</resources>
