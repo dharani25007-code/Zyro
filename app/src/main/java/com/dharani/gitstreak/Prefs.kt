@@ -76,4 +76,21 @@ class Prefs(c: Context) {
     var musicAppChosen: Boolean
         get() = p.getBoolean("musicAppChosen", false)
         set(v) = p.edit().putBoolean("musicAppChosen", v).apply()
+
+    fun getQuickDialSlot(slotIndex: Int): String {
+        val def = when (slotIndex) {
+            0 -> "music"
+            1 -> "whatsapp"
+            2 -> "github"
+            3 -> "camera"
+            4 -> "gallery"
+            5 -> "settings"
+            else -> ""
+        }
+        return p.getString("qd_slot_$slotIndex", def) ?: def
+    }
+
+    fun setQuickDialSlot(slotIndex: Int, pkgOrKey: String) {
+        p.edit().putString("qd_slot_$slotIndex", pkgOrKey).apply()
+    }
 }
