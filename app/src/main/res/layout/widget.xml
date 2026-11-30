@@ -16,18 +16,39 @@
         android:layout_height="match_parent"
         android:orientation="horizontal">
 
+        <!-- Left 42%: Character companion (Interactive animations, speech bubbles, actions, music) -->
         <ImageView
             android:id="@+id/area_character"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="42"
-            android:background="@android:color/transparent" />
+            android:background="@android:color/transparent"
+            android:contentDescription="Character companion" />
 
-        <ImageView
-            android:id="@+id/area_content"
+        <!-- Right 58%: Header, Heatmap, and Stats -->
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="58"
-            android:background="@android:color/transparent" />
+            android:orientation="vertical">
+
+            <!-- Top 26%: Streak Flame & Day Streak Header -> Direct 1-Tap App Launch -->
+            <ImageView
+                android:id="@+id/area_open_app"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="26"
+                android:background="@android:color/transparent"
+                android:contentDescription="Open GitStreak app" />
+
+            <!-- Bottom 74%: Heatmap graph & Stats -> Music control & double-tap app launch -->
+            <ImageView
+                android:id="@+id/area_content"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="74"
+                android:background="@android:color/transparent"
+                android:contentDescription="Contribution graph and music control" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>
