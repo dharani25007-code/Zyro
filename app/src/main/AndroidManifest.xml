@@ -54,6 +54,11 @@
             android:name=".MusicChooserActivity"
             android:exported="false"
             android:theme="@style/Theme.GitStreak.Dialog" />
+        <activity
+            android:name=".QuickDialActivity"
+            android:exported="true"
+            android:theme="@style/Theme.GitStreak.RadialOverlay"
+            android:launchMode="singleTop" />
         <receiver android:name=".StreakWidget" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

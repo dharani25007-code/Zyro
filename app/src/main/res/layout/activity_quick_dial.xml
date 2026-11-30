@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dial_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#B3000000">
+
+    <!-- Radial Wheel Container (Centered on screen with smooth pop-in animation) -->
+    <FrameLayout
+        android:id="@+id/dial_wheel_container"
+        android:layout_width="340dp"
+        android:layout_height="340dp"
+        android:layout_gravity="center">
+
+        <!-- Outer Orbit Rings (Subtle Cyberpunk Accent) -->
+        <View
+            android:layout_width="260dp"
+            android:layout_height="260dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_radial_ring" />
+
+        <!-- 6 Dynamic Outer App Slots are added here programmatically around the ring -->
+
+        <!-- Center Compulsory Core Button: 🔥 GitStreak App -->
+        <LinearLayout
+            android:id="@+id/btn_center_core"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_radial_center"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🔥"
+                android:textSize="26sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="GitStreak"
+                android:textColor="#56D364"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Dismiss Hint / Instructions at bottom -->
+    <TextView
+        android:id="@+id/tv_dismiss_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="40dp"
+        android:text="Tap GitStreak or any app • Tap outside to close"
+        android:textColor="#8B949E"
+        android:textSize="12sp"
+        android:background="@drawable/bg_pill_gray"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="6dp" />
+</FrameLayout>
