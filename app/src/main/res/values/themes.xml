@@ -18,12 +18,13 @@
         <item name="android:colorAccent">#58A6FF</item>
     </style>
 
-    <style name="Theme.GitStreak.RadialOverlay" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="Theme.GitStreak.RadialOverlay" parent="@android:style/Theme.Material.Wallpaper.NoTitleBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
         <item name="android:windowShowWallpaper">true</item>
-        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
