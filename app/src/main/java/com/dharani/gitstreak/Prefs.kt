@@ -96,8 +96,8 @@ class Prefs(c: Context) {
 
     companion object {
         const val MIN_QUICK_DIAL_COUNT = 1
-        const val MAX_QUICK_DIAL_COUNT = 10
-        const val DEFAULT_QUICK_DIAL_COUNT = 10
+        const val MAX_QUICK_DIAL_COUNT = 24
+        const val DEFAULT_QUICK_DIAL_COUNT = 16
 
         val DEFAULT_SLOT_KEYS = listOf(
             "music",
@@ -109,7 +109,21 @@ class Prefs(c: Context) {
             "camera",
             "gallery",
             "github",
-            "instagram"
+            "instagram",
+            "gmail",
+            "maps",
+            "phone",
+            "messages",
+            "calendar",
+            "clock",
+            "playstore",
+            "calculator",
+            "drive",
+            "notes",
+            "telegram",
+            "reddit",
+            "netflix",
+            "files"
         )
 
         fun defaultSlotKey(slotIndex: Int): String {

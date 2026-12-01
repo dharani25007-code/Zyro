@@ -32,7 +32,7 @@ object QuickDialHelper {
     private val PRESETS = mapOf(
         "whatsapp" to SlotPreset(
             "WhatsApp",
-            listOf("com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "com.google.android.apps.messaging")
+            listOf("com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger")
         ),
         "youtube" to SlotPreset(
             "YouTube",
@@ -40,11 +40,11 @@ object QuickDialHelper {
         ),
         "chatgpt" to SlotPreset(
             "ChatGPT",
-            listOf("com.openai.chatgpt", "com.google.android.apps.bard", "com.microsoft.copilot", "ai.perplexity.app.android")
+            listOf("com.openai.chatgpt", "com.google.android.apps.bard", "com.microsoft.copilot")
         ),
         "claude" to SlotPreset(
             "Claude",
-            listOf("com.anthropic.claude", "ai.perplexity.app.android", "com.openai.chatgpt", "com.google.android.apps.bard")
+            listOf("com.anthropic.claude", "ai.perplexity.app.android")
         ),
         "chrome" to SlotPreset(
             "Chrome",
@@ -56,28 +56,116 @@ object QuickDialHelper {
         ),
         "github" to SlotPreset(
             "GitHub",
-            listOf("com.github.android", "com.termux", "com.google.android.gm", "com.android.chrome")
+            listOf("com.github.android", "com.termux")
         ),
         "instagram" to SlotPreset(
             "Instagram",
-            listOf("com.instagram.android", "com.snapchat.android", "com.twitter.android", "com.reddit.frontpage", "com.facebook.katana")
+            listOf("com.instagram.android", "com.snapchat.android", "com.twitter.android")
+        ),
+        "gmail" to SlotPreset(
+            "Gmail",
+            listOf("com.google.android.gm", "com.microsoft.office.outlook")
+        ),
+        "maps" to SlotPreset(
+            "Maps",
+            listOf("com.google.android.apps.maps")
+        ),
+        "phone" to SlotPreset(
+            "Phone",
+            listOf("com.google.android.dialer", "com.android.dialer", "com.samsung.android.dialer", "com.android.contacts")
+        ),
+        "messages" to SlotPreset(
+            "Messages",
+            listOf("com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging")
+        ),
+        "calendar" to SlotPreset(
+            "Calendar",
+            listOf("com.google.android.calendar", "com.samsung.android.calendar", "com.android.calendar")
+        ),
+        "clock" to SlotPreset(
+            "Clock",
+            listOf("com.google.android.deskclock", "com.android.deskclock", "com.sec.android.app.clockpackage", "com.oneplus.deskclock", "com.coloros.alarmclock")
+        ),
+        "playstore" to SlotPreset(
+            "Play Store",
+            listOf("com.android.vending")
+        ),
+        "calculator" to SlotPreset(
+            "Calculator",
+            listOf("com.google.android.calculator", "com.android.calculator2", "com.sec.android.app.popupcalculator", "com.oneplus.calculator", "com.coloros.calculator")
+        ),
+        "drive" to SlotPreset(
+            "Drive",
+            listOf("com.google.android.apps.docs")
+        ),
+        "notes" to SlotPreset(
+            "Notes",
+            listOf("com.google.android.keep", "com.oneplus.note", "com.coloros.note", "com.samsung.android.app.notes")
+        ),
+        "telegram" to SlotPreset(
+            "Telegram",
+            listOf("org.telegram.messenger", "com.discord")
+        ),
+        "reddit" to SlotPreset(
+            "Reddit",
+            listOf("com.reddit.frontpage", "com.twitter.android")
+        ),
+        "netflix" to SlotPreset(
+            "Netflix",
+            listOf("com.netflix.mediaclient", "com.amazon.avod.thirdpartyclient", "in.startv.hotstar")
+        ),
+        "files" to SlotPreset(
+            "Files",
+            listOf("com.google.android.apps.nbu.files", "com.android.documentsui", "com.coloros.filemanager", "com.oneplus.filemanager")
         )
     )
+
+    /** Splits [totalCount] apps across 1 ring (<= 10) or 2 concentric rings (11..24). */
+    fun computeRingDistribution(totalCount: Int): List<Int> {
+        val n = totalCount.coerceAtLeast(1)
+        if (n <= 10) return listOf(n)
+        val inner = when {
+            n <= 15 -> 5
+            n <= 18 -> 6
+            n <= 21 -> 7
+            else -> 8
+        }
+        return listOf(inner, n - inner)
+    }
 
     fun getDialItems(c: Context): List<DialItem> {
         val p = Prefs(c)
         val pm = c.packageManager
         val count = p.quickDialCount
         val items = mutableListOf<DialItem>()
+        val usedPackages = mutableSetOf<String>()
+        var installedCache: List<InstalledAppItem>? = null
 
         for (i in 0 until count) {
             val key = p.getQuickDialSlot(i)
-            items.add(resolveDialItem(c, pm, i, key))
+            val resolved = resolveDialItem(c, pm, i, key)
+            if (resolved != null) {
+                usedPackages.add(resolved.packageName)
+                items.add(resolved)
+            } else {
+                // Smart auto-fill with next unused installed app on the device
+                if (installedCache == null) {
+                    installedCache = getInstalledAppList(c)
+                }
+                val fallbackApp = installedCache.firstOrNull { !usedPackages.contains(it.packageName) }
+                if (fallbackApp != null) {
+                    usedPackages.add(fallbackApp.packageName)
+                    items.add(DialItem(i, fallbackApp.packageName, fallbackApp.name, fallbackApp.packageName, fallbackApp.icon))
+                } else {
+                    val title = PRESETS[key]?.fallbackTitle ?: key.substringAfterLast('.')
+                    items.add(DialItem(i, key, title, key, null))
+                }
+            }
         }
         return items
     }
 
-    private fun resolveDialItem(c: Context, pm: PackageManager, slotIndex: Int, key: String): DialItem {
+    private fun resolveDialItem(c: Context, pm: PackageManager, slotIndex: Int, key: String): DialItem? {
         if (key == "music") {
             val realPlayers = MediaHelper.getInstalledRealPlayers(c)
             val preferred = Prefs(c).musicApp
@@ -102,9 +190,9 @@ object QuickDialHelper {
         if (key == "camera") {
             val camIntent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
             val resolveInfo = pm.resolveActivity(camIntent, PackageManager.MATCH_DEFAULT_ONLY)
-            val pkg = resolveInfo?.activityInfo?.packageName ?: "camera"
-            val name = resolveInfo?.loadLabel(pm)?.toString() ?: "Camera"
-            val icon = resolveInfo?.loadIcon(pm)
+            val pkg = resolveInfo?.activityInfo?.packageName ?: return null
+            val name = resolveInfo.loadLabel(pm).toString()
+            val icon = resolveInfo.loadIcon(pm)
             return DialItem(slotIndex, "camera", name, pkg, icon)
         }
 
@@ -116,10 +204,10 @@ object QuickDialHelper {
                     return DialItem(slotIndex, key, pm.getApplicationLabel(ai).toString(), pkg, pm.getApplicationIcon(ai))
                 } catch (e: Exception) {}
             }
-            return DialItem(slotIndex, key, preset.fallbackTitle, preset.candidates.first(), null)
+            return null
         }
 
-        // User custom app package
+        // User-selected custom package
         return try {
             val ai = pm.getApplicationInfo(key, 0)
             val label = pm.getApplicationLabel(ai).toString()
@@ -153,16 +241,6 @@ object QuickDialHelper {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
                 c.startActivity(camIntent)
-                return
-            } catch (e: Exception) {}
-        }
-
-        if (item.id == "gallery" && item.icon == null) {
-            try {
-                val gallIntent = Intent(Intent.ACTION_VIEW, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                c.startActivity(gallIntent)
                 return
             } catch (e: Exception) {}
         }
