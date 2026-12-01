@@ -209,9 +209,11 @@ class StreakTest {
         assertTrue(isAppLaunchTap(3))
     }
 
-    @Test fun quickDialSlotsDefaultToSixDistinctFeatures() {
-        val defaultKeys = listOf("music", "whatsapp", "github", "camera", "gallery", "settings")
-        assertEquals(6, defaultKeys.size)
-        assertEquals(6, defaultKeys.distinct().size)
+    @Test fun quickDialSlotsDefaultToTenDistinctAppsWithoutSettings() {
+        assertEquals(10, Prefs.DEFAULT_QUICK_DIAL_COUNT)
+        val defaultKeys = (0 until Prefs.DEFAULT_QUICK_DIAL_COUNT).map { Prefs.defaultSlotKey(it) }
+        assertEquals(10, defaultKeys.size)
+        assertEquals(10, defaultKeys.distinct().size)
+        org.junit.Assert.assertFalse(defaultKeys.contains("settings"))
     }
 }
