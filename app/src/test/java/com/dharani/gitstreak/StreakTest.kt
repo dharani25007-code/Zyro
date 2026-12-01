@@ -209,11 +209,17 @@ class StreakTest {
         assertTrue(isAppLaunchTap(3))
     }
 
-    @Test fun quickDialSlotsDefaultToTenDistinctAppsWithoutSettings() {
-        assertEquals(10, Prefs.DEFAULT_QUICK_DIAL_COUNT)
-        val defaultKeys = (0 until Prefs.DEFAULT_QUICK_DIAL_COUNT).map { Prefs.defaultSlotKey(it) }
-        assertEquals(10, defaultKeys.size)
-        assertEquals(10, defaultKeys.distinct().size)
+    @Test fun quickDialSlotsSupportUpTo24AppsAndConcentricRings() {
+        assertEquals(16, Prefs.DEFAULT_QUICK_DIAL_COUNT)
+        assertEquals(24, Prefs.MAX_QUICK_DIAL_COUNT)
+        val defaultKeys = (0 until Prefs.MAX_QUICK_DIAL_COUNT).map { Prefs.defaultSlotKey(it) }
+        assertEquals(24, defaultKeys.size)
+        assertEquals(24, defaultKeys.distinct().size)
         org.junit.Assert.assertFalse(defaultKeys.contains("settings"))
+
+        assertEquals(listOf(6), QuickDialHelper.computeRingDistribution(6))
+        assertEquals(listOf(10), QuickDialHelper.computeRingDistribution(10))
+        assertEquals(listOf(6, 10), QuickDialHelper.computeRingDistribution(16))
+        assertEquals(listOf(8, 16), QuickDialHelper.computeRingDistribution(24))
     }
 }

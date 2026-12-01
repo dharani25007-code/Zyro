@@ -478,7 +478,11 @@ class MainActivity : Activity() {
         }
 
         findViewById<Button?>(R.id.btn_test_open_dial)?.setOnClickListener {
-            startActivity(Intent(this, QuickDialActivity::class.java))
+            moveTaskToBack(true)
+            val dialIntent = Intent(this, QuickDialActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            startActivity(dialIntent)
         }
 
         if (intent.getBooleanExtra("open_quick_dial_settings", false)) {
