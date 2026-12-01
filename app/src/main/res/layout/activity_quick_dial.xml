@@ -3,29 +3,32 @@
     android:id="@+id/dial_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#B3000000">
+    android:background="#26000000">
 
     <!-- Radial Wheel Container (Centered on screen with smooth pop-in animation) -->
     <FrameLayout
         android:id="@+id/dial_wheel_container"
-        android:layout_width="340dp"
-        android:layout_height="340dp"
-        android:layout_gravity="center">
+        android:layout_width="match_parent"
+        android:layout_height="380dp"
+        android:layout_gravity="center"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
-        <!-- Outer Orbit Rings (Subtle Cyberpunk Accent) -->
+        <!-- Outer Orbit Ring (Dynamically sized in code to match chosen app count) -->
         <View
-            android:layout_width="260dp"
-            android:layout_height="260dp"
+            android:id="@+id/view_orbit_ring"
+            android:layout_width="276dp"
+            android:layout_height="276dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_radial_ring" />
 
-        <!-- 6 Dynamic Outer App Slots are added here programmatically around the ring -->
+        <!-- Dynamic Outer App Slots (1 to 10 apps) are added here programmatically -->
 
         <!-- Center Compulsory Core Button: 🔥 GitStreak App -->
         <LinearLayout
             android:id="@+id/btn_center_core"
-            android:layout_width="80dp"
-            android:layout_height="80dp"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_radial_center"
             android:orientation="vertical"
@@ -37,7 +40,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="🔥"
-                android:textSize="26sp" />
+                android:textSize="25sp" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -55,9 +58,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="40dp"
+        android:layout_marginBottom="44dp"
         android:text="Tap GitStreak or any app • Tap outside to close"
-        android:textColor="#8B949E"
+        android:textColor="#E6EDF3"
         android:textSize="12sp"
         android:background="@drawable/bg_pill_gray"
         android:paddingHorizontal="16dp"
