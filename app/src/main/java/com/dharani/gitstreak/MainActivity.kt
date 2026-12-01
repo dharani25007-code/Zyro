@@ -392,9 +392,23 @@ class MainActivity : Activity() {
             startActivity(Intent(this, MusicChooserActivity::class.java))
         }
 
-        // Radial Quick-Dial Setup (6 Customizable Slots)
+        // Radial Quick-Dial Setup (1 to 10 Customizable Slots around GitStreak center)
         val containerQuickDial = findViewById<LinearLayout?>(R.id.container_quick_dial_slots)
+        val tvQuickDialBadge = findViewById<TextView?>(R.id.tv_quick_dial_count_badge)
+        val tvDialCountValue = findViewById<TextView?>(R.id.tv_dial_count_value)
+        val btnDialMinus = findViewById<Button?>(R.id.btn_dial_count_minus)
+        val btnDialPlus = findViewById<Button?>(R.id.btn_dial_count_plus)
+
         fun refreshQuickDialSlotsUI() {
+            val count = p.quickDialCount
+            val countLabel = if (count == 1) "1 App" else "$count Apps"
+            tvQuickDialBadge?.text = "$countLabel + Center"
+            tvDialCountValue?.text = countLabel
+            btnDialMinus?.isEnabled = count > Prefs.MIN_QUICK_DIAL_COUNT
+            btnDialMinus?.alpha = if (count > Prefs.MIN_QUICK_DIAL_COUNT) 1f else 0.4f
+            btnDialPlus?.isEnabled = count < Prefs.MAX_QUICK_DIAL_COUNT
+            btnDialPlus?.alpha = if (count < Prefs.MAX_QUICK_DIAL_COUNT) 1f else 0.4f
+
             containerQuickDial?.removeAllViews()
             val dialItems = QuickDialHelper.getDialItems(this)
             val density = resources.displayMetrics.density
@@ -422,7 +436,7 @@ class MainActivity : Activity() {
                 val tvInfo = TextView(this).apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     val slotNum = item.slotIndex + 1
-                    val subLabel = if (item.isMusic) "Music App" else if (item.isSettings) "Quick-Dial Setup" else item.packageName
+                    val subLabel = if (item.isMusic) "Music Quick-Play" else item.packageName
                     text = "Slot $slotNum: ${item.title}\n($subLabel)"
                     setTextColor(Color.WHITE)
                     textSize = 12f
@@ -449,6 +463,20 @@ class MainActivity : Activity() {
         }
         refreshQuickDialSlotsUI()
 
+        btnDialMinus?.setOnClickListener {
+            if (p.quickDialCount > Prefs.MIN_QUICK_DIAL_COUNT) {
+                p.quickDialCount = p.quickDialCount - 1
+                refreshQuickDialSlotsUI()
+            }
+        }
+
+        btnDialPlus?.setOnClickListener {
+            if (p.quickDialCount < Prefs.MAX_QUICK_DIAL_COUNT) {
+                p.quickDialCount = p.quickDialCount + 1
+                refreshQuickDialSlotsUI()
+            }
+        }
+
         findViewById<Button?>(R.id.btn_test_open_dial)?.setOnClickListener {
             startActivity(Intent(this, QuickDialActivity::class.java))
         }
@@ -473,27 +501,25 @@ class MainActivity : Activity() {
     private fun showAppPickerDialog(slotIndex: Int, onUpdated: () -> Unit) {
         val p = Prefs(this)
         val installedApps = QuickDialHelper.getInstalledAppList(this)
-        val appNames = installedApps.map { it.name }.toTypedArray()
+        val labels = mutableListOf("🎵 Smart Music Quick-Play (Resume Preferred Player)")
+        labels.addAll(installedApps.map { it.name })
 
         android.app.AlertDialog.Builder(this)
             .setTitle("Assign App to Slot ${slotIndex + 1}")
-            .setItems(appNames) { _, which ->
-                val chosen = installedApps[which]
-                p.setQuickDialSlot(slotIndex, chosen.packageName)
-                Toast.makeText(this, "Slot ${slotIndex + 1} set to ${chosen.name}!", Toast.LENGTH_SHORT).show()
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    p.setQuickDialSlot(slotIndex, "music")
+                    Toast.makeText(this, "Slot ${slotIndex + 1} set to Music Quick-Play!", Toast.LENGTH_SHORT).show()
+                } else {
+                    val chosen = installedApps[which - 1]
+                    p.setQuickDialSlot(slotIndex, chosen.packageName)
+                    Toast.makeText(this, "Slot ${slotIndex + 1} set to ${chosen.name}!", Toast.LENGTH_SHORT).show()
+                }
                 onUpdated()
             }
             .setNegativeButton("Cancel", null)
             .setNeutralButton("Reset Default") { _, _ ->
-                val def = when (slotIndex) {
-                    0 -> "music"
-                    1 -> "whatsapp"
-                    2 -> "github"
-                    3 -> "camera"
-                    4 -> "gallery"
-                    5 -> "settings"
-                    else -> ""
-                }
+                val def = Prefs.defaultSlotKey(slotIndex)
                 p.setQuickDialSlot(slotIndex, def)
                 Toast.makeText(this, "Slot ${slotIndex + 1} reset to default!", Toast.LENGTH_SHORT).show()
                 onUpdated()

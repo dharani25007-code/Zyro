@@ -725,7 +725,7 @@
                 android:textAllCaps="false" />
         </LinearLayout>
 
-        <!-- Card: Radial Quick-Dial Setup (6 Customizable Slots) -->
+        <!-- Card: Radial Quick-Dial Setup (1 to 10 Customizable Slots) -->
         <LinearLayout
             android:id="@+id/card_quick_dial_setup"
             android:layout_width="match_parent"
@@ -752,10 +752,11 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tv_quick_dial_count_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_pill_green"
-                    android:text="6 Slots"
+                    android:text="10 Apps + Center"
                     android:textColor="#56D364"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -764,11 +765,62 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="When you tap the dot chart on your widget, a sleek circular dial pops up! GitStreak is in the center, and you can customize all 6 surrounding app slots below."
+                android:text="Tap the dot chart on your widget to open a circular dial over your wallpaper. GitStreak stays in the center, surrounded by your chosen apps."
                 android:textColor="#8B949E"
                 android:textSize="13sp"
                 android:lineSpacingExtra="2dp"
-                android:paddingBottom="14dp" />
+                android:paddingBottom="12dp" />
+
+            <!-- Customize Number of Apps in the Circle (1..10) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_input"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:layout_marginBottom="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Apps around center"
+                    android:textColor="#C9D1D9"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_dial_count_minus"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_btn_secondary"
+                    android:text="−"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_dial_count_value"
+                    android:layout_width="72dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="10 Apps"
+                    android:textColor="#56D364"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_dial_count_plus"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_btn_secondary"
+                    android:text="+"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/container_quick_dial_slots"
