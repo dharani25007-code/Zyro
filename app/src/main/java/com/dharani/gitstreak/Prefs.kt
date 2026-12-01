@@ -77,20 +77,43 @@ class Prefs(c: Context) {
         get() = p.getBoolean("musicAppChosen", false)
         set(v) = p.edit().putBoolean("musicAppChosen", v).apply()
 
+    var quickDialCount: Int
+        get() = p.getInt("qd_count", DEFAULT_QUICK_DIAL_COUNT).coerceIn(MIN_QUICK_DIAL_COUNT, MAX_QUICK_DIAL_COUNT)
+        set(v) = p.edit().putInt("qd_count", v.coerceIn(MIN_QUICK_DIAL_COUNT, MAX_QUICK_DIAL_COUNT)).apply()
+
     fun getQuickDialSlot(slotIndex: Int): String {
-        val def = when (slotIndex) {
-            0 -> "music"
-            1 -> "whatsapp"
-            2 -> "github"
-            3 -> "camera"
-            4 -> "gallery"
-            5 -> "settings"
-            else -> ""
+        val def = defaultSlotKey(slotIndex)
+        val saved = p.getString("qd_slot_$slotIndex", null)
+        if (saved.isNullOrBlank() || saved == "settings") {
+            return def
         }
-        return p.getString("qd_slot_$slotIndex", def) ?: def
+        return saved
     }
 
     fun setQuickDialSlot(slotIndex: Int, pkgOrKey: String) {
         p.edit().putString("qd_slot_$slotIndex", pkgOrKey).apply()
+    }
+
+    companion object {
+        const val MIN_QUICK_DIAL_COUNT = 1
+        const val MAX_QUICK_DIAL_COUNT = 10
+        const val DEFAULT_QUICK_DIAL_COUNT = 10
+
+        val DEFAULT_SLOT_KEYS = listOf(
+            "music",
+            "whatsapp",
+            "youtube",
+            "chatgpt",
+            "claude",
+            "chrome",
+            "camera",
+            "gallery",
+            "github",
+            "instagram"
+        )
+
+        fun defaultSlotKey(slotIndex: Int): String {
+            return DEFAULT_SLOT_KEYS.getOrElse(slotIndex) { "chrome" }
+        }
     }
 }
