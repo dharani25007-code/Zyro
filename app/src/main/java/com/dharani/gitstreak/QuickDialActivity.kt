@@ -15,13 +15,17 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.view.animation.OvershootInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 
 class QuickDialActivity : Activity() {
+
+    private val badgeViews = HashMap<String, MutableList<TextView>>()
+    private var isLaunching = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Ensure surface is truly translucent and renders the user's wallpaper directly behind
@@ -46,7 +50,7 @@ class QuickDialActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_quick_dial)
 
-        // Haptic feedback tick on dial open
+        // Subtle tactile tick on open
         try {
             val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             if (vibrator != null && vibrator.hasVibrator()) {
@@ -54,7 +58,7 @@ class QuickDialActivity : Activity() {
                     vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
                 } else {
                     @Suppress("DEPRECATION")
-                    vibrator.vibrate(20)
+                    vibrator.vibrate(15)
                 }
             }
         } catch (e: Exception) {}
@@ -63,25 +67,27 @@ class QuickDialActivity : Activity() {
         val wheelContainer = findViewById<FrameLayout>(R.id.dial_wheel_container)
         val btnCenter = findViewById<LinearLayout>(R.id.btn_center_core)
 
-        // Spring entrance animation
-        wheelContainer.scaleX = 0.45f
-        wheelContainer.scaleY = 0.45f
+        // Snappy 90ms pop-in entrance animation (responsive, zero sluggishness)
+        wheelContainer.scaleX = 0.88f
+        wheelContainer.scaleY = 0.88f
         wheelContainer.alpha = 0f
         wheelContainer.animate()
             .scaleX(1.0f)
             .scaleY(1.0f)
             .alpha(1.0f)
-            .setDuration(260L)
-            .setInterpolator(OvershootInterpolator(1.2f))
+            .setDuration(90L)
+            .setInterpolator(DecelerateInterpolator(1.8f))
             .start()
 
-        // Center Button: Always launches GitStreak (our app)
+        // Center Button: Instantly launches GitStreak (0ms close delay)
         btnCenter.setOnClickListener {
+            if (isLaunching) return@setOnClickListener
+            isLaunching = true
             val appIntent = Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
             startActivity(appIntent)
-            dismissDial()
+            finishImmediate()
         }
 
         // Tap outside to dismiss
@@ -91,6 +97,56 @@ class QuickDialActivity : Activity() {
 
         // Populate 1 or 2 concentric rings (up to 24 apps around GitStreak center)
         setupRadialSlots(wheelContainer)
+        refreshNotificationBadges()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isLaunching = false
+        updateHintBanner()
+        refreshNotificationBadges()
+        MediaListenerService.onBadgesUpdated = {
+            refreshNotificationBadges()
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        MediaListenerService.onBadgesUpdated = null
+    }
+
+    private fun updateHintBanner() {
+        val tvHint = findViewById<TextView?>(R.id.tv_dismiss_hint) ?: return
+        if (MediaListenerService.isConnected()) {
+            tvHint.text = "Tap GitStreak or any app • Tap outside to close"
+            tvHint.setOnClickListener { dismissDial() }
+        } else {
+            tvHint.text = "🔔 Tap here to enable live app notification badges"
+            tvHint.setOnClickListener {
+                MediaHelper.openNotificationSettings(this)
+                Toast.makeText(
+                    this,
+                    "Enable 'GitStreak Media Controller' to show app notification badges!",
+                    Toast.LENGTH_LONG
+                ).show()
+                finishImmediate()
+            }
+        }
+    }
+
+    private fun refreshNotificationBadges() {
+        val counts = MediaListenerService.getNotificationCounts()
+        for ((pkg, views) in badgeViews) {
+            val unread = counts[pkg] ?: 0
+            for (tv in views) {
+                if (unread > 0) {
+                    tv.visibility = View.VISIBLE
+                    tv.text = if (unread > 999) "999+" else unread.toString()
+                } else {
+                    tv.visibility = View.GONE
+                }
+            }
+        }
     }
 
     private fun setupRadialSlots(container: FrameLayout) {
@@ -162,11 +218,14 @@ class QuickDialActivity : Activity() {
             totalCount >= 9 -> 9.5f
             else -> 10.5f
         }
+        val badgeMinWidth = (16 * density).toInt()
+        val badgeHeight = (16 * density).toInt()
+        val badgeHPad = (4 * density).toInt()
 
+        badgeViews.clear()
         var itemOffset = 0
         for ((ringIndex, ringCount) in rings.withIndex()) {
             val radiusPx = ringRadiiDp[ringIndex] * density
-            // Stagger outer ring by half-step so icons nest between inner ring slots
             val angleOffset = if (twoRings && ringIndex == 1) Math.PI / ringCount else 0.0
 
             for (slotInRing in 0 until ringCount) {
@@ -180,6 +239,8 @@ class QuickDialActivity : Activity() {
                 val slotLayout = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
+                    clipChildren = false
+                    clipToPadding = false
                     layoutParams = FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.WRAP_CONTENT,
                         FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -191,9 +252,16 @@ class QuickDialActivity : Activity() {
                     isFocusable = true
                 }
 
+                // Wrapper allows red notification badge to sit on top-right rim without offsetting alignment
+                val bubbleWrapper = FrameLayout(this).apply {
+                    clipChildren = false
+                    clipToPadding = false
+                    layoutParams = LinearLayout.LayoutParams(bubbleSize, bubbleSize)
+                }
+
                 // Circular App Icon Bubble
                 val iconBubble = FrameLayout(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(bubbleSize, bubbleSize)
+                    layoutParams = FrameLayout.LayoutParams(bubbleSize, bubbleSize)
                     setBackgroundResource(R.drawable.bg_radial_slot)
                 }
 
@@ -233,6 +301,29 @@ class QuickDialActivity : Activity() {
                     iconBubble.addView(tvFallback)
                 }
 
+                // Live Notification Count Badge (top-right corner)
+                val tvBadge = TextView(this).apply {
+                    setBackgroundResource(R.drawable.bg_notif_badge)
+                    setTextColor(Color.WHITE)
+                    textSize = 9f
+                    typeface = Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
+                    minWidth = badgeMinWidth
+                    setPadding(badgeHPad, 0, badgeHPad, 0)
+                    visibility = View.GONE
+                    translationX = 4f * density
+                    translationY = -3f * density
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        badgeHeight,
+                        Gravity.TOP or Gravity.END
+                    )
+                }
+                badgeViews.getOrPut(item.packageName) { mutableListOf() }.add(tvBadge)
+
+                bubbleWrapper.addView(iconBubble)
+                bubbleWrapper.addView(tvBadge)
+
                 // Compact App Title label below bubble
                 val tvLabel = TextView(this).apply {
                     text = item.title
@@ -248,12 +339,15 @@ class QuickDialActivity : Activity() {
                     setPadding(0, topPad, 0, 0)
                 }
 
-                slotLayout.addView(iconBubble)
+                slotLayout.addView(bubbleWrapper)
                 slotLayout.addView(tvLabel)
 
+                // Instant 0ms launch when any app button is clicked
                 slotLayout.setOnClickListener {
+                    if (isLaunching) return@setOnClickListener
+                    isLaunching = true
                     QuickDialHelper.launchDialItem(this, item)
-                    dismissDial()
+                    finishImmediate()
                 }
 
                 container.addView(slotLayout)
@@ -261,25 +355,29 @@ class QuickDialActivity : Activity() {
         }
     }
 
+    private fun finishImmediate() {
+        finish()
+        overridePendingTransition(0, 0)
+    }
+
     private fun dismissDial() {
         val wheelContainer = findViewById<FrameLayout?>(R.id.dial_wheel_container)
         val root = findViewById<FrameLayout?>(R.id.dial_root)
 
         wheelContainer?.animate()
-            ?.scaleX(0.7f)
-            ?.scaleY(0.7f)
+            ?.scaleX(0.9f)
+            ?.scaleY(0.9f)
             ?.alpha(0f)
-            ?.setDuration(150L)
+            ?.setDuration(80L)
             ?.start()
 
         root?.animate()
             ?.alpha(0f)
-            ?.setDuration(160L)
+            ?.setDuration(85L)
             ?.withEndAction {
-                finish()
-                overridePendingTransition(0, 0)
+                finishImmediate()
             }
-            ?.start() ?: finish()
+            ?.start() ?: finishImmediate()
     }
 
     @Deprecated("Deprecated in Java")

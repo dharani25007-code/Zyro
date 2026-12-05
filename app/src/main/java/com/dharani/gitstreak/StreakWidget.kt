@@ -22,6 +22,7 @@ class StreakWidget : AppWidgetProvider() {
         for (id in ids) {
             m.updateAppWidget(id, views(c))
         }
+        QuickDialHelper.warmCacheAsync(c)
         Scheduler.start(c)
         Scheduler.refreshNow(c)
         ReminderManager.scheduleAlarms(c)
@@ -131,7 +132,9 @@ class StreakWidget : AppWidgetProvider() {
 
             // Dot Chart / Heatmap Tap Target (Right 58% + Full widget fallback): Tap -> Opens Radial Quick-Dial!
             val dialIntent = Intent(c, QuickDialActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION
             }
             val dialPi = PendingIntent.getActivity(
                 c, 2,
