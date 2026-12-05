@@ -239,4 +239,21 @@ class StreakTest {
         assertEquals(1, counts["com.instagram.android"])
         org.junit.Assert.assertFalse(counts.containsKey("com.spotify.music"))
     }
+
+    @Test fun notificationBadgeExtracts111FromSummaryTextWhenNumberIsZero() {
+        val parsed = MediaListenerService.parseExplicitCountFromTexts("Snapchat", "111 new snaps")
+        assertEquals(111, parsed)
+
+        val entries = listOf(
+            NotifSummaryEntry(
+                packageName = "com.snapchat.android",
+                number = 0,
+                isOngoing = false,
+                isGroupSummary = false,
+                extraHintCount = parsed
+            )
+        )
+        val counts = MediaListenerService.computeBadgeCounts(entries)
+        assertEquals(111, counts["com.snapchat.android"])
+    }
 }

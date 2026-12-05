@@ -602,9 +602,11 @@ class MainActivity : Activity() {
     private fun updateMediaAccessButton(btnMediaAccess: Button?) {
         if (MediaHelper.isNotificationAccessGranted(this)) {
             MediaHelper.ensureNotificationListenerBound(this)
-            val activeCount = MediaListenerService.getNotificationCounts().size
-            btnMediaAccess?.text = if (activeCount > 0) {
-                "🟢 Notification Badges Active ($activeCount apps unread)"
+            val counts = MediaListenerService.getNotificationCounts()
+            val activeApps = counts.size
+            val totalNotifs = counts.values.sum()
+            btnMediaAccess?.text = if (activeApps > 0) {
+                "🟢 Badges Active ($totalNotifs unread across $activeApps apps)"
             } else if (MediaListenerService.isConnected()) {
                 "🟢 Notification Badges & Media Access: Active"
             } else {
