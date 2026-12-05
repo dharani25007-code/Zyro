@@ -25,6 +25,8 @@ import android.widget.Toast
 class QuickDialActivity : Activity() {
 
     private val badgeViews = HashMap<String, MutableList<TextView>>()
+    private val slotIconViews = HashMap<Int, ImageView>()
+    private val slotFallbackViews = HashMap<Int, TextView>()
     private var isLaunching = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,16 +69,15 @@ class QuickDialActivity : Activity() {
         val wheelContainer = findViewById<FrameLayout>(R.id.dial_wheel_container)
         val btnCenter = findViewById<LinearLayout>(R.id.btn_center_core)
 
-        // Snappy 90ms pop-in entrance animation (responsive, zero sluggishness)
-        wheelContainer.scaleX = 0.88f
-        wheelContainer.scaleY = 0.88f
-        wheelContainer.alpha = 0f
+        // Instant visibility on frame 1 (tiny crisp 50ms settle, zero fade delay)
+        wheelContainer.alpha = 1f
+        wheelContainer.scaleX = 0.94f
+        wheelContainer.scaleY = 0.94f
         wheelContainer.animate()
             .scaleX(1.0f)
             .scaleY(1.0f)
-            .alpha(1.0f)
-            .setDuration(90L)
-            .setInterpolator(DecelerateInterpolator(1.8f))
+            .setDuration(55L)
+            .setInterpolator(DecelerateInterpolator(2.0f))
             .start()
 
         // Center Button: Instantly launches GitStreak (0ms close delay)
@@ -158,7 +159,7 @@ class QuickDialActivity : Activity() {
         val density = dm.density
         val minScreenDp = minOf(dm.widthPixels, dm.heightPixels) / density
 
-        val dialItems = QuickDialHelper.getDialItems(this)
+        val dialItems = QuickDialHelper.getDialItemsFastForUI(this)
         val totalCount = dialItems.size.coerceAtLeast(1)
         val rings = QuickDialHelper.computeRingDistribution(totalCount)
         val twoRings = rings.size > 1
@@ -227,6 +228,8 @@ class QuickDialActivity : Activity() {
         val badgeHPad = (4 * density).toInt()
 
         badgeViews.clear()
+        slotIconViews.clear()
+        slotFallbackViews.clear()
         var itemOffset = 0
         for ((ringIndex, ringCount) in rings.withIndex()) {
             val radiusPx = ringRadiiDp[ringIndex] * density
@@ -269,41 +272,46 @@ class QuickDialActivity : Activity() {
                     setBackgroundResource(R.drawable.bg_radial_slot)
                 }
 
-                if (item.icon != null) {
-                    val imgIcon = ImageView(this).apply {
+                val imgIcon = ImageView(this).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setPadding(iconPad, iconPad, iconPad, iconPad)
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                    if (item.icon != null) {
                         setImageDrawable(item.icon)
-                        scaleType = ImageView.ScaleType.FIT_CENTER
-                        setPadding(iconPad, iconPad, iconPad, iconPad)
-                        layoutParams = FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.MATCH_PARENT
-                        )
+                        visibility = View.VISIBLE
+                    } else {
+                        visibility = View.GONE
                     }
-                    iconBubble.addView(imgIcon)
-                } else {
-                    val tvFallback = TextView(this).apply {
-                        text = when {
-                            item.isMusic -> "🎵"
-                            item.id == "whatsapp" -> "💬"
-                            item.id == "youtube" -> "▶️"
-                            item.id == "chatgpt" -> "🤖"
-                            item.id == "claude" -> "✨"
-                            item.id == "chrome" -> "🌐"
-                            item.id == "camera" -> "📸"
-                            item.id == "gallery" -> "🖼️"
-                            item.id == "github" -> "🐙"
-                            item.id == "instagram" -> "📷"
-                            else -> "📱"
-                        }
-                        textSize = if (twoRings) 17f else if (totalCount >= 9) 19f else 22f
-                        gravity = Gravity.CENTER
-                        layoutParams = FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.MATCH_PARENT
-                        )
-                    }
-                    iconBubble.addView(tvFallback)
                 }
+                val tvFallback = TextView(this).apply {
+                    text = when {
+                        item.isMusic -> "🎵"
+                        item.id == "whatsapp" -> "💬"
+                        item.id == "youtube" -> "▶️"
+                        item.id == "chatgpt" -> "🤖"
+                        item.id == "claude" -> "✨"
+                        item.id == "chrome" -> "🌐"
+                        item.id == "camera" -> "📸"
+                        item.id == "gallery" -> "🖼️"
+                        item.id == "github" -> "🐙"
+                        item.id == "instagram" -> "📷"
+                        else -> "📱"
+                    }
+                    textSize = if (twoRings) 17f else if (totalCount >= 9) 19f else 22f
+                    gravity = Gravity.CENTER
+                    visibility = if (item.icon != null) View.GONE else View.VISIBLE
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                }
+                slotIconViews[item.slotIndex] = imgIcon
+                slotFallbackViews[item.slotIndex] = tvFallback
+                iconBubble.addView(imgIcon)
+                iconBubble.addView(tvFallback)
 
                 // Live Notification Count Badge (top-right corner)
                 val tvBadge = TextView(this).apply {
@@ -356,6 +364,17 @@ class QuickDialActivity : Activity() {
                 }
 
                 container.addView(slotLayout)
+            }
+        }
+
+        // Load any cold-start icons in parallel without blocking frame 1
+        QuickDialHelper.loadMissingIconsAsync(this, dialItems) { slotIdx, drawable ->
+            if (!isFinishing && !isDestroyed) {
+                slotIconViews[slotIdx]?.apply {
+                    setImageDrawable(drawable)
+                    visibility = View.VISIBLE
+                }
+                slotFallbackViews[slotIdx]?.visibility = View.GONE
             }
         }
     }

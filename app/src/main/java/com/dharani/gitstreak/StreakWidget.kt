@@ -137,10 +137,12 @@ class StreakWidget : AppWidgetProvider() {
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
                     Intent.FLAG_ACTIVITY_NO_ANIMATION
             }
+            val noAnimOpts = android.app.ActivityOptions.makeCustomAnimation(c, 0, 0).toBundle()
             val dialPi = PendingIntent.getActivity(
                 c, 2,
                 dialIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                noAnimOpts
             )
             v.setOnClickPendingIntent(R.id.area_content, dialPi)
             v.setOnClickPendingIntent(R.id.img, dialPi)

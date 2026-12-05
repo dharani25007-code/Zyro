@@ -1,11 +1,15 @@
 package com.dharani.gitstreak
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.widget.Toast
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 data class DialItem(
@@ -123,11 +127,14 @@ object QuickDialHelper {
     )
 
     private val bgExecutor = Executors.newSingleThreadExecutor()
+    private val iconPool = Executors.newFixedThreadPool(4)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val iconCache = ConcurrentHashMap<String, Drawable>()
 
     @Volatile private var cachedItems: List<DialItem>? = null
     @Volatile private var cachedSignature: String = ""
     @Volatile private var cacheTimestampMs: Long = 0L
-    private const val CACHE_TTL_MS = 120_000L
+    private const val CACHE_TTL_MS = 180_000L
 
     fun invalidateCache() {
         cachedItems = null
@@ -166,36 +173,95 @@ object QuickDialHelper {
         return sb.toString()
     }
 
-    fun getDialItems(c: Context): List<DialItem> {
+    /**
+     * Ultra-fast getter for QuickDialActivity UI thread.
+     * Uses memory cache -> persistent SharedPreferences slot cache -> single-pass resolver.
+     */
+    fun getDialItemsFastForUI(c: Context): List<DialItem> {
+        val p = Prefs(c)
+        val count = p.quickDialCount
+        val sig = buildSignature(p, count)
+
+        val mem = cachedItems
+        if (mem != null && sig == cachedSignature) {
+            return mem
+        }
+
+        val diskItems = readMetaCache(c, sig)
+        if (diskItems != null) {
+            return diskItems
+        }
+
+        return getDialItems(c, decodeIconsNow = false)
+    }
+
+    fun loadMissingIconsAsync(c: Context, items: List<DialItem>, onIconLoaded: (Int, Drawable) -> Unit) {
+        val pm = c.applicationContext.packageManager
+        for (item in items) {
+            if (item.icon != null || item.packageName.isBlank()) continue
+            val cachedIcon = iconCache[item.packageName]
+            if (cachedIcon != null) {
+                onIconLoaded(item.slotIndex, cachedIcon)
+                continue
+            }
+            iconPool.execute {
+                val drawable = try {
+                    pm.getApplicationIcon(item.packageName)
+                } catch (e: Exception) {
+                    null
+                }
+                if (drawable != null) {
+                    iconCache[item.packageName] = drawable
+                    mainHandler.post {
+                        onIconLoaded(item.slotIndex, drawable)
+                    }
+                }
+            }
+        }
+    }
+
+    fun getDialItems(c: Context, decodeIconsNow: Boolean = true): List<DialItem> {
         val p = Prefs(c)
         val count = p.quickDialCount
         val sig = buildSignature(p, count)
         val now = System.currentTimeMillis()
         val cached = cachedItems
         if (cached != null && sig == cachedSignature && (now - cacheTimestampMs) < CACHE_TTL_MS) {
-            return cached
+            if (!decodeIconsNow || cached.all { it.icon != null || it.packageName.isBlank() }) {
+                return cached
+            }
         }
 
         val pm = c.packageManager
+        // Single queryIntentActivities call gives all launchable packages + components at once!
+        val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val resolveList = pm.queryIntentActivities(mainIntent, 0)
+        val launcherMap = LinkedHashMap<String, android.content.pm.ResolveInfo>(resolveList.size)
+        for (ri in resolveList) {
+            val pkg = ri.activityInfo?.packageName ?: continue
+            if (pkg != c.packageName && !launcherMap.containsKey(pkg)) {
+                launcherMap[pkg] = ri
+            }
+        }
+
         val items = mutableListOf<DialItem>()
         val usedPackages = mutableSetOf<String>()
-        var installedPackagesFast: List<String>? = null
+        val allLauncherPkgs = launcherMap.keys.toList()
 
         for (i in 0 until count) {
             val key = p.getQuickDialSlot(i)
-            val resolved = resolveDialItem(c, pm, i, key)
+            val resolved = resolveFromLauncherMap(c, pm, launcherMap, i, key, decodeIconsNow)
             if (resolved != null) {
                 usedPackages.add(resolved.packageName)
                 items.add(resolved)
             } else {
-                // Fast fallback without decoding icons for every app on the phone
-                if (installedPackagesFast == null) {
-                    installedPackagesFast = getLaunchablePackageNamesFast(c, pm)
-                }
-                val fallbackPkg = installedPackagesFast.firstOrNull { !usedPackages.contains(it) }
+                val fallbackPkg = allLauncherPkgs.firstOrNull { !usedPackages.contains(it) }
                 if (fallbackPkg != null) {
                     usedPackages.add(fallbackPkg)
-                    val item = buildPackageDialItem(pm, i, fallbackPkg, fallbackPkg)
+                    val ri = launcherMap[fallbackPkg]
+                    val item = ri?.let { buildFromResolveInfo(pm, i, fallbackPkg, it, false, decodeIconsNow) }
                     items.add(item ?: DialItem(i, fallbackPkg, fallbackPkg.substringAfterLast('.'), fallbackPkg, null))
                 } else {
                     val title = PRESETS[key]?.fallbackTitle ?: key.substringAfterLast('.')
@@ -204,72 +270,80 @@ object QuickDialHelper {
             }
         }
 
-        cachedItems = items
-        cachedSignature = sig
-        cacheTimestampMs = System.currentTimeMillis()
+        if (decodeIconsNow) {
+            cachedItems = items
+            cachedSignature = sig
+            cacheTimestampMs = System.currentTimeMillis()
+        }
+        saveMetaCache(c, sig, items)
         return items
     }
 
-    private fun getLaunchablePackageNamesFast(c: Context, pm: PackageManager): List<String> {
-        val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-        }
-        val resolveList = pm.queryIntentActivities(mainIntent, 0)
-        val seen = LinkedHashSet<String>()
-        for (ri in resolveList) {
-            val pkg = ri.activityInfo?.packageName ?: continue
-            if (pkg != c.packageName) {
-                seen.add(pkg)
-            }
-        }
-        return seen.toList()
-    }
-
-    private fun buildPackageDialItem(
+    private fun buildFromResolveInfo(
         pm: PackageManager,
         slotIndex: Int,
         id: String,
-        pkg: String,
-        isMusic: Boolean = false
-    ): DialItem? {
-        return try {
-            val ai = pm.getApplicationInfo(pkg, 0)
-            val label = pm.getApplicationLabel(ai).toString()
-            val icon = pm.getApplicationIcon(ai)
-            val launch = pm.getLaunchIntentForPackage(pkg)?.apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-            }
-            DialItem(slotIndex, id, label, pkg, icon, isMusic = isMusic, launchIntent = launch)
+        ri: android.content.pm.ResolveInfo,
+        isMusic: Boolean,
+        decodeIcon: Boolean
+    ): DialItem {
+        val pkg = ri.activityInfo.packageName
+        val cls = ri.activityInfo.name
+        val label = try {
+            ri.loadLabel(pm).toString()
         } catch (e: Exception) {
-            null
+            pkg.substringAfterLast('.')
         }
+        val icon = iconCache[pkg] ?: if (decodeIcon) {
+            try {
+                ri.loadIcon(pm)?.also { iconCache[pkg] = it }
+            } catch (e: Exception) {
+                null
+            }
+        } else null
+        val launch = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+            component = ComponentName(pkg, cls)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        return DialItem(slotIndex, id, label, pkg, icon, isMusic = isMusic, launchIntent = launch)
     }
 
-    private fun resolveDialItem(c: Context, pm: PackageManager, slotIndex: Int, key: String): DialItem? {
+    private fun resolveFromLauncherMap(
+        c: Context,
+        pm: PackageManager,
+        launcherMap: Map<String, android.content.pm.ResolveInfo>,
+        slotIndex: Int,
+        key: String,
+        decodeIcon: Boolean
+    ): DialItem? {
         if (key == "music") {
             val preferred = Prefs(c).musicApp
             val targetPkg = if (preferred.isNotBlank() && preferred != "auto" && preferred != "ask") {
                 MediaHelper.KNOWN_PLAYERS.find { it.id == preferred || it.packageName == preferred }?.packageName
                     ?: preferred
             } else {
-                // Fast check for Spotify first, then installed players
-                try {
-                    pm.getApplicationInfo("com.spotify.music", 0)
+                if (launcherMap.containsKey("com.spotify.music")) {
                     "com.spotify.music"
-                } catch (e: Exception) {
-                    MediaHelper.getInstalledRealPlayers(c).firstOrNull()?.packageName ?: "com.spotify.music"
+                } else {
+                    MediaHelper.KNOWN_PLAYERS.firstOrNull { launcherMap.containsKey(it.packageName) }?.packageName
+                        ?: launcherMap.keys.firstOrNull { it.contains("music", ignoreCase = true) }
+                        ?: "com.spotify.music"
                 }
             }
-            return buildPackageDialItem(pm, slotIndex, "music", targetPkg, isMusic = true)
-                ?: DialItem(slotIndex, "music", "Music", targetPkg, null, isMusic = true)
+            val ri = launcherMap[targetPkg]
+            if (ri != null) {
+                return buildFromResolveInfo(pm, slotIndex, "music", ri, true, decodeIcon)
+            }
+            return DialItem(slotIndex, "music", "Music", targetPkg, iconCache[targetPkg], isMusic = true)
         }
 
         if (key == "camera") {
             val camIntent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
-            val resolveInfo = pm.resolveActivity(camIntent, PackageManager.MATCH_DEFAULT_ONLY)
-            val pkg = resolveInfo?.activityInfo?.packageName ?: return null
-            val name = resolveInfo.loadLabel(pm).toString()
-            val icon = resolveInfo.loadIcon(pm)
+            val ri = pm.resolveActivity(camIntent, PackageManager.MATCH_DEFAULT_ONLY) ?: return null
+            val pkg = ri.activityInfo?.packageName ?: return null
+            val name = ri.loadLabel(pm).toString()
+            val icon = iconCache[pkg] ?: if (decodeIcon) ri.loadIcon(pm)?.also { iconCache[pkg] = it } else null
             val launch = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
@@ -279,23 +353,84 @@ object QuickDialHelper {
         val preset = PRESETS[key]
         if (preset != null) {
             for (pkg in preset.candidates) {
-                val item = buildPackageDialItem(pm, slotIndex, key, pkg)
-                if (item != null) return item
+                val ri = launcherMap[pkg]
+                if (ri != null) {
+                    return buildFromResolveInfo(pm, slotIndex, key, ri, false, decodeIcon)
+                }
             }
             return null
         }
 
-        // User-selected custom package
-        return buildPackageDialItem(pm, slotIndex, key, key)
-            ?: DialItem(slotIndex, key, key.substringAfterLast('.'), key, null)
+        val customRi = launcherMap[key]
+        if (customRi != null) {
+            return buildFromResolveInfo(pm, slotIndex, key, customRi, false, decodeIcon)
+        }
+        return try {
+            val ai = pm.getApplicationInfo(key, 0)
+            val label = pm.getApplicationLabel(ai).toString()
+            val icon = iconCache[key] ?: if (decodeIcon) pm.getApplicationIcon(ai).also { iconCache[key] = it } else null
+            val launch = pm.getLaunchIntentForPackage(key)?.apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            DialItem(slotIndex, key, label, key, icon, launchIntent = launch)
+        } catch (e: Exception) {
+            DialItem(slotIndex, key, key.substringAfterLast('.'), key, null)
+        }
+    }
+
+    private fun saveMetaCache(c: Context, sig: String, items: List<DialItem>) {
+        try {
+            val sp = c.getSharedPreferences("qd_meta_cache", Context.MODE_PRIVATE)
+            val serialized = items.joinToString("\n") { item ->
+                val cls = item.launchIntent?.component?.className ?: ""
+                val safeTitle = item.title.replace("\t", " ").replace("\n", " ")
+                "${item.slotIndex}\t${item.id}\t$safeTitle\t${item.packageName}\t${item.isMusic}\t$cls"
+            }
+            sp.edit().putString("sig", sig).putString("items", serialized).apply()
+        } catch (e: Exception) {}
+    }
+
+    private fun readMetaCache(c: Context, expectedSig: String): List<DialItem>? {
+        try {
+            val sp = c.getSharedPreferences("qd_meta_cache", Context.MODE_PRIVATE)
+            if (sp.getString("sig", null) != expectedSig) return null
+            val raw = sp.getString("items", null) ?: return null
+            if (raw.isBlank()) return null
+            val lines = raw.split('\n')
+            val items = mutableListOf<DialItem>()
+            for (line in lines) {
+                val parts = line.split('\t')
+                if (parts.size < 6) return null
+                val idx = parts[0].toIntOrNull() ?: return null
+                val id = parts[1]
+                val title = parts[2]
+                val pkg = parts[3]
+                val isMusic = parts[4].toBoolean()
+                val cls = parts[5]
+                val launch = when {
+                    id == "camera" -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                    cls.isNotBlank() && pkg.isNotBlank() -> Intent(Intent.ACTION_MAIN).apply {
+                        addCategory(Intent.CATEGORY_LAUNCHER)
+                        component = ComponentName(pkg, cls)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                    else -> null
+                }
+                items.add(DialItem(idx, id, title, pkg, iconCache[pkg], isMusic = isMusic, launchIntent = launch))
+            }
+            return items
+        } catch (e: Exception) {
+            return null
+        }
     }
 
     fun launchDialItem(c: Context, item: DialItem) {
         if (item.isMusic) {
-            // Launch app immediately on UI thread, trigger media play event in background so launch has 0ms lag
             try {
                 val launch = item.launchIntent ?: c.packageManager.getLaunchIntentForPackage(item.packageName)?.apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
                 if (launch != null) {
                     c.startActivity(launch)
@@ -331,7 +466,7 @@ object QuickDialHelper {
         try {
             val launchIntent = c.packageManager.getLaunchIntentForPackage(item.packageName)
             if (launchIntent != null) {
-                launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 c.startActivity(launchIntent)
             } else {
                 Toast.makeText(c, "${item.title} not installed — customize slot in GitStreak", Toast.LENGTH_SHORT).show()
@@ -355,7 +490,7 @@ object QuickDialHelper {
             if (pkg != c.packageName && !seen.contains(pkg)) {
                 seen.add(pkg)
                 val name = ri.loadLabel(pm).toString()
-                val icon = ri.loadIcon(pm)
+                val icon = iconCache[pkg] ?: ri.loadIcon(pm)?.also { iconCache[pkg] = it }
                 result.add(InstalledAppItem(name, pkg, icon))
             }
         }
