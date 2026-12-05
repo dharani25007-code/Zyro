@@ -103,9 +103,11 @@ class QuickDialActivity : Activity() {
     override fun onResume() {
         super.onResume()
         isLaunching = false
+        MediaHelper.ensureNotificationListenerBound(this)
         updateHintBanner()
         refreshNotificationBadges()
         MediaListenerService.onBadgesUpdated = {
+            updateHintBanner()
             refreshNotificationBadges()
         }
     }
@@ -117,19 +119,20 @@ class QuickDialActivity : Activity() {
 
     private fun updateHintBanner() {
         val tvHint = findViewById<TextView?>(R.id.tv_dismiss_hint) ?: return
-        if (MediaListenerService.isConnected()) {
-            tvHint.text = "Tap GitStreak or any app • Tap outside to close"
-            tvHint.setOnClickListener { dismissDial() }
-        } else {
-            tvHint.text = "🔔 Tap here to enable live app notification badges"
-            tvHint.setOnClickListener {
-                MediaHelper.openNotificationSettings(this)
-                Toast.makeText(
-                    this,
-                    "Enable 'GitStreak Media Controller' to show app notification badges!",
-                    Toast.LENGTH_LONG
-                ).show()
-                finishImmediate()
+        when {
+            MediaListenerService.isConnected() -> {
+                tvHint.text = "Tap GitStreak or any app • Tap outside to close"
+                tvHint.setOnClickListener { dismissDial() }
+            }
+            MediaHelper.isNotificationAccessGranted(this) -> {
+                tvHint.text = "🔄 Connecting notification badges..."
+                tvHint.setOnClickListener { dismissDial() }
+            }
+            else -> {
+                tvHint.text = "🔔 Tap here to enable live app notification badges"
+                tvHint.setOnClickListener {
+                    MediaHelper.showNotificationPermissionGuide(this)
+                }
             }
         }
     }
@@ -142,6 +145,7 @@ class QuickDialActivity : Activity() {
                 if (unread > 0) {
                     tv.visibility = View.VISIBLE
                     tv.text = if (unread > 999) "999+" else unread.toString()
+                    tv.bringToFront()
                 } else {
                     tv.visibility = View.GONE
                 }
@@ -218,8 +222,8 @@ class QuickDialActivity : Activity() {
             totalCount >= 9 -> 9.5f
             else -> 10.5f
         }
-        val badgeMinWidth = (16 * density).toInt()
-        val badgeHeight = (16 * density).toInt()
+        val badgeMinWidth = (17 * density).toInt()
+        val badgeHeight = (17 * density).toInt()
         val badgeHPad = (4 * density).toInt()
 
         badgeViews.clear()
@@ -305,14 +309,15 @@ class QuickDialActivity : Activity() {
                 val tvBadge = TextView(this).apply {
                     setBackgroundResource(R.drawable.bg_notif_badge)
                     setTextColor(Color.WHITE)
-                    textSize = 9f
+                    textSize = 9.5f
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                     minWidth = badgeMinWidth
                     setPadding(badgeHPad, 0, badgeHPad, 0)
                     visibility = View.GONE
-                    translationX = 4f * density
-                    translationY = -3f * density
+                    elevation = 6f * density
+                    translationX = 5f * density
+                    translationY = -4f * density
                     layoutParams = FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.WRAP_CONTENT,
                         badgeHeight,

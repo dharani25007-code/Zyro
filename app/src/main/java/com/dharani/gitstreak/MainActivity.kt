@@ -376,8 +376,11 @@ class MainActivity : Activity() {
         val btnMediaAccess = findViewById<Button?>(R.id.btn_media_access)
         updateMediaAccessButton(btnMediaAccess)
         btnMediaAccess?.setOnClickListener {
-            MediaHelper.openNotificationSettings(this)
-            Toast.makeText(this, "Enable 'GitStreak Media Controller' for app notification badges & background music!", Toast.LENGTH_LONG).show()
+            if (MediaHelper.isNotificationAccessGranted(this)) {
+                MediaHelper.openNotificationSettings(this)
+            } else {
+                MediaHelper.showNotificationPermissionGuide(this)
+            }
         }
 
         findViewById<Button?>(R.id.btn_choose_music_dialog)?.setOnClickListener {
@@ -598,10 +601,18 @@ class MainActivity : Activity() {
 
     private fun updateMediaAccessButton(btnMediaAccess: Button?) {
         if (MediaHelper.isNotificationAccessGranted(this)) {
-            btnMediaAccess?.text = "🟢 Notification Badges & Media Access: Active"
+            MediaHelper.ensureNotificationListenerBound(this)
+            val activeCount = MediaListenerService.getNotificationCounts().size
+            btnMediaAccess?.text = if (activeCount > 0) {
+                "🟢 Notification Badges Active ($activeCount apps unread)"
+            } else if (MediaListenerService.isConnected()) {
+                "🟢 Notification Badges & Media Access: Active"
+            } else {
+                "🟡 Notification Access Granted — Connecting..."
+            }
             btnMediaAccess?.setTextColor(0xFF56D364.toInt())
         } else {
-            btnMediaAccess?.text = "🔔 Enable Notification Access (App Badges & Music)"
+            btnMediaAccess?.text = "🔔 Enable Notification Badges (2-Step Setup)"
             btnMediaAccess?.setTextColor(0xFF58A6FF.toInt())
         }
     }

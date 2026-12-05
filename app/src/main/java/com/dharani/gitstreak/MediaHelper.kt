@@ -297,12 +297,51 @@ object MediaHelper {
         return flat.contains(c.packageName)
     }
 
+    fun ensureNotificationListenerBound(c: Context) {
+        if (!isNotificationAccessGranted(c) || MediaListenerService.isConnected()) return
+        try {
+            val cn = android.content.ComponentName(c, MediaListenerService::class.java)
+            android.service.notification.NotificationListenerService.requestRebind(cn)
+        } catch (e: Exception) {}
+    }
+
+    fun openAppInfoSettings(c: Context) {
+        try {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = android.net.Uri.parse("package:${c.packageName}")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            c.startActivity(intent)
+        } catch (e: Exception) {}
+    }
+
     fun openNotificationSettings(c: Context) {
         try {
             c.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             })
         } catch (e: Exception) {}
+    }
+
+    fun showNotificationPermissionGuide(c: Context) {
+        val msg = "Android 13+ locks Notification Access for APKs installed outside Play Store.\n\n" +
+            "Step 1: Tap '1. Open App Info' below → tap the ⋮ menu (top-right) → 'Allow restricted settings'.\n\n" +
+            "Step 2: Tap '2. Notification Access' → turn ON 'GitStreak Media Controller'."
+        try {
+            android.app.AlertDialog.Builder(c)
+                .setTitle("Enable Live App Notification Badges")
+                .setMessage(msg)
+                .setPositiveButton("2. Notification Access") { _, _ ->
+                    openNotificationSettings(c)
+                }
+                .setNeutralButton("1. Open App Info") { _, _ ->
+                    openAppInfoSettings(c)
+                }
+                .setNegativeButton("Close", null)
+                .show()
+        } catch (e: Exception) {
+            openNotificationSettings(c)
+        }
     }
 
     private fun dispatchKeyEvents(audioManager: AudioManager, keyCode: Int) {

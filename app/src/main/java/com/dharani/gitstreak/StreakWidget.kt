@@ -23,6 +23,7 @@ class StreakWidget : AppWidgetProvider() {
             m.updateAppWidget(id, views(c))
         }
         QuickDialHelper.warmCacheAsync(c)
+        MediaHelper.ensureNotificationListenerBound(c)
         Scheduler.start(c)
         Scheduler.refreshNow(c)
         ReminderManager.scheduleAlarms(c)
