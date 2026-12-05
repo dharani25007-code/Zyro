@@ -222,4 +222,21 @@ class StreakTest {
         assertEquals(listOf(6, 10), QuickDialHelper.computeRingDistribution(16))
         assertEquals(listOf(8, 16), QuickDialHelper.computeRingDistribution(24))
     }
+
+    @Test fun notificationBadgeCountsAggregateUnreadAndIgnoreOngoing() {
+        val entries = listOf(
+            NotifSummaryEntry("com.snapchat.android", number = 111, isOngoing = false, isGroupSummary = true),
+            NotifSummaryEntry("com.snapchat.android", number = 0, isOngoing = false, isGroupSummary = false),
+            NotifSummaryEntry("com.whatsapp", number = 0, isOngoing = false, isGroupSummary = false),
+            NotifSummaryEntry("com.whatsapp", number = 0, isOngoing = false, isGroupSummary = false),
+            NotifSummaryEntry("com.whatsapp", number = 0, isOngoing = false, isGroupSummary = true),
+            NotifSummaryEntry("com.instagram.android", number = 0, isOngoing = false, isGroupSummary = false),
+            NotifSummaryEntry("com.spotify.music", number = 0, isOngoing = true, isGroupSummary = false)
+        )
+        val counts = MediaListenerService.computeBadgeCounts(entries)
+        assertEquals(111, counts["com.snapchat.android"])
+        assertEquals(2, counts["com.whatsapp"])
+        assertEquals(1, counts["com.instagram.android"])
+        org.junit.Assert.assertFalse(counts.containsKey("com.spotify.music"))
+    }
 }

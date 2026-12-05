@@ -363,6 +363,7 @@ class MainActivity : Activity() {
                 val chosen = musicApps[pos]
                 p.musicApp = if (chosen.id == "auto") "auto" else if (chosen.id == "ask") "ask" else chosen.packageName
                 p.musicAppChosen = (chosen.id != "ask")
+                QuickDialHelper.invalidateCache()
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -373,19 +374,10 @@ class MainActivity : Activity() {
         }
 
         val btnMediaAccess = findViewById<Button?>(R.id.btn_media_access)
-        fun updateMediaAccessUI() {
-            if (MediaHelper.isNotificationAccessGranted(this)) {
-                btnMediaAccess?.text = "🟢 System Media Access: Active (Background Play Ready)"
-                btnMediaAccess?.setTextColor(0xFF56D364.toInt())
-            } else {
-                btnMediaAccess?.text = "🎧 Enable Media Access (Play Spotify in Background)"
-                btnMediaAccess?.setTextColor(0xFF58A6FF.toInt())
-            }
-        }
-        updateMediaAccessUI()
+        updateMediaAccessButton(btnMediaAccess)
         btnMediaAccess?.setOnClickListener {
             MediaHelper.openNotificationSettings(this)
-            Toast.makeText(this, "Enable 'GitStreak Media Controller' so widget can play music in background.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Enable 'GitStreak Media Controller' for app notification badges & background music!", Toast.LENGTH_LONG).show()
         }
 
         findViewById<Button?>(R.id.btn_choose_music_dialog)?.setOnClickListener {
@@ -466,6 +458,7 @@ class MainActivity : Activity() {
         btnDialMinus?.setOnClickListener {
             if (p.quickDialCount > Prefs.MIN_QUICK_DIAL_COUNT) {
                 p.quickDialCount = p.quickDialCount - 1
+                QuickDialHelper.invalidateCache()
                 refreshQuickDialSlotsUI()
             }
         }
@@ -473,16 +466,22 @@ class MainActivity : Activity() {
         btnDialPlus?.setOnClickListener {
             if (p.quickDialCount < Prefs.MAX_QUICK_DIAL_COUNT) {
                 p.quickDialCount = p.quickDialCount + 1
+                QuickDialHelper.invalidateCache()
                 refreshQuickDialSlotsUI()
             }
         }
 
+        QuickDialHelper.warmCacheAsync(this)
+
         findViewById<Button?>(R.id.btn_test_open_dial)?.setOnClickListener {
             moveTaskToBack(true)
             val dialIntent = Intent(this, QuickDialActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION
             }
             startActivity(dialIntent)
+            overridePendingTransition(0, 0)
         }
 
         if (intent.getBooleanExtra("open_quick_dial_settings", false)) {
@@ -519,12 +518,14 @@ class MainActivity : Activity() {
                     p.setQuickDialSlot(slotIndex, chosen.packageName)
                     Toast.makeText(this, "Slot ${slotIndex + 1} set to ${chosen.name}!", Toast.LENGTH_SHORT).show()
                 }
+                QuickDialHelper.invalidateCache()
                 onUpdated()
             }
             .setNegativeButton("Cancel", null)
             .setNeutralButton("Reset Default") { _, _ ->
                 val def = Prefs.defaultSlotKey(slotIndex)
                 p.setQuickDialSlot(slotIndex, def)
+                QuickDialHelper.invalidateCache()
                 Toast.makeText(this, "Slot ${slotIndex + 1} reset to default!", Toast.LENGTH_SHORT).show()
                 onUpdated()
             }
@@ -595,18 +596,21 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun updateMediaAccessButton(btnMediaAccess: Button?) {
+        if (MediaHelper.isNotificationAccessGranted(this)) {
+            btnMediaAccess?.text = "🟢 Notification Badges & Media Access: Active"
+            btnMediaAccess?.setTextColor(0xFF56D364.toInt())
+        } else {
+            btnMediaAccess?.text = "🔔 Enable Notification Access (App Badges & Music)"
+            btnMediaAccess?.setTextColor(0xFF58A6FF.toInt())
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         val p = Prefs(this)
         updateCommitActivityUI()
-        val btnMediaAccess = findViewById<Button?>(R.id.btn_media_access)
-        if (MediaHelper.isNotificationAccessGranted(this)) {
-            btnMediaAccess?.text = "🟢 System Media Access: Active (Background Play Ready)"
-            btnMediaAccess?.setTextColor(0xFF56D364.toInt())
-        } else {
-            btnMediaAccess?.text = "🎧 Enable Media Access (Play Spotify in Background)"
-            btnMediaAccess?.setTextColor(0xFF58A6FF.toInt())
-        }
+        updateMediaAccessButton(findViewById(R.id.btn_media_access))
         if (p.user.isNotBlank() || p.token.isNotBlank()) {
             Scheduler.refreshNow(this) { _, _ ->
                 val imgPreview = findViewById<ImageView>(R.id.img_preview)
