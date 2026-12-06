@@ -139,7 +139,7 @@ class QuickDialActivity : Activity() {
     }
 
     private fun refreshNotificationBadges() {
-        val counts = MediaListenerService.getNotificationCounts()
+        val counts = MediaListenerService.getNotificationCounts(this)
         for ((pkg, views) in badgeViews) {
             val unread = counts[pkg] ?: 0
             for (tv in views) {
@@ -355,12 +355,20 @@ class QuickDialActivity : Activity() {
                 slotLayout.addView(bubbleWrapper)
                 slotLayout.addView(tvLabel)
 
-                // Instant 0ms launch when any app button is clicked
+                // Instant 0ms launch when any app button is clicked (+ clear unseen badge)
                 slotLayout.setOnClickListener {
                     if (isLaunching) return@setOnClickListener
                     isLaunching = true
+                    MediaListenerService.clearBadgeForPackage(this, item.packageName)
                     QuickDialHelper.launchDialItem(this, item)
                     finishImmediate()
+                }
+
+                // Long-press any app bubble to manually clear its unseen badge
+                slotLayout.setOnLongClickListener {
+                    MediaListenerService.clearBadgeForPackage(this, item.packageName)
+                    Toast.makeText(this, "Cleared badge for ${item.title}", Toast.LENGTH_SHORT).show()
+                    true
                 }
 
                 container.addView(slotLayout)

@@ -1,10 +1,14 @@
 package com.dharani.gitstreak
 
 import android.app.Notification
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -19,14 +23,126 @@ data class NotifSummaryEntry(
     val number: Int,
     val isOngoing: Boolean,
     val isGroupSummary: Boolean,
-    val extraHintCount: Int = 0
+    val extraHintCount: Int = 0,
+    val key: String = ""
 )
+
+/**
+ * Tracks live AND persistent unseen notification counts per app package.
+ * Swiping/clearing notifications from the shade preserves the unseen badge count
+ * until the user opens the app (via QuickDial, notification click, or app clear-all).
+ */
+class UnseenBadgeLedger {
+    private val counts = HashMap<String, Int>()
+    private val seenKeys = HashMap<String, MutableSet<String>>()
+
+    @Synchronized
+    fun loadFromMap(savedCounts: Map<String, Int>, savedKeys: Map<String, Set<String>>) {
+        counts.clear()
+        counts.putAll(savedCounts.filterValues { it > 0 })
+        seenKeys.clear()
+        for ((pkg, keys) in savedKeys) {
+            seenKeys[pkg] = keys.toMutableSet()
+        }
+    }
+
+    @Synchronized
+    fun snapshotCounts(): Map<String, Int> = HashMap(counts)
+
+    @Synchronized
+    fun snapshotKeys(): Map<String, Set<String>> = seenKeys.mapValues { it.value.toSet() }
+
+    @Synchronized
+    fun recordActiveEntries(entries: List<NotifSummaryEntry>) {
+        // Compute per-package live snapshot totals first
+        val liveNonSummary = HashMap<String, Int>()
+        val liveBestHint = HashMap<String, Int>()
+
+        for (entry in entries) {
+            if (entry.isOngoing || entry.packageName.isBlank()) continue
+            val pkg = entry.packageName
+            val key = entry.key.ifBlank { "${pkg}#${entry.number}#${entry.isGroupSummary}" }
+            val pkgKeys = seenKeys.getOrPut(pkg) { mutableSetOf() }
+            val isNewKey = pkgKeys.add(key)
+
+            if (isNewKey && !entry.isGroupSummary) {
+                counts[pkg] = (counts[pkg] ?: 0) + 1
+            }
+
+            if (!entry.isGroupSummary) {
+                liveNonSummary[pkg] = (liveNonSummary[pkg] ?: 0) + 1
+            }
+            val hint = maxOf(entry.number, entry.extraHintCount)
+            if (hint > (liveBestHint[pkg] ?: 0)) {
+                liveBestHint[pkg] = hint
+            }
+        }
+
+        // Raise stored unseen count if active snapshot or explicit count is higher
+        val allLivePkgs = liveNonSummary.keys + liveBestHint.keys
+        for (pkg in allLivePkgs) {
+            val activeBest = maxOf(liveNonSummary[pkg] ?: 0, liveBestHint[pkg] ?: 0, 1)
+            val current = counts[pkg] ?: 0
+            if (activeBest > current) {
+                counts[pkg] = activeBest
+            }
+        }
+    }
+
+    @Synchronized
+    fun onRemoved(pkg: String, key: String, reason: Int) {
+        if (pkg.isBlank()) return
+        // Always release the key so future alerts with the same notification id/tag increment again
+        seenKeys[pkg]?.remove(key)
+
+        // Clear the badge ONLY if user clicked the notification or app cleared all its own alerts
+        val shouldClear = (reason == NotificationListenerService.REASON_CLICK) ||
+            (reason == NotificationListenerService.REASON_APP_CANCEL_ALL)
+        if (shouldClear) {
+            counts.remove(pkg)
+            seenKeys.remove(pkg)
+        }
+        // NOTE: REASON_CANCEL (2) and REASON_CANCEL_ALL (3) happen when user swipes or clears shade;
+        // intentionally keep `counts[pkg]` intact so unseen badge remains visible on QuickDial!
+    }
+
+    @Synchronized
+    fun setExternalBadgeCount(pkg: String, count: Int) {
+        if (pkg.isBlank()) return
+        if (count <= 0) {
+            counts.remove(pkg)
+            seenKeys.remove(pkg)
+        } else if (count > (counts[pkg] ?: 0)) {
+            counts[pkg] = count
+        }
+    }
+
+    @Synchronized
+    fun clearPackage(pkg: String) {
+        counts.remove(pkg)
+        seenKeys.remove(pkg)
+    }
+
+    @Synchronized
+    fun clearAll() {
+        counts.clear()
+        seenKeys.clear()
+    }
+}
 
 class MediaListenerService : NotificationListenerService() {
 
+    private var badgeReceiver: BroadcastReceiver? = null
+
     companion object {
+        private const val PREF_BADGES = "qd_unseen_badges"
+        private const val KEY_COUNTS = "counts_serialized"
+
         var instance: MediaListenerService? = null
-        private val cachedBadges = ConcurrentHashMap<String, Int>()
+        val ledger = UnseenBadgeLedger()
+        @Volatile
+        private var loadedFromDisk = false
+
         @Volatile
         var onBadgesUpdated: (() -> Unit)? = null
         private val mainHandler = Handler(Looper.getMainLooper())
@@ -90,61 +206,86 @@ class MediaListenerService : NotificationListenerService() {
         }
 
         fun computeBadgeCounts(entries: List<NotifSummaryEntry>): Map<String, Int> {
-            val nonSummaryCounts = HashMap<String, Int>()
-            val maxNumbers = HashMap<String, Int>()
-            val seenNonOngoing = HashSet<String>()
-
-            for (entry in entries) {
-                if (entry.isOngoing || entry.packageName.isBlank()) continue
-                seenNonOngoing.add(entry.packageName)
-                if (!entry.isGroupSummary) {
-                    nonSummaryCounts[entry.packageName] = (nonSummaryCounts[entry.packageName] ?: 0) + 1
-                }
-                val entryBest = maxOf(entry.number, entry.extraHintCount)
-                if (entryBest > 0) {
-                    val prev = maxNumbers[entry.packageName] ?: 0
-                    if (entryBest > prev) {
-                        maxNumbers[entry.packageName] = entryBest
-                    }
-                }
-            }
-
-            val result = HashMap<String, Int>()
-            for (pkg in seenNonOngoing) {
-                val count = maxOf(nonSummaryCounts[pkg] ?: 0, maxNumbers[pkg] ?: 0)
-                result[pkg] = if (count > 0) count else 1
-            }
-            return result
+            val temp = UnseenBadgeLedger()
+            temp.recordActiveEntries(entries)
+            return temp.snapshotCounts()
         }
 
-        fun getNotificationCounts(): Map<String, Int> {
+        @Synchronized
+        private fun ensureLoaded(c: Context) {
+            if (loadedFromDisk) return
+            loadedFromDisk = true
+            try {
+                val sp = c.applicationContext.getSharedPreferences(PREF_BADGES, Context.MODE_PRIVATE)
+                val raw = sp.getString(KEY_COUNTS, null) ?: return
+                val map = HashMap<String, Int>()
+                for (line in raw.split('\n')) {
+                    val parts = line.split('\t')
+                    if (parts.size == 2) {
+                        val pkg = parts[0]
+                        val cnt = parts[1].toIntOrNull() ?: 0
+                        if (pkg.isNotBlank() && cnt > 0) map[pkg] = cnt
+                    }
+                }
+                ledger.loadFromMap(map, emptyMap())
+            } catch (e: Exception) {}
+        }
+
+        private fun persistCounts(c: Context) {
+            try {
+                val sp = c.applicationContext.getSharedPreferences(PREF_BADGES, Context.MODE_PRIVATE)
+                val snap = ledger.snapshotCounts()
+                val raw = snap.entries.joinToString("\n") { "${it.key}\t${it.value}" }
+                sp.edit().putString(KEY_COUNTS, raw).apply()
+            } catch (e: Exception) {}
+        }
+
+        private fun sbnToEntry(sbn: StatusBarNotification): NotifSummaryEntry {
+            val notif = sbn.notification
+            val flags = notif.flags
+            val isOngoing = (flags and Notification.FLAG_ONGOING_EVENT) != 0 ||
+                (flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
+            val isSummary = (flags and Notification.FLAG_GROUP_SUMMARY) != 0
+            return NotifSummaryEntry(
+                packageName = sbn.packageName ?: "",
+                number = notif.number,
+                isOngoing = isOngoing,
+                isGroupSummary = isSummary,
+                extraHintCount = if (isOngoing) 0 else extractExtraHintCount(notif.extras),
+                key = sbn.key ?: "${sbn.packageName}#${sbn.id}#${sbn.tag ?: ""}"
+            )
+        }
+
+        fun getNotificationCounts(c: Context? = null): Map<String, Int> {
+            val ctx = c ?: instance
+            if (ctx != null) {
+                ensureLoaded(ctx)
+            }
             val inst = instance
             if (inst != null) {
                 try {
                     val active = inst.activeNotifications
                     if (active != null) {
-                        val entries = active.map { sbn ->
-                            val notif = sbn.notification
-                            val flags = notif.flags
-                            val isOngoing = (flags and Notification.FLAG_ONGOING_EVENT) != 0 ||
-                                (flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
-                            val isSummary = (flags and Notification.FLAG_GROUP_SUMMARY) != 0
-                            NotifSummaryEntry(
-                                packageName = sbn.packageName ?: "",
-                                number = notif.number,
-                                isOngoing = isOngoing,
-                                isGroupSummary = isSummary,
-                                extraHintCount = if (isOngoing) 0 else extractExtraHintCount(notif.extras)
-                            )
-                        }
-                        val computed = computeBadgeCounts(entries)
-                        cachedBadges.clear()
-                        cachedBadges.putAll(computed)
-                        return computed
+                        ledger.recordActiveEntries(active.map { sbnToEntry(it) })
+                        persistCounts(inst)
                     }
                 } catch (e: Exception) {}
             }
-            return HashMap(cachedBadges)
+            return ledger.snapshotCounts()
+        }
+
+        fun clearBadgeForPackage(c: Context, pkg: String) {
+            ensureLoaded(c)
+            ledger.clearPackage(pkg)
+            persistCounts(c)
+            onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
+        }
+
+        fun clearAllBadges(c: Context) {
+            ensureLoaded(c)
+            ledger.clearAll()
+            persistCounts(c)
+            onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
         }
 
         fun getActiveControllers(c: Context): List<MediaController> {
@@ -218,37 +359,98 @@ class MediaListenerService : NotificationListenerService() {
         }
     }
 
-    private fun notifyBadgesChanged() {
-        getNotificationCounts()
+    private fun syncActiveAndNotify() {
+        ensureLoaded(this)
+        try {
+            val active = activeNotifications
+            if (active != null) {
+                ledger.recordActiveEntries(active.map { sbnToEntry(it) })
+                persistCounts(this)
+            }
+        } catch (e: Exception) {}
         onBadgesUpdated?.let { cb ->
             mainHandler.post { cb() }
         }
     }
 
+    private fun registerBadgeBroadcastReceiver() {
+        if (badgeReceiver != null) return
+        val filter = IntentFilter().apply {
+            addAction("android.intent.action.BADGE_COUNT_UPDATE")
+            addAction("com.sonyericsson.home.action.UPDATE_BADGE")
+            addAction("com.htc.launcher.action.UPDATE_SHORTCUT")
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                val pkg = intent.getStringExtra("badge_count_package_name")
+                    ?: intent.getStringExtra("com.sonyericsson.home.intent.extra.badge.PACKAGE_NAME")
+                    ?: return
+                val count = when {
+                    intent.hasExtra("badge_count") -> intent.getIntExtra("badge_count", -1)
+                    intent.hasExtra("com.sonyericsson.home.intent.extra.badge.MESSAGE") -> {
+                        intent.getStringExtra("com.sonyericsson.home.intent.extra.badge.MESSAGE")?.toIntOrNull() ?: -1
+                    }
+                    intent.hasExtra("count") -> intent.getIntExtra("count", -1)
+                    else -> -1
+                }
+                if (count >= 0) {
+                    ensureLoaded(context)
+                    ledger.setExternalBadgeCount(pkg, count)
+                    persistCounts(context)
+                    onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
+                }
+            }
+        }
+        badgeReceiver = receiver
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(receiver, filter)
+            }
+        } catch (e: Exception) {}
+    }
+
     override fun onListenerConnected() {
         super.onListenerConnected()
         instance = this
-        notifyBadgesChanged()
+        ensureLoaded(this)
+        registerBadgeBroadcastReceiver()
+        syncActiveAndNotify()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         super.onNotificationPosted(sbn)
-        notifyBadgesChanged()
+        if (sbn != null) {
+            ensureLoaded(this)
+            ledger.recordActiveEntries(listOf(sbnToEntry(sbn)))
+            persistCounts(this)
+        }
+        syncActiveAndNotify()
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
-        super.onNotificationRemoved(sbn)
-        notifyBadgesChanged()
+    override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
+        if (sbn != null) {
+            ensureLoaded(this)
+            val entry = sbnToEntry(sbn)
+            ledger.onRemoved(entry.packageName, entry.key, reason)
+            persistCounts(this)
+            onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
+        }
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         if (instance == this) instance = null
-        cachedBadges.clear()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        badgeReceiver?.let {
+            try { unregisterReceiver(it) } catch (e: Exception) {}
+        }
+        badgeReceiver = null
         if (instance == this) instance = null
     }
 }

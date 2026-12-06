@@ -256,4 +256,46 @@ class StreakTest {
         val counts = MediaListenerService.computeBadgeCounts(entries)
         assertEquals(111, counts["com.snapchat.android"])
     }
+
+    @Test fun unseenBadgeLedgerPreservesCountsWhenShadeClearedUntilAppOpened() {
+        val ledger = UnseenBadgeLedger()
+
+        // 1. 31 Snapchat notifications and 2 WhatsApp notifications arrive
+        val initialEntries = (1..31).map { i ->
+            NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_$i")
+        } + listOf(
+            NotifSummaryEntry("com.whatsapp", 0, false, false, key = "wa_1"),
+            NotifSummaryEntry("com.whatsapp", 0, false, false, key = "wa_2")
+        )
+        ledger.recordActiveEntries(initialEntries)
+        assertEquals(31, ledger.snapshotCounts()["com.snapchat.android"])
+        assertEquals(2, ledger.snapshotCounts()["com.whatsapp"])
+
+        // 2. User swipes/clears all notifications from notification shade (REASON_CANCEL_ALL = 3)
+        for (i in 1..31) {
+            ledger.onRemoved("com.snapchat.android", "snap_$i", android.service.notification.NotificationListenerService.REASON_CANCEL_ALL)
+        }
+        ledger.onRemoved("com.whatsapp", "wa_1", android.service.notification.NotificationListenerService.REASON_CANCEL)
+        ledger.onRemoved("com.whatsapp", "wa_2", android.service.notification.NotificationListenerService.REASON_CANCEL)
+
+        // Unseen counts MUST remain visible!
+        assertEquals(31, ledger.snapshotCounts()["com.snapchat.android"])
+        assertEquals(2, ledger.snapshotCounts()["com.whatsapp"])
+
+        // 3. 2 new notifications arrive for Snapchat (even reusing key snap_1 after swipe)
+        ledger.recordActiveEntries(listOf(
+            NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_1"),
+            NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_32")
+        ))
+        assertEquals(33, ledger.snapshotCounts()["com.snapchat.android"])
+
+        // 4. User taps WhatsApp notification -> clears WhatsApp only
+        ledger.onRemoved("com.whatsapp", "wa_1", android.service.notification.NotificationListenerService.REASON_CLICK)
+        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.whatsapp"))
+        assertEquals(33, ledger.snapshotCounts()["com.snapchat.android"])
+
+        // 5. User taps Snapchat on QuickDial -> clears Snapchat
+        ledger.clearPackage("com.snapchat.android")
+        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.snapchat.android"))
+    }
 }

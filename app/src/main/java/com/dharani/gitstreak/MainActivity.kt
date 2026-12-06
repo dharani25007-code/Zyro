@@ -602,7 +602,7 @@ class MainActivity : Activity() {
     private fun updateMediaAccessButton(btnMediaAccess: Button?) {
         if (MediaHelper.isNotificationAccessGranted(this)) {
             MediaHelper.ensureNotificationListenerBound(this)
-            val counts = MediaListenerService.getNotificationCounts()
+            val counts = MediaListenerService.getNotificationCounts(this)
             val activeApps = counts.size
             val totalNotifs = counts.values.sum()
             btnMediaAccess?.text = if (activeApps > 0) {
