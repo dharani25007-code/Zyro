@@ -257,44 +257,76 @@ class StreakTest {
         assertEquals(111, counts["com.snapchat.android"])
     }
 
-    @Test fun unseenBadgeLedgerPreservesCountsWhenShadeClearedUntilAppOpened() {
+    @Test fun unseenBadgeLedgerPreservesCountsWithoutInflationOrResetPast200() {
         val ledger = UnseenBadgeLedger()
 
-        // 1. 31 Snapchat notifications and 2 WhatsApp notifications arrive
-        val initialEntries = (1..31).map { i ->
+        // 1. 113 Snapchat notifications and 4 Instagram notifications arrive
+        val snapEntries = (1..113).map { i ->
             NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_$i")
-        } + listOf(
-            NotifSummaryEntry("com.whatsapp", 0, false, false, key = "wa_1"),
-            NotifSummaryEntry("com.whatsapp", 0, false, false, key = "wa_2")
-        )
-        ledger.recordActiveEntries(initialEntries)
-        assertEquals(31, ledger.snapshotCounts()["com.snapchat.android"])
-        assertEquals(2, ledger.snapshotCounts()["com.whatsapp"])
-
-        // 2. User swipes/clears all notifications from notification shade (REASON_CANCEL_ALL = 3)
-        for (i in 1..31) {
-            ledger.onRemoved("com.snapchat.android", "snap_$i", android.service.notification.NotificationListenerService.REASON_CANCEL_ALL)
         }
-        ledger.onRemoved("com.whatsapp", "wa_1", android.service.notification.NotificationListenerService.REASON_CANCEL)
-        ledger.onRemoved("com.whatsapp", "wa_2", android.service.notification.NotificationListenerService.REASON_CANCEL)
+        val igEntries = (1..4).map { i ->
+            NotifSummaryEntry("com.instagram.android", 0, false, false, key = "ig_$i")
+        }
+        val combined = snapEntries + igEntries
 
-        // Unseen counts MUST remain visible!
-        assertEquals(31, ledger.snapshotCounts()["com.snapchat.android"])
-        assertEquals(2, ledger.snapshotCounts()["com.whatsapp"])
+        // Syncing repeatedly (e.g., across process restarts / rebinds) NEVER inflates 113 -> 190
+        repeat(5) {
+            ledger.syncActiveSnapshot(combined)
+        }
+        assertEquals(113, ledger.snapshotCounts()["com.snapchat.android"])
+        assertEquals(4, ledger.snapshotCounts()["com.instagram.android"])
 
-        // 3. 2 new notifications arrive for Snapchat (even reusing key snap_1 after swipe)
-        ledger.recordActiveEntries(listOf(
-            NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_1"),
-            NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_32")
-        ))
-        assertEquals(33, ledger.snapshotCounts()["com.snapchat.android"])
+        // 2. User taps Clear All in notification shade -> active becomes empty, banked keeps 113 & 4
+        ledger.onRemoved(
+            "com.snapchat.android",
+            "snap_1",
+            android.service.notification.NotificationListenerService.REASON_CANCEL_ALL,
+            igEntries // only IG left for a split second
+        )
+        ledger.onRemoved(
+            "com.instagram.android",
+            "ig_1",
+            android.service.notification.NotificationListenerService.REASON_CANCEL_ALL,
+            emptyList()
+        )
+        // Remaining 112 callbacks during Clear All must NOT over-bank
+        for (i in 2..113) {
+            ledger.onRemoved(
+                "com.snapchat.android",
+                "snap_$i",
+                android.service.notification.NotificationListenerService.REASON_CANCEL_ALL,
+                emptyList()
+            )
+        }
+        assertEquals(113, ledger.snapshotCounts()["com.snapchat.android"])
+        assertEquals(4, ledger.snapshotCounts()["com.instagram.android"])
 
-        // 4. User taps WhatsApp notification -> clears WhatsApp only
-        ledger.onRemoved("com.whatsapp", "wa_1", android.service.notification.NotificationListenerService.REASON_CLICK)
-        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.whatsapp"))
-        assertEquals(33, ledger.snapshotCounts()["com.snapchat.android"])
+        // 3. 90 more Snapchat alerts arrive (total 203 > 199) and app sends REASON_APP_CANCEL_ALL pruning
+        val moreSnap = (200..289).map { i ->
+            NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_$i")
+        }
+        ledger.syncActiveSnapshot(moreSnap)
+        assertEquals(203, ledger.snapshotCounts()["com.snapchat.android"])
 
-        // 5. User taps Snapchat on QuickDial -> clears Snapchat
+        // Background REASON_APP_CANCEL_ALL must NOT wipe banked unseen count past 199 back to 0
+        ledger.onRemoved(
+            "com.snapchat.android",
+            "snap_200",
+            android.service.notification.NotificationListenerService.REASON_APP_CANCEL_ALL,
+            emptyList()
+        )
+        assertEquals(113, ledger.snapshotCounts()["com.snapchat.android"])
+
+        // 4. User taps Instagram notification -> clears Instagram only
+        ledger.onRemoved(
+            "com.instagram.android",
+            "ig_1",
+            android.service.notification.NotificationListenerService.REASON_CLICK,
+            emptyList()
+        )
+        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.instagram.android"))
+
+        // 5. User taps Snapchat on QuickDial -> clears Snapchat cleanly
         ledger.clearPackage("com.snapchat.android")
         org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.snapchat.android"))
     }

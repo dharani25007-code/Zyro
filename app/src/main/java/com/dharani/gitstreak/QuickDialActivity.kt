@@ -320,6 +320,9 @@ class QuickDialActivity : Activity() {
                     textSize = 9.5f
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
+                    maxLines = 1
+                    isSingleLine = true
+                    includeFontPadding = false
                     minWidth = badgeMinWidth
                     setPadding(badgeHPad, 0, badgeHPad, 0)
                     visibility = View.GONE
