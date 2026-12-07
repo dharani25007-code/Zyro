@@ -103,19 +103,24 @@ object Renderer {
         val th = theme.primary
         val pt = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 
-        // Card background gradient
+        // Card background clipped cleanly to exact 44f rounded silhouette
+        val cardRect = RectF(0f, 0f, w.toFloat(), h.toFloat())
+        val cardPath = Path().apply { addRoundRect(cardRect, 44f, 44f, Path.Direction.CW) }
+        cv.save()
+        cv.clipPath(cardPath)
+
         pt.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), theme.bgStart, theme.bgEnd, Shader.TileMode.CLAMP)
-        cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 44f, 44f, pt)
+        cv.drawRoundRect(cardRect, 44f, 44f, pt)
         pt.shader = null
 
-        // Futuristic HUD Telemetry Grid & Corner Reticle Brackets
+        // Futuristic HUD Telemetry Grid & Concentric Curved Corner Accents
         drawHudBackgroundGrid(cv, w.toFloat(), h.toFloat(), th, theme.secondary)
 
-        // Glowing Cyber-Glass Outer Border
+        // Glowing Cyber-Glass Outer Border (concentric 42.5f inside 44f card edge)
         pt.style = Paint.Style.STROKE
-        pt.strokeWidth = 2.2f
-        pt.color = Color.argb(140, Color.red(th), Color.green(th), Color.blue(th))
-        cv.drawRoundRect(RectF(1.5f, 1.5f, w - 1.5f, h - 1.5f), 44f, 44f, pt)
+        pt.strokeWidth = 2.4f
+        pt.color = Color.argb(145, Color.red(th), Color.green(th), Color.blue(th))
+        cv.drawRoundRect(RectF(1.5f, 1.5f, w - 1.5f, h - 1.5f), 42.5f, 42.5f, pt)
         pt.style = Paint.Style.FILL
         pt.color = Color.WHITE
 
@@ -233,13 +238,14 @@ object Renderer {
             val swayX = pose.swayX
             val actionType = pose.actionType
 
-            // Big character dimensions filling left half (clean, bright, prominent)
+            // Cleanly center character in left panel [16f..360f] and anchor to ground plane 420f
             val maxH = 345f
-            val maxW = 340f
+            val maxW = 344f
             val baseScale = Math.min(maxW / charBmp.width.toFloat(), maxH / charBmp.height.toFloat())
             val charW = charBmp.width * baseScale * stretchX
             val charH = charBmp.height * baseScale * stretchY
-            val charX = (32f + (340f - charW) / 2f + swayX).coerceAtLeast(24f)
+            val panelCenterX = 188f
+            val charX = (panelCenterX - charW / 2f + swayX).coerceIn(14f, (362f - charW).coerceAtLeast(14f))
             val charY = 55f + (365f - charH) + bounceOffset
 
             // 1. Futuristic Orbital Data-Halo Aura Behind Character
@@ -469,6 +475,7 @@ object Renderer {
         cv.drawText(statsLine, x0 + 22f, 380f, pt)
 
         pt.clearShadowLayer()
+        cv.restore()
         return bmp
     }
 
@@ -860,27 +867,24 @@ object Renderer {
             gy += 44f
         }
 
-        // Subtle futuristic telemetry corner brackets
+        // Smooth curved HUD corner reticle arcs nested cleanly inside the 44f rounded border
         val brkPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 2.4f
             strokeCap = Paint.Cap.ROUND
-            color = Color.argb(165, Color.red(secondary), Color.green(secondary), Color.blue(secondary))
+            color = Color.argb(175, Color.red(secondary), Color.green(secondary), Color.blue(secondary))
         }
-        val pad = 16f
-        val len = 20f
-        // Top-left
-        cv.drawLine(pad, pad, pad + len, pad, brkPt)
-        cv.drawLine(pad, pad, pad, pad + len, brkPt)
-        // Top-right
-        cv.drawLine(w - pad - len, pad, w - pad, pad, brkPt)
-        cv.drawLine(w - pad, pad, w - pad, pad + len, brkPt)
-        // Bottom-left
-        cv.drawLine(pad, h - pad, pad + len, h - pad, brkPt)
-        cv.drawLine(pad, h - pad - len, pad, h - pad, brkPt)
-        // Bottom-right
-        cv.drawLine(w - pad - len, h - pad, w - pad, h - pad, brkPt)
-        cv.drawLine(w - pad, h - pad - len, w - pad, h - pad, brkPt)
+        val inset = 11f
+        val r = 33f
+        val d = r * 2f
+        // Top-left curved arc
+        cv.drawArc(RectF(inset, inset, inset + d, inset + d), 192f, 66f, false, brkPt)
+        // Top-right curved arc
+        cv.drawArc(RectF(w - inset - d, inset, w - inset, inset + d), 282f, 66f, false, brkPt)
+        // Bottom-right curved arc
+        cv.drawArc(RectF(w - inset - d, h - inset - d, w - inset, h - inset), 12f, 66f, false, brkPt)
+        // Bottom-left curved arc
+        cv.drawArc(RectF(inset, h - inset - d, inset + d, h - inset), 102f, 66f, false, brkPt)
 
         // Subtle vertical HUD divider between companion & telemetry matrix
         val divPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
