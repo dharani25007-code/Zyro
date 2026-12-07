@@ -28,9 +28,7 @@ object Renderer {
         CharDef("raccoon", "🦝 Neon Cyber Raccoon", R.drawable.char_raccoon),
         CharDef("shiba", "🐕 Cyber Shiba Dev", R.drawable.char_shiba),
         CharDef("mouse", "🐭 Matrix Tech Mouse", R.drawable.char_mouse),
-        CharDef("garfield_3d", "🐱 Holo Garfield Dev", R.drawable.char_garfield_3d),
         CharDef("dragon", "🐉 Cyber Baby Dragon", R.drawable.char_dragon),
-        CharDef("otter", "🦦 Holo Cyber Otter", R.drawable.char_otter),
         CharDef("robot", "🤖 Android Unit-Z", R.drawable.char_robot),
         CharDef("doraemon", "🔔 Future Doraemon", R.drawable.char_doraemon),
         CharDef("dexter", "🔬 Quantum Dexter", R.drawable.char_dexter),
@@ -87,8 +85,8 @@ object Renderer {
         "mickey" -> "mouse"
         "mrbean" -> "panda"
         "pikachu" -> "pika_3d"
-        "garfield" -> "garfield_3d"
-        "cat" -> "tom"
+        "garfield", "garfield_3d", "cat" -> "tom"
+        "otter" -> "robot"
         "fox" -> "fox_coding"
         else -> mascot
     }
