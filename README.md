@@ -78,7 +78,7 @@ Unlike standard Android launcher listeners that lose notification badges the mom
 - **Cyber-HUD Desktop Canvas**:
   - Subtle background telemetry grid, corner reticle brackets (`┌ ┐ └ ┘`), glowing divider, **Zyro Orbital-Z Emblem**, LED-socket heatmap cells with bloom highlights, and bottom telemetry strip (`● 14D STREAK // 3 COMMITS TODAY`).
 - **Holographic Companions**:
-  - **13 Futuristic Companions + Minimal HUD Mode**: *Cyber Pikachu, Neon Coding Fox, Holo Cyber Panda, Neon Cyber Raccoon, Cyber Shiba Dev, Matrix Tech Mouse, Holo Garfield Dev, Cyber Baby Dragon, Holo Cyber Otter, Android Unit-Z, Future Doraemon, Quantum Dexter, Cyber Cat Tom*.
+  - **11 Futuristic Companions + Minimal HUD Mode**: *Cyber Pikachu, Neon Coding Fox, Holo Cyber Panda, Neon Cyber Raccoon, Cyber Shiba Dev, Matrix Tech Mouse, Cyber Baby Dragon, Android Unit-Z, Future Doraemon, Quantum Dexter, Cyber Cat Tom*.
   - Each unit features a rotating **AR orbital data-halo**, a pulsing **levitating cyber holo-pedestal**, laptop keystroke glow, and **Cyber-Glass HUD status pills**.
   - **5 Interactive Tap Routines**: `💃 Dance Break ➜ 🎤 Singing Rockstar ➜ ⚡ Turbo Coding ➜ 🚀 Super Leap ➜ ☕ Coffee Recharge`.
 
