@@ -22,20 +22,20 @@ data class CharDef(
 
 object Renderer {
     val CHARACTERS = listOf(
-        CharDef("pika_3d", "⚡ 3D Coding Pikachu", R.drawable.char_pikachu_3d),
-        CharDef("fox_coding", "🦊 3D Coding Fox", R.drawable.char_fox_coding),
-        CharDef("panda", "🐼 3D Cyber Panda", R.drawable.char_panda),
-        CharDef("raccoon", "🦝 3D Cyber Raccoon Dev", R.drawable.char_raccoon),
-        CharDef("shiba", "🐕 3D Shiba Inu Dev", R.drawable.char_shiba),
-        CharDef("mouse", "🐭 3D Tech Mouse", R.drawable.char_mouse),
-        CharDef("garfield_3d", "🐱 3D Programmer Garfield", R.drawable.char_garfield_3d),
-        CharDef("dragon", "🐉 3D Baby Dragon Dev", R.drawable.char_dragon),
-        CharDef("otter", "🦦 3D Cyber Otter Coder", R.drawable.char_otter),
-        CharDef("robot", "🤖 3D Cyber Android Coder", R.drawable.char_robot),
-        CharDef("doraemon", "🔔 3D Doraemon Coder", R.drawable.char_doraemon),
-        CharDef("dexter", "🔬 3D Dexter Genius Coder", R.drawable.char_dexter),
-        CharDef("tom", "🐱 3D Cyber Cat", R.drawable.char_tom),
-        CharDef("none", "🚫 Minimalist (No Character)", 0)
+        CharDef("pika_3d", "⚡ Cyber Pikachu", R.drawable.char_pikachu_3d),
+        CharDef("fox_coding", "🦊 Neon Coding Fox", R.drawable.char_fox_coding),
+        CharDef("panda", "🐼 Holo Cyber Panda", R.drawable.char_panda),
+        CharDef("raccoon", "🦝 Neon Cyber Raccoon", R.drawable.char_raccoon),
+        CharDef("shiba", "🐕 Cyber Shiba Dev", R.drawable.char_shiba),
+        CharDef("mouse", "🐭 Matrix Tech Mouse", R.drawable.char_mouse),
+        CharDef("garfield_3d", "🐱 Holo Garfield Dev", R.drawable.char_garfield_3d),
+        CharDef("dragon", "🐉 Cyber Baby Dragon", R.drawable.char_dragon),
+        CharDef("otter", "🦦 Holo Cyber Otter", R.drawable.char_otter),
+        CharDef("robot", "🤖 Android Unit-Z", R.drawable.char_robot),
+        CharDef("doraemon", "🔔 Future Doraemon", R.drawable.char_doraemon),
+        CharDef("dexter", "🔬 Quantum Dexter", R.drawable.char_dexter),
+        CharDef("tom", "🐱 Cyber Cat Tom", R.drawable.char_tom),
+        CharDef("none", "🚫 Minimal HUD (No Character)", 0)
     )
 
     val THEMES = listOf(
@@ -105,14 +105,17 @@ object Renderer {
 
         // Card background gradient
         pt.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), theme.bgStart, theme.bgEnd, Shader.TileMode.CLAMP)
-        cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 48f, 48f, pt)
+        cv.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 44f, 44f, pt)
         pt.shader = null
 
-        // Sleek subtle border matching GitHub dark theme
+        // Futuristic HUD Telemetry Grid & Corner Reticle Brackets
+        drawHudBackgroundGrid(cv, w.toFloat(), h.toFloat(), th, theme.secondary)
+
+        // Glowing Cyber-Glass Outer Border
         pt.style = Paint.Style.STROKE
-        pt.strokeWidth = 2.0f
-        pt.color = Color.argb(180, 48, 54, 61)
-        cv.drawRoundRect(RectF(1.0f, 1.0f, w - 1.0f, h - 1.0f), 48f, 48f, pt)
+        pt.strokeWidth = 2.2f
+        pt.color = Color.argb(140, Color.red(th), Color.green(th), Color.blue(th))
+        cv.drawRoundRect(RectF(1.5f, 1.5f, w - 1.5f, h - 1.5f), 44f, 44f, pt)
         pt.style = Paint.Style.FILL
         pt.color = Color.WHITE
 
@@ -239,25 +242,34 @@ object Renderer {
             val charX = (32f + (340f - charW) / 2f + swayX).coerceAtLeast(24f)
             val charY = 55f + (365f - charH) + bounceOffset
 
-            // 1. Subtle Clean Vignette Glow (smooth, no murky blotches)
-            val glowColor = if (isDoneToday) 0xFFFFB703.toInt() else th
-            val glowAlpha = if (isDoneToday) 35 else 20
+            // 1. Futuristic Orbital Data-Halo Aura Behind Character
+            val glowColor = when {
+                isUrgent -> 0xFFFF3B30.toInt()
+                isDoneToday -> 0xFF56D364.toInt()
+                else -> th
+            }
+            val glowAlpha = if (isDoneToday) 42 else 28
+            val auraCX = charX + charW / 2f
+            val auraCY = charY + charH * 0.45f
             val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
-                    charX + charW / 2f, charY + charH * 0.45f, charW * 0.85f,
+                    auraCX, auraCY, charW * 0.82f,
                     Color.argb(glowAlpha, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
                     Color.TRANSPARENT,
                     Shader.TileMode.CLAMP
                 )
             }
-            cv.drawCircle(charX + charW / 2f, charY + charH * 0.45f, charW * 0.85f, glowPaint)
+            cv.drawCircle(auraCX, auraCY, charW * 0.82f, glowPaint)
+            drawCharHoloAura(cv, auraCX, auraCY, charW * 0.46f, now, glowColor, theme.secondary)
 
-            // 2. Realistic 3D Multi-Layer Ground Contact Shadow (Directly anchored to desk base)
+            // 2. Realistic 3D Contact Shadow + Levitating Cyber Holo-Pedestal Rings
             val floorCY = charY + charH - 6f
             val shadowCX = charX + charW / 2f
             val jumpFactor = (1f - (bounceOffset / -36f) * 0.45f).coerceIn(0.40f, 1.20f)
             val shadowRadiusX = charW * 0.44f * jumpFactor
             val shadowRadiusY = 16f * jumpFactor
+
+            drawHoloPedestal(cv, shadowCX, floorCY, charW * 0.47f, glowColor, theme.secondary, now)
 
             // Layer A: Wide Soft Diffused Ambient Floor Shadow
             cv.save()
@@ -345,98 +357,116 @@ object Renderer {
             }
 
             // ==========================================
-            // RIGHT HALF: Streak Count Above Graph
+            // RIGHT HALF: Zyro Core Emblem & Streak HUD
             // ==========================================
-            flame(cv, x0, 28f, theme, 0.66f)
+            drawZyroEmblem(cv, x0 + 26f, 56f, 24f, th, theme.secondary)
 
             pt.color = Color.WHITE
             pt.typeface = FONT_BOLD
-            pt.textSize = 58f
-            pt.setShadowLayer(5f, 0f, 2f, Color.argb(180, 0, 0, 0))
+            pt.textSize = 56f
+            pt.setShadowLayer(6f, 0f, 2f, Color.argb(180, 0, 0, 0))
             val streakStr = st.streak.toString()
-            cv.drawText(streakStr, x0 + 68f, 78f, pt)
+            cv.drawText(streakStr, x0 + 64f, 77f, pt)
 
             val streakNumWidth = pt.measureText(streakStr)
             pt.typeface = FONT_BOLD
-            pt.textSize = 23f
-            pt.color = Color.argb(230, 255, 255, 255)
-            val bestText = if (st.longestStreak > 0) "DAY STREAK  •  BEST ${st.longestStreak}d" else "DAY STREAK"
-            cv.drawText(bestText, x0 + 78f + streakNumWidth, 74f, pt)
+            pt.textSize = 20f
+            pt.color = Color.argb(235, 220, 238, 255)
+            val bestText = if (st.longestStreak > 0) "DAY STREAK  //  BEST ${st.longestStreak}d" else "DAY STREAK"
+            cv.drawText(bestText, x0 + 76f + streakNumWidth, 65f, pt)
+
+            pt.textSize = 13f
+            pt.color = Color.argb(190, Color.red(theme.secondary), Color.green(theme.secondary), Color.blue(theme.secondary))
+            cv.drawText("ZYRO HUD // TAP CHART FOR ORBITAL DIAL", x0 + 76f + streakNumWidth, 86f, pt)
 
         } else {
             // ==========================================
-            // MINIMALIST MODE (No Character)
+            // MINIMALIST HUD MODE (No Character)
             // ==========================================
-            flame(cv, 60f, 115f, theme, 1.4f)
+            drawZyroEmblem(cv, 108f, 175f, 44f, th, theme.secondary)
 
             pt.color = Color.WHITE
             pt.typeface = FONT_BOLD
-            pt.textSize = 120f
+            pt.textSize = 116f
             pt.setShadowLayer(6f, 0f, 3f, Color.argb(180, 0, 0, 0))
-            cv.drawText(st.streak.toString(), 200f, 240f, pt)
+            cv.drawText(st.streak.toString(), 180f, 215f, pt)
 
             pt.typeface = FONT_BOLD
-            pt.textSize = 24f
-            pt.color = Color.argb(230, 255, 255, 255)
-            val bestText = if (st.longestStreak > 0) "DAY STREAK  •  BEST ${st.longestStreak}d" else "DAY STREAK"
-            cv.drawText(bestText, 62f, 305f, pt)
+            pt.textSize = 22f
+            pt.color = Color.argb(230, 220, 238, 255)
+            val bestText = if (st.longestStreak > 0) "DAY STREAK  //  BEST ${st.longestStreak}d" else "DAY STREAK"
+            cv.drawText(bestText, 62f, 295f, pt)
 
             // Header above graph in minimalist mode
             pt.typeface = FONT_BOLD
-            pt.textSize = 24f
-            pt.color = Color.argb(230, 255, 255, 255)
-            val headerText = "GitHub Contribution Activity"
+            pt.textSize = 22f
+            pt.color = Color.argb(230, 220, 238, 255)
+            val headerText = "ZYRO TELEMETRY // COMMIT MATRIX"
             cv.drawText(headerText, x0, 78f, pt)
         }
 
         // ==========================================
-        // 18-WEEK CONTRIBUTION HEATMAP GRAPH
+        // 18-WEEK FUTURISTIC MATRIX HEATMAP
         // ==========================================
         pt.clearShadowLayer()
         val today = LocalDate.now()
         val dow = today.dayOfWeek.value % 7
         val start = today.minusDays((dow + 7 * (cols - 1)).toLong())
-        val alpha = intArrayOf(35, 110, 160, 210, 255)
+        val alpha = intArrayOf(35, 115, 165, 215, 255)
 
         for (col in 0 until cols) for (row in 0..6) {
             val date = start.plusDays((col * 7 + row).toLong())
             if (date.isAfter(today)) continue
             val lv = st.data[date.toString()] ?: 0
-            pt.style = Paint.Style.FILL
-            pt.color = if (lv == 0) Color.argb(160, 22, 27, 34) else {
-                val base = if (lv == 4) mix(th, Color.WHITE, 0.25f) else th
-                Color.argb(alpha[lv], Color.red(base), Color.green(base), Color.blue(base))
-            }
             val r = RectF(x0 + col * (cell + gap), y0 + row * (cell + gap), x0 + col * (cell + gap) + cell, y0 + row * (cell + gap) + cell)
-            cv.drawRoundRect(r, 5f, 5f, pt)
+            pt.style = Paint.Style.FILL
+            if (lv == 0) {
+                pt.color = Color.argb(165, 11, 18, 30)
+                cv.drawRoundRect(r, 5f, 5f, pt)
+                pt.style = Paint.Style.STROKE
+                pt.strokeWidth = 1.1f
+                pt.color = Color.argb(75, 88, 166, 255)
+                cv.drawRoundRect(r, 5f, 5f, pt)
+            } else {
+                val base = if (lv == 4) mix(th, Color.WHITE, 0.28f) else th
+                if (lv >= 3) {
+                    pt.color = Color.argb(45, Color.red(base), Color.green(base), Color.blue(base))
+                    cv.drawRoundRect(RectF(r.left - 2f, r.top - 2f, r.right + 2f, r.bottom + 2f), 6f, 6f, pt)
+                }
+                pt.color = Color.argb(alpha[lv], Color.red(base), Color.green(base), Color.blue(base))
+                cv.drawRoundRect(r, 5f, 5f, pt)
+            }
 
             if (date == today) {
-                pt.style = Paint.Style.STROKE; pt.strokeWidth = 3f; pt.color = Color.WHITE
+                pt.style = Paint.Style.STROKE; pt.strokeWidth = 2.6f; pt.color = Color.WHITE
                 cv.drawRoundRect(r, 5f, 5f, pt)
             }
         }
 
         // ==========================================
-        // STATS & TODAY'S COMMITS BELOW THE CHART
-        // Clean sans-serif, no "this week", dynamic scaling
+        // BOTTOM HUD TELEMETRY READOUT
         // ==========================================
         pt.style = Paint.Style.FILL
         pt.setShadowLayer(4f, 0f, 2f, Color.argb(170, 0, 0, 0))
 
-        val todayStr = if (st.todayCommits > 0) "${st.todayCommits} ${if (st.todayCommits == 1) "commit" else "commits"} today" else "0 commits today"
-        val streakLabel = "${st.streak} day streak"
-        val statsLine = "🔥 $streakLabel  •  $todayStr"
+        val dotColor = if (st.todayCommits > 0) 0xFF56D364.toInt() else 0xFF58A6FF.toInt()
+        pt.color = dotColor
+        cv.drawCircle(x0 + 8f, 372f, 6f, pt)
+
+        val todayStr = if (st.todayCommits > 0) "${st.todayCommits} ${if (st.todayCommits == 1) "COMMIT" else "COMMITS"} TODAY" else "0 COMMITS TODAY"
+        val streakLabel = "${st.streak}D STREAK"
+        val statsLine = "$streakLabel  //  $todayStr"
 
         pt.typeface = FONT_BOLD
-        var fontSize = 24f
+        var fontSize = 21f
         pt.textSize = fontSize
-        val maxAvailableWidth = (w - x0 - 36f).coerceAtLeast(200f)
-        while (pt.measureText(statsLine) > maxAvailableWidth && fontSize > 16f) {
+        val maxAvailableWidth = (w - x0 - 52f).coerceAtLeast(190f)
+        while (pt.measureText(statsLine) > maxAvailableWidth && fontSize > 14f) {
             fontSize -= 1f
             pt.textSize = fontSize
         }
-        pt.color = Color.WHITE
-        cv.drawText(statsLine, x0, 380f, pt)
+        pt.color = Color.argb(240, 230, 240, 255)
+        cv.drawText(statsLine, x0 + 22f, 380f, pt)
 
         pt.clearShadowLayer()
         return bmp
@@ -765,27 +795,32 @@ object Renderer {
         }
         cv.drawRoundRect(RectF(left, top + 3f, right, bottom + 3f), cornerR, cornerR, shadowPaint)
 
-        // Bubble fill with vibrant, crystal-clear gradient
-        val (fillStart, fillEnd) = when {
-            actionType.startsWith("dance") -> 0xFF7C3AED.toInt() to 0xFF6D28D9.toInt() // Party purple
-            actionType == "sing" -> 0xFF0284C7.toInt() to 0xFF0369A1.toInt()           // Rockstar blue
-            actionType == "turbo" -> 0xFFEA580C.toInt() to 0xFFC2410C.toInt()          // Burning turbo orange
-            actionType == "coffee" -> 0xFFB45309.toInt() to 0xFF92400E.toInt()         // Warm amber coffee
-            actionType == "leap" -> 0xFF16A34A.toInt() to 0xFF15803D.toInt()           // Vibrant green leap
-            isUrgent -> 0xFFDC2626.toInt() to 0xFFB91C1C.toInt()                       // Bright alert red
-            isDone -> 0xFF16A34A.toInt() to 0xFF15803D.toInt()                         // Emerald safe
-            else -> 0xFF1F2937.toInt() to 0xFF111827.toInt()                           // Sleek dark pill
+        // Bubble fill with sleek futuristic dark cyber-glass + glowing neon border
+        val neonAccent = when {
+            actionType.startsWith("dance") -> 0xFFA855F7.toInt()
+            actionType == "sing" -> 0xFF00F0FF.toInt()
+            actionType == "turbo" -> 0xFFFF8A00.toInt()
+            actionType == "coffee" -> 0xFFFFB703.toInt()
+            actionType == "leap" -> 0xFF56D364.toInt()
+            isUrgent -> 0xFFFF3B30.toInt()
+            isDone -> 0xFF56D364.toInt()
+            else -> 0xFF58A6FF.toInt()
         }
         val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(left, top, right, bottom, fillStart, fillEnd, Shader.TileMode.CLAMP)
+            shader = LinearGradient(
+                left, top, right, bottom,
+                0xEB09121F.toInt(),
+                mix(neonAccent, 0xFF070C14.toInt(), 0.78f) or (0xEB shl 24),
+                Shader.TileMode.CLAMP
+            )
         }
         cv.drawRoundRect(RectF(left, top, right, bottom), cornerR, cornerR, bubblePaint)
 
-        // Bubble crisp border
+        // Bubble glowing HUD neon border
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 2.0f
-            color = Color.argb(210, 255, 255, 255)
+            strokeWidth = 2.2f
+            color = Color.argb(230, Color.red(neonAccent), Color.green(neonAccent), Color.blue(neonAccent))
         }
         cv.drawRoundRect(RectF(left, top, right, bottom), cornerR, cornerR, borderPaint)
 
@@ -806,6 +841,135 @@ object Renderer {
         val textX = left + (bubbleW - tw) / 2f
         val textY = top + (bubbleH / 2f) - ((pt.descent() + pt.ascent()) / 2f)
         cv.drawText(text, textX, textY, pt)
+    }
+
+    private fun drawHudBackgroundGrid(cv: Canvas, w: Float, h: Float, primary: Int, secondary: Int) {
+        val gridPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1f
+            color = Color.argb(16, 88, 166, 255)
+        }
+        var gx = 44f
+        while (gx < w) {
+            cv.drawLine(gx, 0f, gx, h, gridPt)
+            gx += 44f
+        }
+        var gy = 44f
+        while (gy < h) {
+            cv.drawLine(0f, gy, w, gy, gridPt)
+            gy += 44f
+        }
+
+        // Subtle futuristic telemetry corner brackets
+        val brkPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2.4f
+            strokeCap = Paint.Cap.ROUND
+            color = Color.argb(165, Color.red(secondary), Color.green(secondary), Color.blue(secondary))
+        }
+        val pad = 16f
+        val len = 20f
+        // Top-left
+        cv.drawLine(pad, pad, pad + len, pad, brkPt)
+        cv.drawLine(pad, pad, pad, pad + len, brkPt)
+        // Top-right
+        cv.drawLine(w - pad - len, pad, w - pad, pad, brkPt)
+        cv.drawLine(w - pad, pad, w - pad, pad + len, brkPt)
+        // Bottom-left
+        cv.drawLine(pad, h - pad, pad + len, h - pad, brkPt)
+        cv.drawLine(pad, h - pad - len, pad, h - pad, brkPt)
+        // Bottom-right
+        cv.drawLine(w - pad - len, h - pad, w - pad, h - pad, brkPt)
+        cv.drawLine(w - pad, h - pad - len, w - pad, h - pad, brkPt)
+
+        // Subtle vertical HUD divider between companion & telemetry matrix
+        val divPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            strokeWidth = 1.4f
+            shader = LinearGradient(
+                368f, 36f, 368f, h - 36f,
+                intArrayOf(Color.TRANSPARENT, Color.argb(90, Color.red(primary), Color.green(primary), Color.blue(primary)), Color.TRANSPARENT),
+                null,
+                Shader.TileMode.CLAMP
+            )
+        }
+        cv.drawLine(368f, 36f, 368f, h - 36f, divPt)
+    }
+
+    private fun drawCharHoloAura(cv: Canvas, cx: Float, cy: Float, radius: Float, now: Long, primary: Int, secondary: Int) {
+        val rot = ((now / 45.0) % 360.0).toFloat()
+        val rect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+        val arcPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2.2f
+            strokeCap = Paint.Cap.ROUND
+        }
+        cv.save()
+        cv.rotate(rot, cx, cy)
+        arcPt.color = Color.argb(95, Color.red(primary), Color.green(primary), Color.blue(primary))
+        cv.drawArc(rect, 0f, 110f, false, arcPt)
+        cv.drawArc(rect, 180f, 95f, false, arcPt)
+
+        val innerR = radius * 0.80f
+        val innerRect = RectF(cx - innerR, cy - innerR, cx + innerR, cy + innerR)
+        arcPt.strokeWidth = 1.5f
+        arcPt.color = Color.argb(65, Color.red(secondary), Color.green(secondary), Color.blue(secondary))
+        cv.drawArc(innerRect, 45f, 75f, false, arcPt)
+        cv.drawArc(innerRect, 225f, 75f, false, arcPt)
+        cv.restore()
+    }
+
+    private fun drawHoloPedestal(cv: Canvas, cx: Float, cy: Float, rx: Float, primary: Int, secondary: Int, now: Long) {
+        val pulse = (0.75f + 0.25f * Math.sin(now / 500.0)).toFloat()
+        val ringPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2.0f
+            color = Color.argb((125 * pulse).toInt(), Color.red(secondary), Color.green(secondary), Color.blue(secondary))
+        }
+        cv.drawOval(RectF(cx - rx, cy - 11f, cx + rx, cy + 11f), ringPt)
+        ringPt.strokeWidth = 1.2f
+        ringPt.color = Color.argb((80 * pulse).toInt(), Color.red(primary), Color.green(primary), Color.blue(primary))
+        cv.drawOval(RectF(cx - rx * 1.15f, cy - 15f, cx + rx * 1.15f, cy + 15f), ringPt)
+    }
+
+    private fun drawZyroEmblem(cv: Canvas, cx: Float, cy: Float, radius: Float, primary: Int, secondary: Int) {
+        val bgPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = 0xCC0A1320.toInt()
+        }
+        cv.drawCircle(cx, cy, radius, bgPt)
+
+        val arcPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = radius * 0.16f
+            strokeCap = Paint.Cap.BUTT
+        }
+        val oval = RectF(cx - radius * 0.84f, cy - radius * 0.84f, cx + radius * 0.84f, cy + radius * 0.84f)
+        arcPt.color = primary
+        cv.drawArc(oval, -142f, 204f, false, arcPt)
+        arcPt.color = secondary
+        cv.drawArc(oval, 98f, 86f, false, arcPt)
+
+        val zW = radius * 0.44f
+        val zH = radius * 0.46f
+        val bar = radius * 0.16f
+        val zPath = Path().apply {
+            moveTo(cx - zW, cy - zH)
+            lineTo(cx + zW, cy - zH)
+            lineTo(cx + zW, cy - zH + bar)
+            lineTo(cx - zW * 0.35f, cy + zH - bar)
+            lineTo(cx + zW, cy + zH - bar)
+            lineTo(cx + zW, cy + zH)
+            lineTo(cx - zW, cy + zH)
+            lineTo(cx - zW, cy + zH - bar)
+            lineTo(cx + zW * 0.35f, cy - zH + bar)
+            lineTo(cx - zW, cy - zH + bar)
+            close()
+        }
+        val zPt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.WHITE
+        }
+        cv.drawPath(zPath, zPt)
     }
 
     data class ActionPose(
