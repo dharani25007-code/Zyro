@@ -427,24 +427,6 @@ object QuickDialHelper {
     }
 
     fun launchDialItem(c: Context, item: DialItem) {
-        if (item.isMusic) {
-            try {
-                val launch = item.launchIntent ?: c.packageManager.getLaunchIntentForPackage(item.packageName)?.apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                if (launch != null) {
-                    c.startActivity(launch)
-                }
-            } catch (e: Exception) {}
-            val appCtx = c.applicationContext
-            bgExecutor.execute {
-                try {
-                    MediaHelper.resumePlayback(appCtx)
-                } catch (e: Exception) {}
-            }
-            return
-        }
-
         val readyIntent = item.launchIntent
         if (readyIntent != null) {
             try {
@@ -486,12 +468,11 @@ object QuickDialHelper {
         val seen = mutableSetOf<String>()
 
         for (ri in resolveList) {
-            val pkg = ri.activityInfo.packageName
+            val pkg = ri.activityInfo?.packageName ?: continue
             if (pkg != c.packageName && !seen.contains(pkg)) {
                 seen.add(pkg)
-                val name = ri.loadLabel(pm).toString()
-                val icon = iconCache[pkg] ?: ri.loadIcon(pm)?.also { iconCache[pkg] = it }
-                result.add(InstalledAppItem(name, pkg, icon))
+                val name = try { ri.loadLabel(pm).toString() } catch (e: Exception) { pkg.substringAfterLast('.') }
+                result.add(InstalledAppItem(name, pkg, null))
             }
         }
         return result.sortedBy { it.name.lowercase() }
