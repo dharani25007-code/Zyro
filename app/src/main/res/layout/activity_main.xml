@@ -2,16 +2,16 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0D1117"
+    android:background="#05080F"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="18dp">
 
-        <!-- Top Header Bar -->
+        <!-- Zyro Command HUD Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -20,64 +20,82 @@
             android:paddingBottom="16dp">
 
             <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:src="@drawable/ic_zyro_logo"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="12dp"
                 android:contentDescription="Zyro Logo" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Zyro"
-                android:textColor="#FFFFFF"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ZYRO"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp"
+                    android:letterSpacing="0.14"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ORBITAL LAUNCHER // STREAK HUD"
+                    android:textColor="#58A6FF"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.08"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tv_header_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill_gray"
-                android:text="GitHub Pro"
-                android:textColor="#8B949E"
-                android:textSize="12sp"
+                android:background="@drawable/bg_hud_chip"
+                android:text="● STANDBY"
+                android:textColor="#56D364"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Live Widget Preview Card -->
+        <!-- 01. Live Holographic Widget Preview -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/bg_card"
-            android:padding="16dp"
-            android:layout_marginBottom="16dp">
+            android:background="@drawable/bg_hud_panel_accent"
+            android:padding="14dp"
+            android:layout_marginBottom="14dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingBottom="12dp">
+                android:paddingBottom="10dp">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="LIVE WIDGET PREVIEW"
-                    android:textColor="#8B949E"
+                    android:text="// 01. WIDGET CORE PREVIEW"
+                    android:textColor="#58A6FF"
                     android:textSize="11sp"
+                    android:letterSpacing="0.08"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tv_preview_sync_status"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="● Ready"
+                    android:text="● ONLINE"
                     android:textColor="#56D364"
-                    android:textSize="12sp" />
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <ImageView
@@ -86,72 +104,207 @@
                 android:layout_height="wrap_content"
                 android:adjustViewBounds="true"
                 android:scaleType="fitCenter" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:paddingTop="8dp"
+                android:text="TAP CHARACTER TO ANIMATE  •  TAP CHART ON HOME SCREEN FOR DIAL"
+                android:textColor="#6E829E"
+                android:textSize="10sp"
+                android:letterSpacing="0.05" />
         </LinearLayout>
 
-        <!-- Quick 1-Tap Home Screen Placement -->
+        <!-- Primary Neon Deploy Button -->
         <Button
             android:id="@+id/btn_pin_widget"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:background="@drawable/bg_btn_primary"
-            android:text="📲 Add Widget to Home Screen"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
+            android:background="@drawable/bg_hud_btn_neon"
+            android:text="⚡ DEPLOY WIDGET TO HOME SCREEN"
+            android:textColor="#041016"
+            android:textSize="14sp"
+            android:letterSpacing="0.06"
             android:textStyle="bold"
             android:textAllCaps="false"
             android:layout_marginBottom="16dp" />
 
-        <!-- Card: Daily Commit Activity & Date Lookup (In-App Only) -->
+        <!-- 02. Orbital Quick-Dial Array Console -->
+        <LinearLayout
+            android:id="@+id/card_quick_dial_setup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_hud_panel"
+            android:padding="16dp"
+            android:layout_marginBottom="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="// 02. ORBITAL DIAL MATRIX"
+                    android:textColor="#58A6FF"
+                    android:textSize="12sp"
+                    android:letterSpacing="0.08"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_quick_dial_count_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_hud_chip"
+                    android:text="16 Nodes + Core"
+                    android:textColor="#56D364"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Tap the heatmap on your widget to open Zyro's Gyro-Orbital HUD over your wallpaper with up to 24 app nodes and persistent unread badges."
+                android:textColor="#8B9BB4"
+                android:textSize="12.5sp"
+                android:lineSpacingExtra="2dp"
+                android:paddingBottom="12dp" />
+
+            <!-- Notification Badges Permission Status Button -->
+            <Button
+                android:id="@+id/btn_media_access"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_hud_btn_ghost"
+                android:text="🔔 Enable Notification Badges (2-Step Setup)"
+                android:textColor="#58A6FF"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp"
+                android:textAllCaps="false" />
+
+            <!-- Node Count Stepper (1..24) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_hud_input"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:layout_marginBottom="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="ORBITAL NODES (1–24)"
+                    android:textColor="#C9D8EC"
+                    android:textSize="12sp"
+                    android:letterSpacing="0.04"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_dial_count_minus"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_hud_btn_ghost"
+                    android:text="−"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_dial_count_value"
+                    android:layout_width="80dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="16 Nodes"
+                    android:textColor="#56D364"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_dial_count_plus"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_hud_btn_ghost"
+                    android:text="+"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_test_open_dial"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_hud_btn_ghost"
+                android:text="◎ LAUNCH ORBITAL HUD NOW"
+                android:textColor="#56D364"
+                android:textSize="13sp"
+                android:letterSpacing="0.06"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp"
+                android:textAllCaps="false" />
+
+            <LinearLayout
+                android:id="@+id/container_quick_dial_slots"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- 03. Commit Telemetry & Date Lookup -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/bg_card"
-            android:padding="18dp"
+            android:background="@drawable/bg_hud_panel"
+            android:padding="16dp"
             android:layout_marginBottom="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📊 Previous Commit Activity"
-                android:textColor="#FFFFFF"
-                android:textSize="17sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="View your commits from today, yesterday, day before, or any specific date."
-                android:textColor="#8B949E"
+                android:text="// 03. COMMIT TELEMETRY"
+                android:textColor="#58A6FF"
                 android:textSize="12sp"
-                android:paddingBottom="14dp" />
+                android:letterSpacing="0.08"
+                android:textStyle="bold"
+                android:paddingBottom="10dp" />
 
-            <!-- 3 Quick Highlight Cards: Today, Yesterday, Day Before Yesterday -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginBottom="18dp">
+                android:layout_marginBottom="14dp">
 
-                <!-- Today -->
                 <LinearLayout
                     android:id="@+id/card_today"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:background="@drawable/bg_input"
-                    android:padding="12dp"
+                    android:background="@drawable/bg_hud_input"
+                    android:padding="10dp"
                     android:layout_marginEnd="6dp"
                     android:gravity="center">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Today"
-                        android:textColor="#8B949E"
-                        android:textSize="11sp"
+                        android:text="TODAY"
+                        android:textColor="#8B9BB4"
+                        android:textSize="10sp"
+                        android:letterSpacing="0.06"
                         android:textStyle="bold" />
 
                     <TextView
@@ -162,36 +315,35 @@
                         android:textColor="#56D364"
                         android:textSize="22sp"
                         android:textStyle="bold"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="2dp" />
+                        android:paddingVertical="2dp" />
 
                     <TextView
                         android:id="@+id/tv_date_today"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nov 13"
-                        android:textColor="#8B949E"
+                        android:text="Dec 7"
+                        android:textColor="#6E829E"
                         android:textSize="10sp" />
                 </LinearLayout>
 
-                <!-- Yesterday -->
                 <LinearLayout
                     android:id="@+id/card_yesterday"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:background="@drawable/bg_input"
-                    android:padding="12dp"
+                    android:background="@drawable/bg_hud_input"
+                    android:padding="10dp"
                     android:layout_marginEnd="6dp"
                     android:gravity="center">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Yesterday"
-                        android:textColor="#8B949E"
-                        android:textSize="11sp"
+                        android:text="T-1 DAY"
+                        android:textColor="#8B9BB4"
+                        android:textSize="10sp"
+                        android:letterSpacing="0.06"
                         android:textStyle="bold" />
 
                     <TextView
@@ -202,35 +354,34 @@
                         android:textColor="#58A6FF"
                         android:textSize="22sp"
                         android:textStyle="bold"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="2dp" />
+                        android:paddingVertical="2dp" />
 
                     <TextView
                         android:id="@+id/tv_date_yesterday"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nov 12"
-                        android:textColor="#8B949E"
+                        android:text="Dec 6"
+                        android:textColor="#6E829E"
                         android:textSize="10sp" />
                 </LinearLayout>
 
-                <!-- Day Before Yesterday -->
                 <LinearLayout
                     android:id="@+id/card_day_before"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:background="@drawable/bg_input"
-                    android:padding="12dp"
+                    android:background="@drawable/bg_hud_input"
+                    android:padding="10dp"
                     android:gravity="center">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Day Before"
-                        android:textColor="#8B949E"
-                        android:textSize="11sp"
+                        android:text="T-2 DAYS"
+                        android:textColor="#8B9BB4"
+                        android:textSize="10sp"
+                        android:letterSpacing="0.06"
                         android:textStyle="bold" />
 
                     <TextView
@@ -241,38 +392,28 @@
                         android:textColor="#D2A8FF"
                         android:textSize="22sp"
                         android:textStyle="bold"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="2dp" />
+                        android:paddingVertical="2dp" />
 
                     <TextView
                         android:id="@+id/tv_date_day_before"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nov 11"
-                        android:textColor="#8B949E"
+                        android:text="Dec 5"
+                        android:textColor="#6E829E"
                         android:textSize="10sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Custom Date Lookup Section (Day / Month / Year) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🔍 Check Specific Day Commits"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
+                android:text="DATE ARCHIVE QUERY"
+                android:textColor="#C9D8EC"
+                android:textSize="11sp"
+                android:letterSpacing="0.06"
                 android:textStyle="bold"
-                android:paddingBottom="4dp" />
+                android:paddingBottom="8dp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Enter Day, Month, and Year (or tap calendar) to view commits on that date:"
-                android:textColor="#8B949E"
-                android:textSize="12sp"
-                android:paddingBottom="10dp" />
-
-            <!-- Day / Month / Year Inputs + Calendar Picker Button -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -280,128 +421,80 @@
                 android:gravity="center_vertical"
                 android:layout_marginBottom="10dp">
 
-                <!-- Day Input -->
-                <LinearLayout
+                <EditText
+                    android:id="@+id/et_lookup_day"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="42dp"
                     android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginEnd="6dp">
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_hud_input"
+                    android:hint="DD"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#485B73"
+                    android:textSize="14sp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Day"
-                        android:textColor="#8B949E"
-                        android:textSize="11sp"
-                        android:paddingBottom="3dp" />
-
-                    <EditText
-                        android:id="@+id/et_lookup_day"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_input"
-                        android:hint="DD"
-                        android:gravity="center"
-                        android:inputType="number"
-                        android:maxLength="2"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#484F58"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <!-- Month Input -->
-                <LinearLayout
+                <EditText
+                    android:id="@+id/et_lookup_month"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="42dp"
                     android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginEnd="6dp">
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_hud_input"
+                    android:hint="MM"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#485B73"
+                    android:textSize="14sp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Month"
-                        android:textColor="#8B949E"
-                        android:textSize="11sp"
-                        android:paddingBottom="3dp" />
-
-                    <EditText
-                        android:id="@+id/et_lookup_month"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_input"
-                        android:hint="MM"
-                        android:gravity="center"
-                        android:inputType="number"
-                        android:maxLength="2"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#484F58"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <!-- Year Input -->
-                <LinearLayout
+                <EditText
+                    android:id="@+id/et_lookup_year"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="42dp"
                     android:layout_weight="1.3"
-                    android:orientation="vertical"
-                    android:layout_marginEnd="6dp">
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_hud_input"
+                    android:hint="YYYY"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="4"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#485B73"
+                    android:textSize="14sp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Year"
-                        android:textColor="#8B949E"
-                        android:textSize="11sp"
-                        android:paddingBottom="3dp" />
-
-                    <EditText
-                        android:id="@+id/et_lookup_year"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_input"
-                        android:hint="YYYY"
-                        android:gravity="center"
-                        android:inputType="number"
-                        android:maxLength="4"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#484F58"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <!-- Calendar Picker Button -->
                 <Button
                     android:id="@+id/btn_pick_lookup_date"
                     android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_btn_secondary"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_hud_btn_ghost"
                     android:text="📅"
                     android:textSize="16sp" />
             </LinearLayout>
 
-            <!-- Check Button -->
             <Button
                 android:id="@+id/btn_lookup_commits"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_btn_accent"
-                android:text="Check Commits for Date"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_hud_btn_ghost"
+                android:text="SCAN DATE ARCHIVE"
+                android:textColor="#58A6FF"
+                android:textSize="12.5sp"
+                android:letterSpacing="0.06"
                 android:textStyle="bold"
                 android:textAllCaps="false"
-                android:layout_marginBottom="12dp" />
+                android:layout_marginBottom="10dp" />
 
-            <!-- Result Box -->
             <LinearLayout
                 android:id="@+id/ll_lookup_result"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="@drawable/bg_input"
-                android:padding="14dp"
+                android:background="@drawable/bg_hud_input"
+                android:padding="12dp"
                 android:gravity="center">
 
                 <TextView
@@ -409,8 +502,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Selected Date: Today"
-                    android:textColor="#8B949E"
-                    android:textSize="12sp" />
+                    android:textColor="#8B9BB4"
+                    android:textSize="11.5sp" />
 
                 <TextView
                     android:id="@+id/tv_lookup_result_count"
@@ -418,10 +511,9 @@
                     android:layout_height="wrap_content"
                     android:text="0 commits"
                     android:textColor="#56D364"
-                    android:textSize="20sp"
+                    android:textSize="19sp"
                     android:textStyle="bold"
-                    android:paddingTop="3dp"
-                    android:paddingBottom="3dp" />
+                    android:paddingVertical="2dp" />
 
                 <TextView
                     android:id="@+id/tv_lookup_result_status"
@@ -433,182 +525,185 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Card 1: GitHub Account Setup -->
+        <!-- 04. Neural GitHub Sync -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/bg_card"
-            android:padding="18dp"
+            android:background="@drawable/bg_hud_panel"
+            android:padding="16dp"
             android:layout_marginBottom="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="👤 GitHub Account"
-                android:textColor="#FFFFFF"
-                android:textSize="17sp"
+                android:text="// 04. NEURAL GITHUB LINK"
+                android:textColor="#58A6FF"
+                android:textSize="12sp"
+                android:letterSpacing="0.08"
                 android:textStyle="bold"
                 android:paddingBottom="10dp" />
 
-            <!-- Account Connection Status Pill -->
             <TextView
                 android:id="@+id/tv_account_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill_gray"
+                android:background="@drawable/bg_hud_chip"
                 android:text="⚪ Not connected"
-                android:textColor="#8B949E"
-                android:textSize="13sp"
-                android:layout_marginBottom="14dp" />
+                android:textColor="#8B9BB4"
+                android:textSize="12.5sp"
+                android:layout_marginBottom="12dp" />
 
-            <!-- Username Input -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="GitHub Username"
-                android:textColor="#C9D1D9"
-                android:textSize="13sp"
-                android:paddingBottom="6dp" />
+                android:text="GITHUB USERNAME"
+                android:textColor="#C9D8EC"
+                android:textSize="11sp"
+                android:letterSpacing="0.06"
+                android:paddingBottom="4dp" />
 
             <EditText
                 android:id="@+id/et_username"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_input"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_hud_input"
                 android:hint="e.g. torvalds"
-                android:textColorHint="#484F58"
+                android:textColorHint="#485B73"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:singleLine="true"
-                android:layout_marginBottom="14dp" />
+                android:layout_marginBottom="12dp" />
 
-            <!-- Personal Access Token (Collapsible / Optional) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Personal Access Token (enables private repos)"
-                android:textColor="#C9D1D9"
-                android:textSize="13sp"
-                android:paddingBottom="6dp" />
+                android:text="ACCESS TOKEN (OPTIONAL — INCLUDES PRIVATE REPOS)"
+                android:textColor="#C9D8EC"
+                android:textSize="11sp"
+                android:letterSpacing="0.05"
+                android:paddingBottom="4dp" />
 
             <EditText
                 android:id="@+id/et_token"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_input"
-                android:hint="ghp_xxxxxxxxxxxx (Optional)"
-                android:textColorHint="#484F58"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_hud_input"
+                android:hint="ghp_xxxxxxxxxxxx"
+                android:textColorHint="#485B73"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:inputType="textPassword"
                 android:layout_marginBottom="10dp" />
 
-            <!-- Token Helper Link -->
             <Button
                 android:id="@+id/btn_gen_token"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:text="🔑 Generate Token with 1-Tap"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_hud_btn_ghost"
+                android:text="🔑 Generate Read-Only Token"
                 android:textColor="#58A6FF"
-                android:textSize="13sp"
+                android:textSize="12.5sp"
                 android:textAllCaps="false"
-                android:layout_marginBottom="14dp" />
+                android:layout_marginBottom="10dp" />
 
             <Button
                 android:id="@+id/btn_save_account"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_btn_accent"
-                android:text="Connect &amp; Sync Commits"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_hud_btn_neon"
+                android:text="CONNECT &amp; SYNC TELEMETRY"
+                android:textColor="#041016"
+                android:textSize="13.5sp"
+                android:letterSpacing="0.05"
                 android:textStyle="bold"
                 android:textAllCaps="false" />
 
             <Button
                 android:id="@+id/btn_disconnect"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:text="Log Out / Disconnect"
-                android:textColor="#F85149"
-                android:textSize="13sp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_hud_btn_ghost"
+                android:text="DISCONNECT ACCOUNT"
+                android:textColor="#FF5252"
+                android:textSize="12.5sp"
                 android:textAllCaps="false"
                 android:layout_marginTop="8dp"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Card 2: Customization & Appearance -->
+        <!-- 05. HUD Appearance & Companion -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/bg_card"
-            android:padding="18dp"
+            android:background="@drawable/bg_hud_panel"
+            android:padding="16dp"
             android:layout_marginBottom="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🎨 Widget Appearance"
-                android:textColor="#FFFFFF"
-                android:textSize="17sp"
+                android:text="// 05. HUD VISUALS &amp; CUTOFF"
+                android:textColor="#58A6FF"
+                android:textSize="12sp"
+                android:letterSpacing="0.08"
                 android:textStyle="bold"
-                android:paddingBottom="12dp" />
+                android:paddingBottom="10dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Character Companion"
-                android:textColor="#C9D1D9"
-                android:textSize="13sp"
-                android:paddingBottom="6dp" />
+                android:text="HOLO COMPANION UNIT"
+                android:textColor="#C9D8EC"
+                android:textSize="11sp"
+                android:letterSpacing="0.06"
+                android:paddingBottom="4dp" />
 
             <Spinner
                 android:id="@+id/spinner_character"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_input"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_hud_input"
                 android:layout_marginBottom="12dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Theme Style"
-                android:textColor="#C9D1D9"
-                android:textSize="13sp"
-                android:paddingBottom="6dp" />
+                android:text="HUD COLOR MATRIX"
+                android:textColor="#C9D8EC"
+                android:textSize="11sp"
+                android:letterSpacing="0.06"
+                android:paddingBottom="4dp" />
 
             <Spinner
                 android:id="@+id/spinner_theme"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_input"
-                android:layout_marginBottom="12dp" />
+                android:layout_height="46dp"
+                android:background="@drawable/bg_hud_input"
+                android:layout_marginBottom="10dp" />
 
             <EditText
                 android:id="@+id/et_custom_hex"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_input"
-                android:hint="Custom Hex: #2EA043"
-                android:textColorHint="#484F58"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_hud_input"
+                android:hint="Custom Hex: #56D364"
+                android:textColorHint="#485B73"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:singleLine="true"
-                android:layout_marginBottom="14dp"
+                android:layout_marginBottom="12dp"
                 android:visibility="gone" />
 
-            <!-- Daily Deadline -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Daily Commit Goal Cutoff"
-                android:textColor="#C9D1D9"
-                android:textSize="13sp"
-                android:paddingBottom="6dp" />
+                android:text="DAILY COMMIT CUTOFF"
+                android:textColor="#C9D8EC"
+                android:textSize="11sp"
+                android:letterSpacing="0.06"
+                android:paddingBottom="4dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -629,262 +724,70 @@
                 <Button
                     android:id="@+id/btn_change_time"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_btn_secondary"
-                    android:text="⏰ Change"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_hud_btn_ghost"
+                    android:text="⏰ SET TIME"
                     android:textColor="#58A6FF"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="12dp"
                     android:textAllCaps="false" />
             </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Reminder notifications will arrive before this cutoff if you have not committed yet today."
-                android:textColor="#8B949E"
-                android:textSize="12sp"
-                android:paddingTop="6dp" />
 
             <Button
                 android:id="@+id/btn_test_notification"
                 android:layout_width="match_parent"
                 android:layout_height="42dp"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:text="🔔 Test Reminder Alert (Instant Sound &amp; Banner)"
+                android:background="@drawable/bg_hud_btn_ghost"
+                android:text="🔔 TEST CUTOFF ALERT"
                 android:textColor="#58A6FF"
-                android:textSize="13sp"
+                android:textSize="12.5sp"
+                android:letterSpacing="0.05"
                 android:textStyle="bold"
                 android:textAllCaps="false" />
         </LinearLayout>
 
-        <!-- Card: Music Player Integration -->
+        <!-- 06. System Power & Auto-Sync -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/bg_card"
-            android:padding="18dp"
-            android:layout_marginBottom="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🎵 Music Companion &amp; Quick Play"
-                android:textColor="#FFFFFF"
-                android:textSize="17sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Double or triple-tap your home screen widget to instantly play/resume the song you stopped! If you use multiple music apps, pick your favorite below or select Always Ask:"
-                android:textColor="#8B949E"
-                android:textSize="12sp"
-                android:paddingBottom="12dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Preferred Music Player"
-                android:textColor="#C9D1D9"
-                android:textSize="13sp"
-                android:paddingBottom="6dp" />
-
-            <Spinner
-                android:id="@+id/spinner_music_app"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_input"
-                android:layout_marginBottom="10dp" />
-
-            <Button
-                android:id="@+id/btn_test_music"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:text="▶️ Test Resume Music Playback"
-                android:textColor="#58A6FF"
-                android:textSize="13sp"
-                android:layout_marginBottom="8dp"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/btn_media_access"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:text="🎧 Enable Media Access (Play Spotify in Background)"
-                android:textColor="#56D364"
-                android:textSize="13sp"
-                android:layout_marginBottom="8dp"
-                android:textAllCaps="false" />
-
-            <Button
-                android:id="@+id/btn_choose_music_dialog"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:text="🎛️ Open Music Player Chooser Dialog"
-                android:textColor="#C9D1D9"
-                android:textSize="13sp"
-                android:textAllCaps="false" />
-        </LinearLayout>
-
-        <!-- Card: Radial Quick-Dial Setup (1 to 24 Customizable Slots) -->
-        <LinearLayout
-            android:id="@+id/card_quick_dial_setup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_card"
-            android:padding="18dp"
-            android:layout_marginBottom="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="8dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="🎡 Radial Quick-Dial Setup"
-                    android:textColor="#FFFFFF"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_quick_dial_count_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_green"
-                    android:text="16 Apps + Center"
-                    android:textColor="#56D364"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Tap the dot chart on your widget to open a circular dial directly over your wallpaper. Zyro stays in the center, surrounded by up to 24 customizable apps (1 or 2 rings)."
-                android:textColor="#8B949E"
-                android:textSize="13sp"
-                android:lineSpacingExtra="2dp"
-                android:paddingBottom="12dp" />
-
-            <!-- Customize Number of Apps in the Circle (1..24) -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="@drawable/bg_input"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="8dp"
-                android:layout_marginBottom="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Apps around center (1–24)"
-                    android:textColor="#C9D1D9"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btn_dial_count_minus"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="@drawable/bg_btn_secondary"
-                    android:text="−"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_dial_count_value"
-                    android:layout_width="76dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="16 Apps"
-                    android:textColor="#56D364"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btn_dial_count_plus"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="@drawable/bg_btn_secondary"
-                    android:text="+"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/container_quick_dial_slots"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <Button
-                android:id="@+id/btn_test_open_dial"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:text="🚀 Test Open Radial Dial Now"
-                android:textColor="#58A6FF"
-                android:textSize="13sp"
-                android:layout_marginTop="8dp"
-                android:textAllCaps="false" />
-        </LinearLayout>
-
-        <!-- Card 3: Auto-Refresh & Battery Settings -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_card"
-            android:padding="18dp"
+            android:background="@drawable/bg_hud_panel"
+            android:padding="16dp"
             android:layout_marginBottom="24dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="⚡ Background Auto-Refresh"
-                android:textColor="#FFFFFF"
-                android:textSize="17sp"
+                android:text="// 06. SYSTEM POWER"
+                android:textColor="#58A6FF"
+                android:textSize="12sp"
+                android:letterSpacing="0.08"
                 android:textStyle="bold"
-                android:paddingBottom="8dp" />
+                android:paddingBottom="6dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Android's battery optimizer may pause background tasks. Set Zyro to 'Unrestricted' so your home screen widget automatically syncs every 15 minutes."
-                android:textColor="#8B949E"
-                android:textSize="13sp"
+                android:text="Set Zyro to 'Unrestricted' battery mode so background commit syncing and live notification badges stay active at all times."
+                android:textColor="#8B9BB4"
+                android:textSize="12.5sp"
                 android:lineSpacingExtra="2dp"
                 android:paddingBottom="12dp" />
 
             <Button
                 android:id="@+id/btn_battery_settings"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_btn_secondary"
-                android:text="🔋 Open Battery Optimization Settings"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_hud_btn_ghost"
+                android:text="🔋 BATTERY OPTIMIZATION SETTINGS"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="12.5sp"
+                android:letterSpacing="0.04"
+                android:textStyle="bold"
                 android:textAllCaps="false" />
         </LinearLayout>
 
     </LinearLayout>
 </ScrollView>
-
