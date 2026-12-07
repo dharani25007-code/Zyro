@@ -41,7 +41,7 @@
 
     <application
         android:name=".GitStreakApp"
-        android:label="GitStreak"
+        android:label="Zyro"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.GitStreak">
@@ -62,7 +62,7 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:launchMode="singleTop" />
-        <receiver android:name=".StreakWidget" android:exported="true">
+        <receiver android:name=".StreakWidget" android:label="Zyro" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.dharani.gitstreak.ACTION_AUTO_REFRESH" />
@@ -89,7 +89,7 @@
         </receiver>
         <service
             android:name=".MediaListenerService"
-            android:label="GitStreak Media Controller"
+            android:label="Zyro Media Controller"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>

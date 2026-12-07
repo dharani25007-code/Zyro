@@ -100,10 +100,10 @@ class MainActivity : Activity() {
                     appWidgetManager.requestPinAppWidget(myProvider, null, successCallback)
                     Toast.makeText(this, "Placing widget on your Home Screen...", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "Long-press your Home Screen > Widgets > GitStreak to add.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Long-press your Home Screen > Widgets > Zyro to add.", Toast.LENGTH_LONG).show()
                 }
             } else {
-                Toast.makeText(this, "Long-press your Home Screen > Widgets > GitStreak to add.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Long-press your Home Screen > Widgets > Zyro to add.", Toast.LENGTH_LONG).show()
             }
         }
 
@@ -208,7 +208,7 @@ class MainActivity : Activity() {
 
         // Token Generator Helper
         btnGenToken.setOnClickListener {
-            val url = "https://github.com/settings/tokens/new?description=GitStreak+Android+Widget&scopes=repo,read:user"
+            val url = "https://github.com/settings/tokens/new?description=Zyro+Android+Widget&scopes=repo,read:user"
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }
 
@@ -499,7 +499,7 @@ class MainActivity : Activity() {
             try {
                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             } catch (e: Exception) {
-                Toast.makeText(this, "Please allow GitStreak background activity in Phone Settings.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Please allow Zyro background activity in Phone Settings.", Toast.LENGTH_LONG).show()
             }
         }
     }

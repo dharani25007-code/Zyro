@@ -26,25 +26,28 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GitStreak-debug-apk
+          name: Zyro-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
       - name: Prepare Release APK Asset
-        run: cp app/build/outputs/apk/debug/app-debug.apk GitStreak.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Zyro.apk
+          cp app/build/outputs/apk/debug/app-debug.apk GitStreak.apk
       - name: Publish Direct Download APK Release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0-latest
-          name: "GitStreak Latest APK Release"
+          name: "Zyro Latest APK Release"
           body: |
-            ### 🚀 GitStreak Latest Release
-            - 🎨 **Clean Dark Background**: Completely removed all white gradients, milky fog overlays, and white cell borders.
-            - 🪑 **Solid Grounded Table**: Fixed desk tilting and wobbling; desk remains 100% horizontal and stationary.
-            - 🎵 **Instant Music Control**: 1-tap on widget immediately plays/resumes music in Spotify and other music players.
-            - ⏭️ **Multi-Tap Controls**: Double-tap skips to next song; triple-tap plays previous song.
-            - 📱 **System Media Service**: Integrated `MediaListenerService` for seamless background media session control.
+            ### 🔥 Zyro Latest Release
+            - ⚡ **Radial Quick-Dial Launcher**: Tap the widget heatmap to launch up to 24 customizable apps in concentric rings directly over your wallpaper, with **Zyro** in the center.
+            - 🔔 **Persistent Unseen Notification Badges**: Shows real-time unread counts across all apps (and keeps counts even after clearing the notification shade until you open the app).
+            - 🎵 **Instant Music Control**: 1-tap play/resume in Spotify and other music players.
+            - 📊 **Live GitHub Streak & Animated Companion**: Tracks daily commits with custom themes and desk animations.
 
-            **Direct Download:** Click `GitStreak.apk` below to download and install directly on your device.
-          files: GitStreak.apk
+            **Direct Download:** Click `Zyro.apk` below to download and install directly on your device.
+          files: |
+            Zyro.apk
+            GitStreak.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

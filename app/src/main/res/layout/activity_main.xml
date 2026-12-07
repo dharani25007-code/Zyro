@@ -23,7 +23,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="🔥 GitStreak"
+                android:text="🔥 Zyro"
                 android:textColor="#FFFFFF"
                 android:textSize="24sp"
                 android:textStyle="bold" />
@@ -765,7 +765,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tap the dot chart on your widget to open a circular dial directly over your wallpaper. GitStreak stays in the center, surrounded by up to 24 customizable apps (1 or 2 rings)."
+                android:text="Tap the dot chart on your widget to open a circular dial directly over your wallpaper. Zyro stays in the center, surrounded by up to 24 customizable apps (1 or 2 rings)."
                 android:textColor="#8B949E"
                 android:textSize="13sp"
                 android:lineSpacingExtra="2dp"
@@ -861,7 +861,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Android's battery optimizer may pause background tasks. Set GitStreak to 'Unrestricted' so your home screen widget automatically syncs every 15 minutes."
+                android:text="Android's battery optimizer may pause background tasks. Set Zyro to 'Unrestricted' so your home screen widget automatically syncs every 15 minutes."
                 android:textColor="#8B949E"
                 android:textSize="13sp"
                 android:lineSpacingExtra="2dp"

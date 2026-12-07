@@ -469,7 +469,7 @@ object QuickDialHelper {
                 launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 c.startActivity(launchIntent)
             } else {
-                Toast.makeText(c, "${item.title} not installed — customize slot in GitStreak", Toast.LENGTH_SHORT).show()
+                Toast.makeText(c, "${item.title} not installed — customize slot in Zyro", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             Toast.makeText(c, "App not available", Toast.LENGTH_SHORT).show()

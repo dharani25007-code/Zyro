@@ -33,7 +33,7 @@
 
         <!-- Dynamic Outer App Slots (1 to 24 apps) are added here programmatically -->
 
-        <!-- Center Compulsory Core Button: 🔥 GitStreak App -->
+        <!-- Center Compulsory Core Button: 🔥 Zyro App -->
         <LinearLayout
             android:id="@+id/btn_center_core"
             android:layout_width="70dp"
@@ -54,9 +54,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="GitStreak"
+                android:text="Zyro"
                 android:textColor="#56D364"
-                android:textSize="9.5sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </FrameLayout>
@@ -68,7 +68,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="44dp"
-        android:text="Tap GitStreak or any app • Tap outside to close"
+        android:text="Tap Zyro or any app • Tap outside to close"
         android:textColor="#E6EDF3"
         android:textSize="12sp"
         android:background="@drawable/bg_pill_gray"

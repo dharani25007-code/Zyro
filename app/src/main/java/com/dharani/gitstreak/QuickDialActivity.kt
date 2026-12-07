@@ -122,7 +122,7 @@ class QuickDialActivity : Activity() {
         val tvHint = findViewById<TextView?>(R.id.tv_dismiss_hint) ?: return
         when {
             MediaListenerService.isConnected() -> {
-                tvHint.text = "Tap GitStreak or any app • Tap outside to close"
+                tvHint.text = "Tap Zyro or any app • Tap outside to close"
                 tvHint.setOnClickListener { dismissDial() }
             }
             MediaHelper.isNotificationAccessGranted(this) -> {

@@ -326,7 +326,7 @@ object MediaHelper {
     fun showNotificationPermissionGuide(c: Context) {
         val msg = "Android 13+ locks Notification Access for APKs installed outside Play Store.\n\n" +
             "Step 1: Tap '1. Open App Info' below → tap the ⋮ menu (top-right) → 'Allow restricted settings'.\n\n" +
-            "Step 2: Tap '2. Notification Access' → turn ON 'GitStreak Media Controller'."
+            "Step 2: Tap '2. Notification Access' → turn ON 'Zyro Media Controller'."
         try {
             android.app.AlertDialog.Builder(c)
                 .setTitle("Enable Live App Notification Badges")

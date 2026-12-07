@@ -124,7 +124,7 @@ object GitHubApi {
     /** Verifies a Personal Access Token via REST API. Returns Pair(username, avatarUrl) on success. */
     fun verifyToken(token: String): Pair<String, String>? = try {
         val c = URL("https://api.github.com/user").openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", "GitStreak-Android")
+        c.setRequestProperty("User-Agent", "Zyro-Android")
         c.setRequestProperty("Authorization", "Bearer ${token.trim()}")
         c.setRequestProperty("Accept", "application/vnd.github+json")
         c.connectTimeout = 15000
@@ -147,7 +147,7 @@ object GitHubApi {
         c.requestMethod = "POST"
         c.doOutput = true
         c.useCaches = false
-        c.setRequestProperty("User-Agent", "GitStreak-Android")
+        c.setRequestProperty("User-Agent", "Zyro-Android")
         c.setRequestProperty("Authorization", "Bearer ${token.trim()}")
         c.setRequestProperty("Content-Type", "application/json")
         c.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
