@@ -11,17 +11,21 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.*
 
 class MainActivity : Activity() {
+
+    private val previewHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
@@ -29,13 +33,16 @@ class MainActivity : Activity() {
 
         val p = Prefs(this)
 
-        if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        // Auto-request notifications permission on Android 13+ (API 33+)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
         }
 
         ReminderManager.createChannel(this)
         ReminderManager.scheduleAlarms(this)
 
+        val tvHeaderBadge = findViewById<TextView>(R.id.tv_header_badge)
         val imgPreview = findViewById<ImageView>(R.id.img_preview)
         val tvPreviewStatus = findViewById<TextView>(R.id.tv_preview_sync_status)
         val tvAccountStatus = findViewById<TextView>(R.id.tv_account_status)
@@ -52,8 +59,9 @@ class MainActivity : Activity() {
         val btnBatterySettings = findViewById<Button>(R.id.btn_battery_settings)
 
         fun updatePreview(animStage: Int = 0) {
+            if (isFinishing || isDestroyed) return
             imgPreview.setImageBitmap(Renderer.render(this, p, animStage))
-            tvPreviewStatus.text = "● Updated"
+            tvPreviewStatus.text = "● ONLINE"
             if (animStage == 0) {
                 updateCommitActivityUI()
             }
@@ -61,24 +69,30 @@ class MainActivity : Activity() {
 
         fun updateAuthUI() {
             if (p.token.isNotBlank()) {
-                val name = if (p.user.isNotBlank()) "@${p.user}" else "Account"
-                tvAccountStatus.text = "🟢 Connected as $name (Private + Public API)"
-                tvAccountStatus.setBackgroundResource(R.drawable.bg_pill_green)
+                val name = if (p.user.isNotBlank()) "@${p.user}" else "LINKED"
+                tvAccountStatus.text = "🟢 Neural Link Active: $name (Public + Private)"
+                tvAccountStatus.setBackgroundResource(R.drawable.bg_hud_chip)
                 tvAccountStatus.setTextColor(0xFF56D364.toInt())
+                tvHeaderBadge.text = "● $name"
+                tvHeaderBadge.setTextColor(0xFF56D364.toInt())
                 btnDisconnect.visibility = View.VISIBLE
                 etUsername.setText(p.user)
                 etToken.setText(p.token)
             } else if (p.user.isNotBlank()) {
-                tvAccountStatus.text = "🟢 Connected as @${p.user} (Public Commits)"
-                tvAccountStatus.setBackgroundResource(R.drawable.bg_pill_green)
+                tvAccountStatus.text = "🟢 Connected: @${p.user} (Public Telemetry)"
+                tvAccountStatus.setBackgroundResource(R.drawable.bg_hud_chip)
                 tvAccountStatus.setTextColor(0xFF56D364.toInt())
+                tvHeaderBadge.text = "● @${p.user}"
+                tvHeaderBadge.setTextColor(0xFF56D364.toInt())
                 btnDisconnect.visibility = View.VISIBLE
                 etUsername.setText(p.user)
                 etToken.setText("")
             } else {
-                tvAccountStatus.text = "⚪ Not connected (Enter username or token below)"
-                tvAccountStatus.setBackgroundResource(R.drawable.bg_pill_gray)
-                tvAccountStatus.setTextColor(0xFF8B949E.toInt())
+                tvAccountStatus.text = "⚪ Standby — Enter GitHub username or token"
+                tvAccountStatus.setBackgroundResource(R.drawable.bg_hud_chip)
+                tvAccountStatus.setTextColor(0xFF8B9BB4.toInt())
+                tvHeaderBadge.text = "● STANDBY"
+                tvHeaderBadge.setTextColor(0xFF58A6FF.toInt())
                 btnDisconnect.visibility = View.GONE
                 etUsername.setText("")
                 etToken.setText("")
@@ -98,7 +112,7 @@ class MainActivity : Activity() {
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                     appWidgetManager.requestPinAppWidget(myProvider, null, successCallback)
-                    Toast.makeText(this, "Placing widget on your Home Screen...", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Deploying Zyro widget to Home Screen...", Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(this, "Long-press your Home Screen > Widgets > Zyro to add.", Toast.LENGTH_LONG).show()
                 }
@@ -107,56 +121,36 @@ class MainActivity : Activity() {
             }
         }
 
-        // Auto-request notifications permission on Android 13+ (API 33+)
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
-        }
-
-        // Initialize reminder alarms & channel
-        ReminderManager.createChannel(this)
-        ReminderManager.scheduleAlarms(this)
-
-        // Initialize UI values
         updateAuthUI()
         updatePreview()
 
-        // Interactive character preview tap animation
+        // Interactive character preview tap animation (leak-safe & cancels prior queued frames)
         imgPreview.setOnClickListener {
             p.lastWidgetTapTime = System.currentTimeMillis()
             p.actionIndex = (p.actionIndex + 1) % 5
 
-            // Crisp tactile feedback
             try {
                 val v = getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
                 if (v != null && v.hasVibrator()) {
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         v.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK))
-                    } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                        v.vibrate(android.os.VibrationEffect.createOneShot(20, 80))
                     } else {
-                        @Suppress("DEPRECATION")
-                        v.vibrate(20)
+                        v.vibrate(android.os.VibrationEffect.createOneShot(20, 80))
                     }
                 }
-            } catch (e: Exception) {
-                // ignore
-            }
+            } catch (e: Exception) {}
 
-            // Animate character inside canvas through multi-action performance
+            previewHandler.removeCallbacksAndMessages(null)
             updatePreview(1)
-            android.os.Handler(android.os.Looper.getMainLooper()).let { h ->
-                h.postDelayed({ updatePreview(2) }, 180L)
-                h.postDelayed({ updatePreview(3) }, 380L)
-                h.postDelayed({ updatePreview(4) }, 580L)
-                h.postDelayed({ updatePreview(0) }, 2400L)
-            }
+            previewHandler.postDelayed({ updatePreview(2) }, 180L)
+            previewHandler.postDelayed({ updatePreview(3) }, 380L)
+            previewHandler.postDelayed({ updatePreview(4) }, 580L)
+            previewHandler.postDelayed({ updatePreview(0) }, 2400L)
         }
 
-        // 1-Tap Home Screen Placement
         btnPinWidget.setOnClickListener { pinWidget() }
 
-        // Date Lookup & Previous Commits
+        // Date Lookup & Commit Telemetry
         val etLookupDay = findViewById<EditText>(R.id.et_lookup_day)
         val etLookupMonth = findViewById<EditText>(R.id.et_lookup_month)
         val etLookupYear = findViewById<EditText>(R.id.et_lookup_year)
@@ -178,33 +172,23 @@ class MainActivity : Activity() {
             val mStr = etLookupMonth?.text?.toString()?.trim() ?: ""
             val yStr = etLookupYear?.text?.toString()?.trim() ?: ""
             try {
-                val y = yStr.toInt()
-                val m = mStr.toInt()
-                val d = dStr.toInt()
-                val dt = java.time.LocalDate.of(y, m, d)
+                val dt = java.time.LocalDate.of(yStr.toInt(), mStr.toInt(), dStr.toInt())
                 displayDateCommitResult(dt)
             } catch (e: Exception) {
-                Toast.makeText(this, "Please enter valid Day (1-31), Month (1-12), and Year (e.g. 2026)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Enter valid DD, MM, YYYY", Toast.LENGTH_SHORT).show()
             }
         }
 
         btnPickDate?.setOnClickListener {
             val nowDt = java.time.LocalDate.now()
             DatePickerDialog(this, { _, year, monthZeroBased, dayOfMonth ->
-                val selected = java.time.LocalDate.of(year, monthZeroBased + 1, dayOfMonth)
-                setDateFieldsAndLookup(selected)
+                setDateFieldsAndLookup(java.time.LocalDate.of(year, monthZeroBased + 1, dayOfMonth))
             }, nowDt.year, nowDt.monthValue - 1, nowDt.dayOfMonth).show()
         }
 
-        cardToday?.setOnClickListener {
-            setDateFieldsAndLookup(java.time.LocalDate.now())
-        }
-        cardYesterday?.setOnClickListener {
-            setDateFieldsAndLookup(java.time.LocalDate.now().minusDays(1))
-        }
-        cardDayBefore?.setOnClickListener {
-            setDateFieldsAndLookup(java.time.LocalDate.now().minusDays(2))
-        }
+        cardToday?.setOnClickListener { setDateFieldsAndLookup(java.time.LocalDate.now()) }
+        cardYesterday?.setOnClickListener { setDateFieldsAndLookup(java.time.LocalDate.now().minusDays(1)) }
+        cardDayBefore?.setOnClickListener { setDateFieldsAndLookup(java.time.LocalDate.now().minusDays(2)) }
 
         // Token Generator Helper
         btnGenToken.setOnClickListener {
@@ -222,8 +206,8 @@ class MainActivity : Activity() {
                 return@setOnClickListener
             }
 
-            Toast.makeText(this, "Connecting & syncing commits...", Toast.LENGTH_SHORT).show()
-            tvPreviewStatus.text = "● Syncing..."
+            Toast.makeText(this, "Syncing GitHub telemetry...", Toast.LENGTH_SHORT).show()
+            tvPreviewStatus.text = "● SYNCING..."
 
             Thread {
                 val verifiedPair = if (token.isNotBlank()) GitHubApi.verifyToken(token) else null
@@ -237,6 +221,7 @@ class MainActivity : Activity() {
                 }
 
                 runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
                     if (res != null) {
                         p.user = effectiveUser
                         p.token = effectiveToken
@@ -249,16 +234,15 @@ class MainActivity : Activity() {
                         StreakWidget.refresh(this)
                         Scheduler.start(this)
 
-                        Toast.makeText(this, "Connected! Synced commits for @$effectiveUser", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "Telemetry synced for @$effectiveUser", Toast.LENGTH_LONG).show()
                     } else {
-                        tvPreviewStatus.text = "● Error"
-                        Toast.makeText(this, "Couldn't fetch commits. Please check username or network.", Toast.LENGTH_LONG).show()
+                        tvPreviewStatus.text = "● ERROR"
+                        Toast.makeText(this, "Sync failed — verify username or connection.", Toast.LENGTH_LONG).show()
                     }
                 }
             }.start()
         }
 
-        // Disconnect
         btnDisconnect.setOnClickListener {
             p.token = ""
             p.user = ""
@@ -270,15 +254,13 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Disconnected GitHub account.", Toast.LENGTH_SHORT).show()
         }
 
-        // Character Companion Setup
+        // Companion Setup
         val spinnerCharacter = findViewById<Spinner>(R.id.spinner_character)
         val charKeys = Renderer.CHARACTERS.map { it.id }
         val charNames = Renderer.CHARACTERS.map { it.name }
-        val charAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, charNames)
-        spinnerCharacter.adapter = charAdapter
+        spinnerCharacter.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, charNames)
         val resolvedMascot = Renderer.resolveMascotId(p.mascot)
-        val initialCharIdx = charKeys.indexOf(resolvedMascot).coerceAtLeast(0)
-        spinnerCharacter.setSelection(initialCharIdx)
+        spinnerCharacter.setSelection(charKeys.indexOf(resolvedMascot).coerceAtLeast(0))
 
         spinnerCharacter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
@@ -292,12 +274,25 @@ class MainActivity : Activity() {
         // Theme Setup
         val themeKeys = Renderer.THEMES.map { it.id }
         val themeNames = Renderer.THEMES.map { it.name }
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, themeNames)
-        spinnerTheme.adapter = adapter
+        spinnerTheme.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, themeNames)
         spinnerTheme.setSelection(themeKeys.indexOf(p.theme).coerceAtLeast(0))
 
         etCustomHex.setText(p.custom)
         etCustomHex.visibility = if (p.theme == "custom") View.VISIBLE else View.GONE
+        etCustomHex.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val hex = s?.toString()?.trim() ?: return
+                if (hex.startsWith("#") && (hex.length == 7 || hex.length == 9)) {
+                    p.custom = hex
+                    if (p.theme == "custom") {
+                        updatePreview()
+                        StreakWidget.refresh(this@MainActivity)
+                    }
+                }
+            }
+        })
 
         spinnerTheme.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
@@ -311,7 +306,8 @@ class MainActivity : Activity() {
         }
 
         // Deadline Setup
-        var hh = p.hour; var mm = p.minute
+        var hh = p.hour
+        var mm = p.minute
         fun updateDeadlineDisplay() {
             tvDeadlineDisplay.text = Renderer.fmt(hh, mm)
         }
@@ -319,8 +315,10 @@ class MainActivity : Activity() {
 
         btnChangeTime.setOnClickListener {
             TimePickerDialog(this, { _, h, m ->
-                hh = h; mm = m
-                p.hour = hh; p.minute = mm
+                hh = h
+                mm = m
+                p.hour = hh
+                p.minute = mm
                 updateDeadlineDisplay()
                 updatePreview()
                 StreakWidget.refresh(this)
@@ -328,51 +326,19 @@ class MainActivity : Activity() {
             }, hh, mm, false).show()
         }
 
-        // Test Reminder Notification Button
         val btnTestNotification = findViewById<Button>(R.id.btn_test_notification)
         btnTestNotification.setOnClickListener {
             if (Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-                Toast.makeText(this, "Please tap ALLOW on the notification permission prompt.", Toast.LENGTH_LONG).show()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
+                Toast.makeText(this, "Tap ALLOW on the notification prompt.", Toast.LENGTH_LONG).show()
             } else {
                 ReminderManager.checkAndRemind(this, isTest = true)
-                Toast.makeText(this, "🔔 Test reminder sent! Check your notification drawer.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "🔔 Test cutoff alert dispatched!", Toast.LENGTH_SHORT).show()
             }
         }
 
-        // Music Companion Setup
-        val spinnerMusicApp = findViewById<Spinner>(R.id.spinner_music_app)
-        val btnTestMusic = findViewById<Button>(R.id.btn_test_music)
-
-        val musicApps = MediaHelper.getInstalledMusicApps(this)
-        val musicNames = musicApps.map { it.name }
-        val musicAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, musicNames)
-        spinnerMusicApp.adapter = musicAdapter
-
-        val currentMusicPref = p.musicApp
-        val selectedMusicIdx = musicApps.indexOfFirst { it.packageName == currentMusicPref || it.id == currentMusicPref }
-        if (selectedMusicIdx >= 0) {
-            spinnerMusicApp.setSelection(selectedMusicIdx)
-        } else {
-            spinnerMusicApp.setSelection(0)
-        }
-
-        spinnerMusicApp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                val chosen = musicApps[pos]
-                p.musicApp = if (chosen.id == "auto") "auto" else if (chosen.id == "ask") "ask" else chosen.packageName
-                p.musicAppChosen = (chosen.id != "ask")
-                QuickDialHelper.invalidateCache()
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-        }
-
-        btnTestMusic.setOnClickListener {
-            val statusMsg = MediaHelper.resumePlayback(this, openAppIfInactive = true)
-            Toast.makeText(this, statusMsg, Toast.LENGTH_SHORT).show()
-        }
-
+        // Notification Badges Setup (inside Orbital Dial Console)
         val btnMediaAccess = findViewById<Button?>(R.id.btn_media_access)
         updateMediaAccessButton(btnMediaAccess)
         btnMediaAccess?.setOnClickListener {
@@ -383,11 +349,7 @@ class MainActivity : Activity() {
             }
         }
 
-        findViewById<Button?>(R.id.btn_choose_music_dialog)?.setOnClickListener {
-            startActivity(Intent(this, MusicChooserActivity::class.java))
-        }
-
-        // Radial Quick-Dial Setup (1 to 24 Customizable Slots around Zyro center)
+        // Orbital Dial Matrix Setup (1 to 24 Customizable Nodes around Zyro center)
         val containerQuickDial = findViewById<LinearLayout?>(R.id.container_quick_dial_slots)
         val tvQuickDialBadge = findViewById<TextView?>(R.id.tv_quick_dial_count_badge)
         val tvDialCountValue = findViewById<TextView?>(R.id.tv_dial_count_value)
@@ -396,8 +358,8 @@ class MainActivity : Activity() {
 
         fun refreshQuickDialSlotsUI() {
             val count = p.quickDialCount
-            val countLabel = if (count == 1) "1 App" else "$count Apps"
-            tvQuickDialBadge?.text = "$countLabel + Center"
+            val countLabel = if (count == 1) "1 Node" else "$count Nodes"
+            tvQuickDialBadge?.text = "$countLabel + Core"
             tvDialCountValue?.text = countLabel
             btnDialMinus?.isEnabled = count > Prefs.MIN_QUICK_DIAL_COUNT
             btnDialMinus?.alpha = if (count > Prefs.MIN_QUICK_DIAL_COUNT) 1f else 0.4f
@@ -417,7 +379,7 @@ class MainActivity : Activity() {
                 }
 
                 val imgIcon = ImageView(this).apply {
-                    val size = (34 * density).toInt()
+                    val size = (32 * density).toInt()
                     layoutParams = LinearLayout.LayoutParams(size, size).apply {
                         marginEnd = (12 * density).toInt()
                     }
@@ -430,19 +392,18 @@ class MainActivity : Activity() {
 
                 val tvInfo = TextView(this).apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    val slotNum = item.slotIndex + 1
-                    val subLabel = if (item.isMusic) "Music Quick-Play" else item.packageName
-                    text = "Slot $slotNum: ${item.title}\n($subLabel)"
+                    val nodeNum = String.format("%02d", item.slotIndex + 1)
+                    text = "NODE $nodeNum: ${item.title}\n(${item.packageName})"
                     setTextColor(Color.WHITE)
                     textSize = 12f
                 }
 
                 val btnChange = Button(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (36 * density).toInt())
-                    text = "Change"
-                    textSize = 12f
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * density).toInt())
+                    text = "SET"
+                    textSize = 11.5f
                     setTextColor(0xFF58A6FF.toInt())
-                    setBackgroundResource(R.drawable.bg_btn_secondary)
+                    setBackgroundResource(R.drawable.bg_hud_btn_ghost)
                     setOnClickListener {
                         showAppPickerDialog(item.slotIndex) {
                             refreshQuickDialSlotsUI()
@@ -489,12 +450,9 @@ class MainActivity : Activity() {
 
         if (intent.getBooleanExtra("open_quick_dial_settings", false)) {
             val cardQD = findViewById<View?>(R.id.card_quick_dial_setup)
-            cardQD?.post {
-                cardQD.requestFocus()
-            }
+            cardQD?.post { cardQD.requestFocus() }
         }
 
-        // Battery Settings
         btnBatterySettings.setOnClickListener {
             try {
                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
@@ -507,21 +465,19 @@ class MainActivity : Activity() {
     private fun showAppPickerDialog(slotIndex: Int, onUpdated: () -> Unit) {
         val p = Prefs(this)
         val installedApps = QuickDialHelper.getInstalledAppList(this)
-        val labels = mutableListOf("🎵 Smart Music Quick-Play (Resume Preferred Player)")
-        labels.addAll(installedApps.map { it.name })
+        if (installedApps.isEmpty()) {
+            Toast.makeText(this, "No launchable apps found", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = installedApps.map { it.name }.toTypedArray()
 
         android.app.AlertDialog.Builder(this)
-            .setTitle("Assign App to Slot ${slotIndex + 1}")
-            .setItems(labels.toTypedArray()) { _, which ->
-                if (which == 0) {
-                    p.setQuickDialSlot(slotIndex, "music")
-                    Toast.makeText(this, "Slot ${slotIndex + 1} set to Music Quick-Play!", Toast.LENGTH_SHORT).show()
-                } else {
-                    val chosen = installedApps[which - 1]
-                    p.setQuickDialSlot(slotIndex, chosen.packageName)
-                    Toast.makeText(this, "Slot ${slotIndex + 1} set to ${chosen.name}!", Toast.LENGTH_SHORT).show()
-                }
+            .setTitle("Assign App to Node ${String.format("%02d", slotIndex + 1)}")
+            .setItems(labels) { _, which ->
+                val chosen = installedApps[which]
+                p.setQuickDialSlot(slotIndex, chosen.packageName)
                 QuickDialHelper.invalidateCache()
+                Toast.makeText(this, "Node ${slotIndex + 1} set to ${chosen.name}!", Toast.LENGTH_SHORT).show()
                 onUpdated()
             }
             .setNegativeButton("Cancel", null)
@@ -529,7 +485,7 @@ class MainActivity : Activity() {
                 val def = Prefs.defaultSlotKey(slotIndex)
                 p.setQuickDialSlot(slotIndex, def)
                 QuickDialHelper.invalidateCache()
-                Toast.makeText(this, "Slot ${slotIndex + 1} reset to default!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Node ${slotIndex + 1} reset to default!", Toast.LENGTH_SHORT).show()
                 onUpdated()
             }
             .show()
@@ -546,16 +502,16 @@ class MainActivity : Activity() {
         val tvStatus = findViewById<TextView>(R.id.tv_lookup_result_status) ?: return
 
         val fullFmt = java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")
-        tvDateLabel.text = "Commits for ${date.format(fullFmt)}"
+        tvDateLabel.text = "Telemetry for ${date.format(fullFmt)}"
         tvCount.text = "$cnt ${if (cnt == 1) "commit" else "commits"}"
         if (cnt > 0) {
             tvCount.setTextColor(0xFF56D364.toInt())
-            tvStatus.text = "🔥 Active contribution day"
+            tvStatus.text = "● Active Contribution Day"
             tvStatus.setTextColor(0xFF58A6FF.toInt())
         } else {
-            tvCount.setTextColor(0xFF8B949E.toInt())
-            tvStatus.text = "💤 No commits recorded on this date"
-            tvStatus.setTextColor(0xFF8B949E.toInt())
+            tvCount.setTextColor(0xFF8B9BB4.toInt())
+            tvStatus.text = "○ No commits recorded on this date"
+            tvStatus.setTextColor(0xFF8B9BB4.toInt())
         }
     }
 
@@ -606,15 +562,15 @@ class MainActivity : Activity() {
             val activeApps = counts.size
             val totalNotifs = counts.values.sum()
             btnMediaAccess?.text = if (activeApps > 0) {
-                "🟢 Badges Active ($totalNotifs unread across $activeApps apps)"
+                "🟢 LIVE BADGES ACTIVE ($totalNotifs UNREAD / $activeApps APPS)"
             } else if (MediaListenerService.isConnected()) {
-                "🟢 Notification Badges & Media Access: Active"
+                "🟢 LIVE NOTIFICATION BADGES: ONLINE"
             } else {
-                "🟡 Notification Access Granted — Connecting..."
+                "🟡 PERMISSION GRANTED — CONNECTING..."
             }
             btnMediaAccess?.setTextColor(0xFF56D364.toInt())
         } else {
-            btnMediaAccess?.text = "🔔 Enable Notification Badges (2-Step Setup)"
+            btnMediaAccess?.text = "🔔 ENABLE LIVE APP BADGES (2-STEP SETUP)"
             btnMediaAccess?.setTextColor(0xFF58A6FF.toInt())
         }
     }
@@ -626,10 +582,17 @@ class MainActivity : Activity() {
         updateMediaAccessButton(findViewById(R.id.btn_media_access))
         if (p.user.isNotBlank() || p.token.isNotBlank()) {
             Scheduler.refreshNow(this) { _, _ ->
-                val imgPreview = findViewById<ImageView>(R.id.img_preview)
-                imgPreview.setImageBitmap(Renderer.render(this, p))
-                updateCommitActivityUI()
+                if (!isFinishing && !isDestroyed) {
+                    val imgPreview = findViewById<ImageView>(R.id.img_preview)
+                    imgPreview?.setImageBitmap(Renderer.render(this, p))
+                    updateCommitActivityUI()
+                }
             }
         }
+    }
+
+    override fun onDestroy() {
+        previewHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 }
