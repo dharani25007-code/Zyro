@@ -56,10 +56,14 @@ class StreakWidget : AppWidgetProvider() {
                     }
                 } catch (e: Exception) {}
 
-                // Cancel any previous in-flight animation executor to prevent collisions
+                // Cancel any previous in-flight animation executor & finish prior PendingResult cleanly (prevents BroadcastReceiver ANR)
                 try {
                     activeExecutor?.shutdownNow()
                     activeExecutor = null
+                } catch (e: Exception) {}
+                try {
+                    activePendingResult?.finish()
+                    activePendingResult = null
                 } catch (e: Exception) {}
 
                 // 1. Advance companion action: 0 -> 1 -> 2 -> 3 -> 4 -> 0
@@ -77,37 +81,33 @@ class StreakWidget : AppWidgetProvider() {
                 Toast.makeText(c, "$mascotName: $actionName", Toast.LENGTH_SHORT).show()
 
                 // 2. Execute 4-frame animated sequence on the home screen
+                val appCtx = c.applicationContext
                 val pendingResult = goAsync()
+                activePendingResult = pendingResult
                 val executor = Executors.newSingleThreadScheduledExecutor()
                 activeExecutor = executor
 
                 // Frame 1: Immediate action start
-                refresh(c, 1)
+                refresh(appCtx, 1)
 
-                // Frame 2: Apex rhythm / high note / leap height
+                executor.schedule({ try { refresh(appCtx, 2) } catch (e: Exception) {} }, 180, TimeUnit.MILLISECONDS)
+                executor.schedule({ try { refresh(appCtx, 3) } catch (e: Exception) {} }, 380, TimeUnit.MILLISECONDS)
+                executor.schedule({ try { refresh(appCtx, 4) } catch (e: Exception) {} }, 580, TimeUnit.MILLISECONDS)
                 executor.schedule({
-                    refresh(c, 2)
-                }, 180, TimeUnit.MILLISECONDS)
-
-                // Frame 3: Landing flourish / beat dip
-                executor.schedule({
-                    refresh(c, 3)
-                }, 380, TimeUnit.MILLISECONDS)
-
-                // Frame 4: Grand finish pose
-                executor.schedule({
-                    refresh(c, 4)
-                }, 580, TimeUnit.MILLISECONDS)
-
-                // Frame 0: Back to Idle Resting
-                executor.schedule({
-                    refresh(c, 0)
-                    try { pendingResult.finish() } catch (e: Exception) {}
+                    try {
+                        refresh(appCtx, 0)
+                    } catch (e: Exception) {}
+                    try {
+                        if (activePendingResult === pendingResult) {
+                            activePendingResult = null
+                        }
+                        pendingResult.finish()
+                    } catch (e: Exception) {}
                     executor.shutdown()
                 }, 2400, TimeUnit.MILLISECONDS)
 
                 // 3. Background commit sync
-                Scheduler.refreshNow(c) { _, _ -> }
+                Scheduler.refreshNow(appCtx) { _, _ -> }
             }
         }
     }
@@ -117,6 +117,7 @@ class StreakWidget : AppWidgetProvider() {
         const val ACTION_AUTO_REFRESH = "com.dharani.gitstreak.ACTION_AUTO_REFRESH"
 
         private var activeExecutor: ScheduledExecutorService? = null
+        private var activePendingResult: PendingResult? = null
 
         fun views(c: Context, animStage: Int = 0): RemoteViews {
             val p = Prefs(c)
