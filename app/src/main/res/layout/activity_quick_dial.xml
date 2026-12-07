@@ -5,39 +5,28 @@
     android:layout_height="match_parent"
     android:background="@android:color/transparent">
 
-    <!-- Radial Wheel Container (Centered on screen with smooth pop-in animation) -->
+    <!-- Radial Wheel Container (Centered over user wallpaper) -->
     <FrameLayout
         android:id="@+id/dial_wheel_container"
         android:layout_width="match_parent"
-        android:layout_height="400dp"
+        android:layout_height="420dp"
         android:layout_gravity="center"
         android:clipChildren="false"
         android:clipToPadding="false">
 
-        <!-- Inner Orbit Ring -->
-        <View
-            android:id="@+id/view_orbit_ring"
-            android:layout_width="180dp"
-            android:layout_height="180dp"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_radial_ring" />
+        <!-- Custom Sci-Fi Gyroscope & Radial Telemetry Canvas -->
+        <com.dharani.gitstreak.OrbitalHudView
+            android:id="@+id/orbital_hud_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
 
-        <!-- Outer Orbit Ring (Shown when > 10 apps are arranged in 2 concentric rings) -->
-        <View
-            android:id="@+id/view_orbit_ring_outer"
-            android:layout_width="300dp"
-            android:layout_height="300dp"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_radial_ring"
-            android:visibility="gone" />
+        <!-- Dynamic Outer App Nodes (1 to 24 apps) are added here programmatically -->
 
-        <!-- Dynamic Outer App Slots (1 to 24 apps) are added here programmatically -->
-
-        <!-- Center Compulsory Core Button: Zyro App -->
+        <!-- Center Compulsory Core Reactor: Zyro App -->
         <LinearLayout
             android:id="@+id/btn_center_core"
-            android:layout_width="70dp"
-            android:layout_height="70dp"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
             android:layout_gravity="center"
             android:background="@drawable/bg_radial_center"
             android:orientation="vertical"
@@ -54,24 +43,27 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Zyro"
+                android:text="ZYRO"
                 android:textColor="#56D364"
-                android:textSize="10.5sp"
+                android:textSize="9.5sp"
+                android:letterSpacing="0.12"
                 android:textStyle="bold" />
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Dismiss Hint / Instructions at bottom -->
+    <!-- Bottom HUD Telemetry / Dismiss Bar -->
     <TextView
         android:id="@+id/tv_dismiss_hint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="44dp"
-        android:text="Tap Zyro or any app • Tap outside to close"
+        android:layout_marginBottom="40dp"
+        android:text="ZYRO ORBITAL HUD  •  TAP NODE TO LAUNCH"
         android:textColor="#E6EDF3"
-        android:textSize="12sp"
-        android:background="@drawable/bg_pill_gray"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.06"
+        android:background="@drawable/bg_hud_chip"
         android:paddingHorizontal="16dp"
-        android:paddingVertical="6dp" />
+        android:paddingVertical="7dp" />
 </FrameLayout>
