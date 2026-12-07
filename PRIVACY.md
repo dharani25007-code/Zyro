@@ -1,24 +1,25 @@
 # Privacy Policy
 
-_Last updated: November 2026_
+_Last updated: December 2026_
 
-GitStreak is built to work without collecting anything about you.
+**Zyro** is built to work without collecting or tracking anything about you.
 
 **What the app stores (on your phone only)**
-- Your GitHub username, deadline time, theme choice, and the contribution data it last downloaded.
+- Your GitHub username, optional read-only token, deadline time, theme choice, companion selection, cached contribution data, radial quick-dial slot layout, and local unread badge counts.
 
 **What the app sends over the internet**
-- Requests to `https://github.com` to read your **public** contribution calendar. Nothing else is sent, and the app never asks for your GitHub password or a token.
+- Requests to `https://github.com` to read your contribution calendar. Nothing else is ever sent off your device.
 
 **What we do not do**
-- No accounts, no analytics, no advertising, no tracking, and no data is sent to the developer or any third party.
+- No accounts, no analytics, no advertising, no tracking, and no notification content or personal data is ever transmitted to the developer or any third party.
 
 **Permissions**
-- `INTERNET`: to read your public contribution calendar from GitHub.
-- `POST_NOTIFICATIONS`: to remind you before your deadline. You can turn this off in Android settings.
+- `INTERNET`: to fetch your contribution calendar from GitHub.
+- `POST_NOTIFICATIONS`: to remind you before your daily commit deadline. You can turn this off in Android settings.
+- **Notification Access (`Zyro Media Controller`, optional)**: used locally on-device to control your active music player and display real-time unread badge counts on your radial quick-dial icons. Notification contents are never logged or transmitted.
 
 **Your control**
-- Clear the app's data or uninstall it and everything it stored is deleted.
+- Clear the app's data or uninstall Zyro and everything it stored is deleted immediately.
 
 Requests made to GitHub's servers are covered by [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
