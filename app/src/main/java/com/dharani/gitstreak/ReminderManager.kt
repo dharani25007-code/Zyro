@@ -134,7 +134,8 @@ object ReminderManager {
             if (now - p.lastNotify < debounceMs) return
         }
 
-        val charDef = Renderer.CHARACTERS.find { it.id == p.mascot } ?: Renderer.CHARACTERS[0]
+        val resolvedMascot = Renderer.resolveMascotId(p.mascot)
+        val charDef = Renderer.CHARACTERS.find { it.id == resolvedMascot } ?: Renderer.CHARACTERS[0]
         val companionName = charDef.name.substringAfter(" ").trim()
         val leftStr = when {
             st.minsLeft <= 0 -> "0 mins"
