@@ -122,15 +122,22 @@ class QuickDialActivity : Activity() {
         val tvHint = findViewById<TextView?>(R.id.tv_dismiss_hint) ?: return
         when {
             MediaListenerService.isConnected() -> {
-                tvHint.text = "Tap Zyro or any app • Tap outside to close"
+                val counts = MediaListenerService.getNotificationCounts(this)
+                val unreadTotal = counts.values.sum()
+                val nodeCount = Prefs(this).quickDialCount
+                tvHint.text = if (unreadTotal > 0) {
+                    "ZYRO HUD // $nodeCount NODES  •  $unreadTotal UNSEEN"
+                } else {
+                    "ZYRO HUD // $nodeCount NODES  •  ONLINE"
+                }
                 tvHint.setOnClickListener { dismissDial() }
             }
             MediaHelper.isNotificationAccessGranted(this) -> {
-                tvHint.text = "🔄 Connecting notification badges..."
+                tvHint.text = "ZYRO HUD // SYNCING BADGES..."
                 tvHint.setOnClickListener { dismissDial() }
             }
             else -> {
-                tvHint.text = "🔔 Tap here to enable live app notification badges"
+                tvHint.text = "🔔 TAP TO ACTIVATE LIVE APP BADGES"
                 tvHint.setOnClickListener {
                     MediaHelper.showNotificationPermissionGuide(this)
                 }
@@ -171,10 +178,10 @@ class QuickDialActivity : Activity() {
             totalCount <= 18 -> 42f
             else -> 38f
         }
-        val maxOuterSafeRadiusDp = (minScreenDp / 2f) - (bubbleDp / 2f + 12f)
+        val maxOuterSafeRadiusDp = (minScreenDp / 2f) - (bubbleDp / 2f + 16f)
 
         val btnCenter = findViewById<LinearLayout>(R.id.btn_center_core)
-        val centerDp = if (twoRings) 66f else 76f
+        val centerDp = if (twoRings) 68f else 76f
         val centerSizePx = (centerDp * density).toInt()
         btnCenter.layoutParams = (btnCenter.layoutParams as FrameLayout.LayoutParams).apply {
             width = centerSizePx
@@ -183,33 +190,20 @@ class QuickDialActivity : Activity() {
 
         val ringRadiiDp: List<Float> = if (!twoRings) {
             val desired = when {
-                totalCount <= 6 -> 118f
-                totalCount <= 8 -> 128f
-                else -> 136f
+                totalCount <= 6 -> 114f
+                totalCount <= 8 -> 124f
+                else -> 132f
             }
             listOf(minOf(desired, maxOuterSafeRadiusDp))
         } else {
-            val outerR = minOf(148f, maxOuterSafeRadiusDp)
+            val outerR = minOf(142f, maxOuterSafeRadiusDp)
             val innerR = outerR * 0.56f
             listOf(innerR, outerR)
         }
 
-        val innerDiameterPx = (ringRadiiDp[0] * 2f * density).toInt()
-        findViewById<View?>(R.id.view_orbit_ring)?.let { ring ->
-            ring.layoutParams = FrameLayout.LayoutParams(innerDiameterPx, innerDiameterPx, Gravity.CENTER)
-        }
-
-        val outerRingView = findViewById<View?>(R.id.view_orbit_ring_outer)
-        if (twoRings) {
-            val outerDiameterPx = (ringRadiiDp[1] * 2f * density).toInt()
-            outerRingView?.visibility = View.VISIBLE
-            outerRingView?.layoutParams = FrameLayout.LayoutParams(outerDiameterPx, outerDiameterPx, Gravity.CENTER)
-        } else {
-            outerRingView?.visibility = View.GONE
-        }
-
-        val maxRadiusPx = ringRadiiDp.last() * density
-        val containerHeightPx = ((maxRadiusPx + (bubbleDp * 0.9f + 28f) * density) * 2f).toInt()
+        val ringRadiiPx = ringRadiiDp.map { it * density }
+        val maxRadiusPx = ringRadiiPx.last()
+        val containerHeightPx = ((maxRadiusPx + (bubbleDp * 0.9f + 36f) * density) * 2f).toInt()
         container.layoutParams = (container.layoutParams as FrameLayout.LayoutParams).apply {
             height = containerHeightPx
         }
@@ -230,9 +224,10 @@ class QuickDialActivity : Activity() {
         badgeViews.clear()
         slotIconViews.clear()
         slotFallbackViews.clear()
+        val hudNodes = ArrayList<Pair<Float, Float>>(dialItems.size)
         var itemOffset = 0
         for ((ringIndex, ringCount) in rings.withIndex()) {
-            val radiusPx = ringRadiiDp[ringIndex] * density
+            val radiusPx = ringRadiiPx[ringIndex]
             val angleOffset = if (twoRings && ringIndex == 1) Math.PI / ringCount else 0.0
 
             for (slotInRing in 0 until ringCount) {
@@ -242,6 +237,7 @@ class QuickDialActivity : Activity() {
                 val angleRad = -Math.PI / 2.0 + angleOffset + (slotInRing * (2 * Math.PI / ringCount))
                 val transX = (Math.cos(angleRad) * radiusPx).toFloat()
                 val transY = (Math.sin(angleRad) * radiusPx).toFloat()
+                hudNodes.add(transX to transY)
 
                 val slotLayout = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -377,6 +373,9 @@ class QuickDialActivity : Activity() {
                 container.addView(slotLayout)
             }
         }
+
+        // Configure custom Sci-Fi Gyroscope & Radial Spoke HUD behind nodes
+        findViewById<OrbitalHudView?>(R.id.orbital_hud_view)?.configure(ringRadiiPx, hudNodes)
 
         // Load any cold-start icons in parallel without blocking frame 1
         QuickDialHelper.loadMissingIconsAsync(this, dialItems) { slotIdx, drawable ->
