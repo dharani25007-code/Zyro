@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.GitStreak" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="Theme.Zyro" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#0D1117</item>
         <item name="android:statusBarColor">#0D1117</item>
         <item name="android:navigationBarColor">#0D1117</item>
@@ -9,7 +9,7 @@
         <item name="android:colorAccent">#58A6FF</item>
     </style>
 
-    <style name="Theme.GitStreak.Dialog" parent="@android:style/Theme.Material.Dialog.NoActionBar">
+    <style name="Theme.Zyro.Dialog" parent="@android:style/Theme.Material.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsFloating">true</item>
         <item name="android:windowContentOverlay">@null</item>
@@ -18,7 +18,7 @@
         <item name="android:colorAccent">#58A6FF</item>
     </style>
 
-    <style name="Theme.GitStreak.RadialOverlay" parent="@android:style/Theme.Material.Wallpaper.NoTitleBar">
+    <style name="Theme.Zyro.RadialOverlay" parent="@android:style/Theme.Material.Wallpaper.NoTitleBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
         <item name="android:windowShowWallpaper">true</item>

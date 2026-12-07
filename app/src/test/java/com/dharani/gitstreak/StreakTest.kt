@@ -201,11 +201,11 @@ class StreakTest {
         assertTrue(isMusicTap(1))
         assertFalse(isAppLaunchTap(1))
 
-        // 2 taps (double click): open GitStreak app directly
+        // 2 taps (double click): open Zyro app directly
         assertFalse(isMusicTap(2))
         assertTrue(isAppLaunchTap(2))
 
-        // 3+ taps: also open GitStreak app directly
+        // 3+ taps: also open Zyro app directly
         assertTrue(isAppLaunchTap(3))
     }
 

@@ -44,7 +44,7 @@
         android:label="Zyro"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:theme="@style/Theme.GitStreak">
+        android:theme="@style/Theme.Zyro">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -54,11 +54,11 @@
         <activity
             android:name=".MusicChooserActivity"
             android:exported="false"
-            android:theme="@style/Theme.GitStreak.Dialog" />
+            android:theme="@style/Theme.Zyro.Dialog" />
         <activity
             android:name=".QuickDialActivity"
             android:exported="true"
-            android:theme="@style/Theme.GitStreak.RadialOverlay"
+            android:theme="@style/Theme.Zyro.RadialOverlay"
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:launchMode="singleTop" />

@@ -80,7 +80,7 @@ class QuickDialActivity : Activity() {
             .setInterpolator(DecelerateInterpolator(2.0f))
             .start()
 
-        // Center Button: Instantly launches GitStreak (0ms close delay)
+        // Center Button: Instantly launches Zyro (0ms close delay)
         btnCenter.setOnClickListener {
             if (isLaunching) return@setOnClickListener
             isLaunching = true
@@ -96,7 +96,7 @@ class QuickDialActivity : Activity() {
             dismissDial()
         }
 
-        // Populate 1 or 2 concentric rings (up to 24 apps around GitStreak center)
+        // Populate 1 or 2 concentric rings (up to 24 apps around Zyro center)
         setupRadialSlots(wheelContainer)
         refreshNotificationBadges()
     }

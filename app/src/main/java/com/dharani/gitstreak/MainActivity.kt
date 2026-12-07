@@ -387,7 +387,7 @@ class MainActivity : Activity() {
             startActivity(Intent(this, MusicChooserActivity::class.java))
         }
 
-        // Radial Quick-Dial Setup (1 to 10 Customizable Slots around GitStreak center)
+        // Radial Quick-Dial Setup (1 to 24 Customizable Slots around Zyro center)
         val containerQuickDial = findViewById<LinearLayout?>(R.id.container_quick_dial_slots)
         val tvQuickDialBadge = findViewById<TextView?>(R.id.tv_quick_dial_count_badge)
         val tvDialCountValue = findViewById<TextView?>(R.id.tv_dial_count_value)

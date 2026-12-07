@@ -19,11 +19,18 @@
             android:gravity="center_vertical"
             android:paddingBottom="16dp">
 
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@drawable/ic_zyro_logo"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="Zyro Logo" />
+
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="🔥 Zyro"
+                android:text="Zyro"
                 android:textColor="#FFFFFF"
                 android:textSize="24sp"
                 android:textStyle="bold" />

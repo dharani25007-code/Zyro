@@ -33,7 +33,7 @@
 
         <!-- Dynamic Outer App Slots (1 to 24 apps) are added here programmatically -->
 
-        <!-- Center Compulsory Core Button: 🔥 Zyro App -->
+        <!-- Center Compulsory Core Button: Zyro App -->
         <LinearLayout
             android:id="@+id/btn_center_core"
             android:layout_width="70dp"
@@ -45,11 +45,11 @@
             android:clickable="true"
             android:focusable="true">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🔥"
-                android:textSize="23sp" />
+            <ImageView
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:src="@drawable/ic_zyro_logo"
+                android:contentDescription="Zyro" />
 
             <TextView
                 android:layout_width="wrap_content"
