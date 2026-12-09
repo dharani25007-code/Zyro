@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/dharani25007-code/GitStreak/actions/workflows/build.yml"><img src="https://github.com/dharani25007-code/GitStreak/actions/workflows/build.yml/badge.svg" alt="CI Build" /></a>
-  <a href="https://github.com/dharani25007-code/GitStreak/releases/tag/v1.0-latest"><img src="https://img.shields.io/badge/Release-Zyro.apk-56D364?style=flat&logo=android" alt="Download Zyro APK" /></a>
+  <a href="https://github.com/dharani25007-code/GitStreak/releases/tag/latest"><img src="https://img.shields.io/badge/Release-Zyro_v2.0-56D364?style=flat&logo=android" alt="Download Zyro v2.0 APK" /></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/badge/License-GPLv3-58A6FF.svg" alt="License: GPL v3" /></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B%20API%2026--34-0D1117?labelColor=161B22&color=58A6FF" alt="Android API 26-34" />
   <img src="https://img.shields.io/badge/Kotlin-1.9%20%7C%20JVM%2017-0D1117?labelColor=161B22&color=D2A8FF" alt="Kotlin 1.9" />
@@ -123,7 +123,7 @@ A custom sci-fi radial launcher engineered for **instantaneous open & `0ms` app 
 ## 📲 Installation & Setup
 
 ### Download Ready-to-Install APK
-👉 **[Download Zyro.apk (`v1.0-latest`)](https://github.com/dharani25007-code/GitStreak/releases/download/v1.0-latest/Zyro.apk)**
+👉 **[Download Zyro.apk (`v2.0 • Latest`)](https://github.com/dharani25007-code/GitStreak/releases/download/latest/Zyro.apk)**
 
 ### Quick Setup on Phone
 1. **Open Zyro** and tap **⚡ DEPLOY WIDGET TO HOME SCREEN** (or add via Home Screen → Widgets → **Zyro**).
@@ -159,13 +159,13 @@ flowchart LR
     RUNNER --> UNIT["Unit Tests - testDebugUnitTest"]
     UNIT --> APK["Assemble Debug APK - assembleDebug"]
     APK --> ART["Archive Build Artifact"]
-    ART --> REL["Publish Zyro.apk to Tag v1.0-latest"]
+    ART --> REL["Publish Zyro.apk to Rolling latest Tag"]
 ```
 
 Every push to `main` triggers [`.github/workflows/build.yml`](.github/workflows/build.yml):
 1. Checks out repository on `ubuntu-latest` with Temurin JDK 17 & Gradle 8.7.
 2. Executes full unit test suite (`gradle testDebugUnitTest`).
-3. Assembles APK (`gradle assembleDebug`), archives build artifacts, and publishes **`Zyro.apk`** directly to release tag `v1.0-latest`.
+3. Assembles APK (`gradle assembleDebug`), archives build artifacts, and publishes **`Zyro.apk`** (`v2.0.<build>`) directly to rolling release tag `latest`.
 
 ---
 
