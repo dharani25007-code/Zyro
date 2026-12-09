@@ -354,11 +354,10 @@ class QuickDialActivity : Activity() {
                 slotLayout.addView(bubbleWrapper)
                 slotLayout.addView(tvLabel)
 
-                // Instant 0ms launch when any app button is clicked (+ clear unseen badge)
+                // Instant 0ms launch when any app button is clicked
                 slotLayout.setOnClickListener {
                     if (isLaunching) return@setOnClickListener
                     isLaunching = true
-                    MediaListenerService.clearBadgeForPackage(this, item.packageName)
                     QuickDialHelper.launchDialItem(this, item)
                     finishImmediate()
                 }
