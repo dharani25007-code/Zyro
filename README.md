@@ -75,10 +75,10 @@ Unlike standard Android launcher listeners that lose notification badges the mom
 
 ### 3. 🤖 Futuristic Widget & Holographic 3D Companions (`Renderer`)
 - **Cyber-HUD Desktop Canvas**:
-  - Subtle background telemetry grid, corner reticle brackets (`┌ ┐ └ ┘`), glowing divider, **Zyro Orbital-Z Emblem**, LED-socket heatmap cells with bloom highlights, and bottom telemetry strip (`● 14D STREAK // 3 COMMITS TODAY`).
+  - Subtle background telemetry grid, curved HUD corner arcs, glowing divider, **Zyro Orbital-Z Emblem**, LED-socket heatmap cells with bloom highlights, and bottom telemetry strip (`● 14D STREAK // 3 COMMITS TODAY`).
 - **Holographic Companions**:
   - **11 Futuristic Companions + Minimal HUD Mode**: *Cyber Pikachu, Neon Coding Fox, Holo Cyber Panda, Neon Cyber Raccoon, Cyber Shiba Dev, Matrix Tech Mouse, Cyber Baby Dragon, Android Unit-Z, Future Doraemon, Quantum Dexter, Cyber Cat Tom*.
-  - Each unit features a rotating **AR orbital data-halo**, a pulsing **levitating cyber holo-pedestal**, laptop keystroke glow, and **Cyber-Glass HUD status pills**.
+  - Each unit features a standing 3D holographic-tablet pose, a rotating **AR orbital data-halo**, a pulsing **levitating cyber holo-pedestal**, cyan HUD screen glow, and **Cyber-Glass HUD status pills**.
   - **5 Interactive Tap Routines**: `💃 Dance Break ➜ 🎤 Singing Rockstar ➜ ⚡ Turbo Coding ➜ 🚀 Super Leap ➜ ☕ Coffee Recharge`.
 
 ### 4. ⚡ Zero-Lag Engineering & Reliability
