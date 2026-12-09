@@ -1,7 +1,9 @@
-# ⚡ Zyro
+<p align="center">
+  <img src="docs/zyro_banner.png" width="100%" alt="Zyro — Gyro-Orbital Launcher, Live Badges & Holo Widget" />
+</p>
 
 <p align="center">
-  <img src="docs/zyro_logo.png" width="116" height="116" alt="Zyro Orbital Logo" />
+  <img src="docs/zyro_logo.png" width="92" height="92" alt="Zyro Orbital Logo" />
 </p>
 
 <p align="center">
