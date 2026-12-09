@@ -42,7 +42,7 @@ flowchart LR
     W -->|Tap Heatmap (0ms No-Anim PI)| QD["Gyro-Orbital Launcher (QuickDialActivity)"]
     QD --> HUD["GPU Canvas Gyroscope (OrbitalHudView)"]
     QD --> CACHE["Disk & 4-Thread Icon Cache (QuickDialHelper)"]
-    NLS["Notification Listener (MediaListenerService)"] -->|Live + Banked Counts| LEDGER["UnseenBadgeLedger (qd_unseen_badges)"]
+    NLS["Notification Listener (MediaListenerService)"] -->|Live Notification Tab Sync| LEDGER["UnseenBadgeLedger"]
     LEDGER -->|Real-Time Badges| QD
     UI["Telemetry Console (MainActivity)"] -->|GraphQL / Public Sync| API["GitHubApi + Streak Engine"]
     WORK["WorkManager + AlarmManager (RefreshWorker)"] --> API
@@ -67,11 +67,10 @@ A custom sci-fi radial launcher engineered for **instantaneous open & `0ms` app 
 
 ### 2. 🔔 Persistent Unseen Notification Badge Ledger (`UnseenBadgeLedger`)
 Unlike standard Android launcher listeners that lose notification badges the moment you clear the shade, **Zyro** preserves your true unseen message counts across **all apps** (Snapchat, WhatsApp, Instagram, Gmail, Play Store, etc.):
-- **Active + Banked Accounting (`displayed = banked + active`)**:
-  - Live alerts in the shade are tracked purely from `activeNotifications` (zero double-counting across process restarts or service rebinds).
-  - Swiping or pressing **Clear All (`✕`)** in the notification shade (`REASON_CANCEL` / `REASON_CANCEL_ALL`) automatically transfers cleared deltas into `SharedPreferences` (`banked_counts_v2`).
-  - Background app refreshes/pruning (`REASON_APP_CANCEL_ALL`) or `0` broadcasts never erase unseen totals past `199` (`200+`, `500`, `999+` render cleanly on 1 line).
-  - Unseen badges clear cleanly **only** when you tap the notification (`REASON_CLICK`), launch the app from the Orbital Dial, or **long-press** a node bubble on the dial to reset manually.
+- **Live Notification-Tab Mirroring**:
+  - Live alerts in the Android notification tab are mirrored 1:1 directly from `activeNotifications` (zero double-counting across process restarts or service rebinds).
+  - Swiping away or pressing **Clear All (`✕`)** in the notification tab (`REASON_CANCEL` / `REASON_CANCEL_ALL`), tapping a notification (`REASON_CLICK`), or viewing the message so the app dismisses its notification (`REASON_APP_CANCEL` / `REASON_APP_CANCEL_ALL`) immediately clears the indicator back to `0`.
+  - Accurate multi-hundred counts (`111`, `200+`, `999+`) render cleanly on 1 line, and new notifications arriving later automatically re-indicate right away.
 - **Deep Count Extraction**: Reads `notification.number`, `Notification.EXTRA_MESSAGES`, `EXTRA_TEXT_LINES`, OEM badge extras, and explicit summary counts (e.g., `"113 new snaps"`).
 
 ### 3. 🤖 Futuristic Widget & Holographic 3D Companions (`Renderer`)
