@@ -39,11 +39,11 @@ jobs:
           tag_name: v1.0-latest
           name: "Zyro Latest APK Release"
           body: |
-            ### 🔥 Zyro Latest Release
-            - ⚡ **Radial Quick-Dial Launcher**: Tap the widget heatmap to launch up to 24 customizable apps in concentric rings directly over your wallpaper, with **Zyro** in the center.
-            - 🔔 **Persistent Unseen Notification Badges**: Shows real-time unread counts across all apps (and keeps counts even after clearing the notification shade until you open the app).
-            - 🎵 **Instant Music Control**: 1-tap play/resume in Spotify and other music players.
-            - 📊 **Live GitHub Streak & Animated Companion**: Tracks daily commits with custom themes and desk animations.
+            ### ⚡ Zyro Latest Release
+            - 🎡 **Gyro-Orbital Launcher**: Tap the widget heatmap for instant `0ms` launch of up to 24 customizable apps over your wallpaper, with **Zyro Core** in the center.
+            - 🔔 **Live 1:1 Notification-Tab Badges**: Mirrors live unread counts directly from your notification tab (`1` to `999+`) and clears immediately when swiped, cleared, or read.
+            - 🤖 **11 Holographic 3D Companions**: Standing 3D holo-tablet companions on a pulsing cyber-pedestal with interactive 4-frame animations and clean rounded HUD widget corners.
+            - 📊 **Autonomous GitHub Sync**: 15-minute `WorkManager` + `AlarmManager` syncing with customizable dark cyber themes and daily streak cutoff alerts.
 
             **Direct Download:** Click `Zyro.apk` below to download and install directly on your device.
           files: |
