@@ -258,10 +258,10 @@ class StreakTest {
         assertEquals(111, counts["com.snapchat.android"])
     }
 
-    @Test fun unseenBadgeLedgerPreservesCountsWithoutInflationOrResetPast200() {
+    @Test fun liveNotificationTabSyncShowsArrivalsAndClearsOnDismissOrRead() {
         val ledger = UnseenBadgeLedger()
 
-        // 1. 113 Snapchat notifications and 4 Instagram notifications arrive
+        // 1. 113 Snapchat alerts and 4 Instagram alerts arrive in the notification tab
         val snapEntries = (1..113).map { i ->
             NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_$i")
         }
@@ -277,58 +277,59 @@ class StreakTest {
         assertEquals(113, ledger.snapshotCounts()["com.snapchat.android"])
         assertEquals(4, ledger.snapshotCounts()["com.instagram.android"])
 
-        // 2. User taps Clear All in notification shade -> active becomes empty, banked keeps 113 & 4
+        // 2. Partial swipe clears 1 Instagram alert -> remaining 3 still stay indicated
+        ledger.onRemoved(
+            "com.instagram.android",
+            "ig_1",
+            android.service.notification.NotificationListenerService.REASON_CANCEL,
+            snapEntries + igEntries.drop(1)
+        )
+        assertEquals(113, ledger.snapshotCounts()["com.snapchat.android"])
+        assertEquals(3, ledger.snapshotCounts()["com.instagram.android"])
+
+        // 3. User opens app to read messages (REASON_APP_CANCEL_ALL) or clears notification tab (REASON_CANCEL_ALL)
+        // -> indicator clears immediately back to 0 (not banked!)
         ledger.onRemoved(
             "com.snapchat.android",
             "snap_1",
             android.service.notification.NotificationListenerService.REASON_CANCEL_ALL,
-            igEntries // only IG left for a split second
-        )
-        ledger.onRemoved(
-            "com.instagram.android",
-            "ig_1",
-            android.service.notification.NotificationListenerService.REASON_CANCEL_ALL,
             emptyList()
         )
-        // Remaining 112 callbacks during Clear All must NOT over-bank
-        for (i in 2..113) {
-            ledger.onRemoved(
-                "com.snapchat.android",
-                "snap_$i",
-                android.service.notification.NotificationListenerService.REASON_CANCEL_ALL,
-                emptyList()
-            )
-        }
-        assertEquals(113, ledger.snapshotCounts()["com.snapchat.android"])
-        assertEquals(4, ledger.snapshotCounts()["com.instagram.android"])
+        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.snapchat.android"))
+        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.instagram.android"))
 
-        // 3. 90 more Snapchat alerts arrive (total 203 > 199) and app sends REASON_APP_CANCEL_ALL pruning
-        val moreSnap = (200..289).map { i ->
-            NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_$i")
+        // 4. 205 new alerts arrive (200+ count preserved) and clicking/seeing the messages clears cleanly
+        val over200 = (1..205).map { i ->
+            NotifSummaryEntry("com.snapchat.android", 0, false, false, key = "snap_new_$i")
         }
-        ledger.syncActiveSnapshot(moreSnap)
-        assertEquals(203, ledger.snapshotCounts()["com.snapchat.android"])
+        ledger.syncActiveSnapshot(over200)
+        assertEquals(205, ledger.snapshotCounts()["com.snapchat.android"])
 
-        // Background REASON_APP_CANCEL_ALL must NOT wipe banked unseen count past 199 back to 0
+        // When opening the conversation clears the notifications from shade -> indicator clears to 0
         ledger.onRemoved(
             "com.snapchat.android",
-            "snap_200",
-            android.service.notification.NotificationListenerService.REASON_APP_CANCEL_ALL,
+            "snap_new_1",
+            android.service.notification.NotificationListenerService.REASON_CLICK,
             emptyList()
         )
-        assertEquals(113, ledger.snapshotCounts()["com.snapchat.android"])
+        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.snapchat.android"))
 
-        // 4. User taps Instagram notification -> clears Instagram only
+        // If another unread alert remains in the notification tab, remaining shade count stays indicated
+        ledger.syncActiveSnapshot(igEntries)
         ledger.onRemoved(
             "com.instagram.android",
             "ig_1",
             android.service.notification.NotificationListenerService.REASON_CLICK,
-            emptyList()
+            listOf(igEntries.last())
         )
-        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.instagram.android"))
+        assertEquals(1, ledger.snapshotCounts()["com.instagram.android"])
 
-        // 5. User taps Snapchat on QuickDial -> clears Snapchat cleanly
-        ledger.clearPackage("com.snapchat.android")
-        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.snapchat.android"))
+        // 5. Even if an old key was ignored via long-press clear, a new post with that key re-indicates immediately
+        ledger.syncActiveSnapshot(igEntries)
+        ledger.clearPackage("com.instagram.android")
+        org.junit.Assert.assertFalse(ledger.snapshotCounts().containsKey("com.instagram.android"))
+        ledger.onPostedKey("com.instagram.android", "ig_1")
+        ledger.syncActiveSnapshot(listOf(igEntries.first()))
+        assertEquals(1, ledger.snapshotCounts()["com.instagram.android"])
     }
 }
