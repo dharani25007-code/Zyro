@@ -171,7 +171,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tap the heatmap on your widget to open Zyro's Gyro-Orbital HUD over your wallpaper with up to 24 app nodes and persistent unread badges."
+                android:text="Tap the heatmap on your widget to open Zyro's Gyro-Orbital HUD over your wallpaper with up to 24 app nodes and live notification-tab badges."
                 android:textColor="#8B9BB4"
                 android:textSize="12.5sp"
                 android:lineSpacingExtra="2dp"
