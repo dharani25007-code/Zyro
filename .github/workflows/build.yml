@@ -36,8 +36,8 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-latest
-          name: "Zyro Latest APK Release"
+          tag_name: latest
+          name: "Zyro v2.0 (Latest)"
           body: |
             ### ⚡ Zyro Latest Release
             - 🎡 **Gyro-Orbital Launcher**: Tap the widget heatmap for instant `0ms` launch of up to 24 customizable apps over your wallpaper, with **Zyro Core** in the center.
