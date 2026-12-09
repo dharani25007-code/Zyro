@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+
 android {
     namespace = "com.dharani.gitstreak"
     compileSdk = 34
@@ -9,8 +11,8 @@ android {
         applicationId = "com.dharani.gitstreak"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = (ciRunNumber ?: 2).coerceAtLeast(2)
+        versionName = "2.0.${ciRunNumber ?: 0}"
     }
     signingConfigs {
         getByName("debug") {
