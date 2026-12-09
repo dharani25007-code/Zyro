@@ -1,14 +1,10 @@
 package com.dharani.gitstreak
 
 import android.app.Notification
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -27,44 +23,28 @@ data class NotifSummaryEntry(
 )
 
 /**
- * Combines live active shade counts with banked (swiped/cleared) unseen counts:
- *   displayed[pkg] = bankedCounts[pkg] + activeSnapshotCounts[pkg]
+ * Mirrors live notifications currently present in the Android notification tab:
+ *   displayed[pkg] = activeSnapshotCounts[pkg]
  *
- * Because activeSnapshotCounts is recomputed purely from activeNotifications on each sync,
- * process restarts and service rebinds never double-count active notifications.
- * Swiping/clearing the shade transfers the cleared delta into bankedCounts so the unseen
- * badge never disappears or resets until the user opens the app or clicks the notification.
+ * When notifications arrive in the notification shade, their exact unread count is shown
+ * immediately. When cleared by the user (swipe / Clear All) or dismissed upon reading/opening
+ * the message, the indicator clears immediately back to 0.
  */
 class UnseenBadgeLedger {
-    private val bankedCounts = HashMap<String, Int>()
     private val activeSnapshotCounts = HashMap<String, Int>()
     private val activeKeysByPkg = HashMap<String, MutableSet<String>>()
     private val ignoredActiveKeys = HashMap<String, MutableSet<String>>()
 
     @Synchronized
-    fun loadBankedMap(savedBanked: Map<String, Int>) {
-        bankedCounts.clear()
-        for ((pkg, cnt) in savedBanked) {
-            if (pkg.isNotBlank() && cnt > 0) {
-                bankedCounts[pkg] = cnt
-            }
-        }
-    }
+    fun snapshotCounts(): Map<String, Int> = HashMap(activeSnapshotCounts)
 
     @Synchronized
-    fun snapshotBanked(): Map<String, Int> = HashMap(bankedCounts)
-
-    @Synchronized
-    fun snapshotCounts(): Map<String, Int> {
-        val result = HashMap<String, Int>()
-        val allPkgs = bankedCounts.keys + activeSnapshotCounts.keys
-        for (pkg in allPkgs) {
-            val total = (bankedCounts[pkg] ?: 0) + (activeSnapshotCounts[pkg] ?: 0)
-            if (total > 0) {
-                result[pkg] = total
-            }
+    fun onPostedKey(pkg: String, key: String) {
+        if (pkg.isBlank() || key.isBlank()) return
+        ignoredActiveKeys[pkg]?.let { ignored ->
+            ignored.remove(key)
+            if (ignored.isEmpty()) ignoredActiveKeys.remove(pkg)
         }
-        return result
     }
 
     private fun computeActiveMap(entries: List<NotifSummaryEntry>): Pair<HashMap<String, Int>, HashMap<String, MutableSet<String>>> {
@@ -77,7 +57,7 @@ class UnseenBadgeLedger {
             val pkg = entry.packageName
             val key = entry.key.ifBlank { "${pkg}#${entry.number}#${entry.isGroupSummary}" }
 
-            // Skip keys the user explicitly cleared via QuickDial until they leave the shade
+            // Skip keys the user explicitly cleared via QuickDial until they leave or update
             if (ignoredActiveKeys[pkg]?.contains(key) == true) continue
 
             keysMap.getOrPut(pkg) { mutableSetOf() }.add(key)
@@ -100,7 +80,7 @@ class UnseenBadgeLedger {
 
     @Synchronized
     fun syncActiveSnapshot(entries: List<NotifSummaryEntry>) {
-        // Prune ignoredActiveKeys for keys no longer in the shade
+        // Prune ignoredActiveKeys for keys no longer present in the shade
         val presentKeysByPkg = HashMap<String, HashSet<String>>()
         for (entry in entries) {
             if (!entry.isOngoing && entry.packageName.isNotBlank() && entry.key.isNotBlank()) {
@@ -129,64 +109,31 @@ class UnseenBadgeLedger {
     @Synchronized
     fun onRemoved(pkg: String, key: String, reason: Int, remainingActiveEntries: List<NotifSummaryEntry>?) {
         if (pkg.isBlank()) return
-        ignoredActiveKeys[pkg]?.remove(key)
-
-        val prevBanked = bankedCounts[pkg] ?: 0
-        val prevActive = activeSnapshotCounts[pkg] ?: 0
-        val prevTotal = prevBanked + prevActive
+        ignoredActiveKeys[pkg]?.let {
+            it.remove(key)
+            if (it.isEmpty()) ignoredActiveKeys.remove(pkg)
+        }
 
         if (remainingActiveEntries != null) {
-            val (newActiveMap, newKeysMap) = computeActiveMap(remainingActiveEntries)
-            activeSnapshotCounts.clear()
-            activeSnapshotCounts.putAll(newActiveMap)
-            activeKeysByPkg.clear()
-            activeKeysByPkg.putAll(newKeysMap)
+            syncActiveSnapshot(remainingActiveEntries)
         } else {
             activeKeysByPkg[pkg]?.remove(key)
             if (activeKeysByPkg[pkg].isNullOrEmpty()) {
                 activeSnapshotCounts.remove(pkg)
-            } else if (prevActive > 0) {
-                activeSnapshotCounts[pkg] = (prevActive - 1).coerceAtLeast(0)
-            }
-        }
-
-        val newActive = activeSnapshotCounts[pkg] ?: 0
-
-        when (reason) {
-            NotificationListenerService.REASON_CLICK -> {
-                // User tapped the notification directly to open the app -> clear unseen badge
-                bankedCounts.remove(pkg)
-                activeKeysByPkg[pkg]?.let { keys ->
-                    ignoredActiveKeys[pkg] = keys.toMutableSet()
-                }
-                activeSnapshotCounts.remove(pkg)
-            }
-            NotificationListenerService.REASON_CANCEL,
-            NotificationListenerService.REASON_CANCEL_ALL -> {
-                // User swiped/cleared from notification shade -> bank cleared count so it stays visible
-                val newBanked = (prevTotal - newActive).coerceAtLeast(prevBanked)
-                if (newBanked > 0) {
-                    bankedCounts[pkg] = newBanked
+                activeKeysByPkg.remove(pkg)
+            } else {
+                val cur = activeSnapshotCounts[pkg] ?: 0
+                if (cur > 1) {
+                    activeSnapshotCounts[pkg] = cur - 1
+                } else {
+                    activeSnapshotCounts.remove(pkg)
                 }
             }
-            // Note: REASON_APP_CANCEL / REASON_APP_CANCEL_ALL do NOT clear bankedCounts,
-            // preventing apps from wiping counts to 0 during background refreshes or >199 pruning.
-        }
-    }
-
-    @Synchronized
-    fun setExternalBadgeCount(pkg: String, count: Int) {
-        if (pkg.isBlank() || count <= 0) return
-        val active = activeSnapshotCounts[pkg] ?: 0
-        val neededBanked = count - active
-        if (neededBanked > (bankedCounts[pkg] ?: 0)) {
-            bankedCounts[pkg] = neededBanked
         }
     }
 
     @Synchronized
     fun clearPackage(pkg: String) {
-        bankedCounts.remove(pkg)
         activeKeysByPkg[pkg]?.let { keys ->
             if (keys.isNotEmpty()) {
                 ignoredActiveKeys[pkg] = keys.toMutableSet()
@@ -198,7 +145,6 @@ class UnseenBadgeLedger {
 
     @Synchronized
     fun clearAll() {
-        bankedCounts.clear()
         for ((pkg, keys) in activeKeysByPkg) {
             if (keys.isNotEmpty()) {
                 ignoredActiveKeys[pkg] = keys.toMutableSet()
@@ -211,16 +157,11 @@ class UnseenBadgeLedger {
 
 class MediaListenerService : NotificationListenerService() {
 
-    private var badgeReceiver: BroadcastReceiver? = null
-
     companion object {
-        private const val PREF_BADGES = "qd_unseen_badges"
-        private const val KEY_BANKED_V2 = "banked_counts_v2"
+        private const val LEGACY_PREF_BADGES = "qd_unseen_badges"
 
         var instance: MediaListenerService? = null
         val ledger = UnseenBadgeLedger()
-        @Volatile
-        private var loadedFromDisk = false
 
         @Volatile
         var onBadgesUpdated: (() -> Unit)? = null
@@ -290,35 +231,6 @@ class MediaListenerService : NotificationListenerService() {
             return temp.snapshotCounts()
         }
 
-        @Synchronized
-        private fun ensureLoaded(c: Context) {
-            if (loadedFromDisk) return
-            loadedFromDisk = true
-            try {
-                val sp = c.applicationContext.getSharedPreferences(PREF_BADGES, Context.MODE_PRIVATE)
-                val raw = sp.getString(KEY_BANKED_V2, null) ?: return
-                val map = HashMap<String, Int>()
-                for (line in raw.split('\n')) {
-                    val parts = line.split('\t')
-                    if (parts.size == 2) {
-                        val pkg = parts[0]
-                        val cnt = parts[1].toIntOrNull() ?: 0
-                        if (pkg.isNotBlank() && cnt > 0) map[pkg] = cnt
-                    }
-                }
-                ledger.loadBankedMap(map)
-            } catch (e: Exception) {}
-        }
-
-        private fun persistBanked(c: Context) {
-            try {
-                val sp = c.applicationContext.getSharedPreferences(PREF_BADGES, Context.MODE_PRIVATE)
-                val snap = ledger.snapshotBanked()
-                val raw = snap.entries.joinToString("\n") { "${it.key}\t${it.value}" }
-                sp.edit().putString(KEY_BANKED_V2, raw).apply()
-            } catch (e: Exception) {}
-        }
-
         private fun sbnToEntry(sbn: StatusBarNotification): NotifSummaryEntry {
             val notif = sbn.notification
             val flags = notif.flags
@@ -336,10 +248,6 @@ class MediaListenerService : NotificationListenerService() {
         }
 
         fun getNotificationCounts(c: Context? = null): Map<String, Int> {
-            val ctx = c ?: instance
-            if (ctx != null) {
-                ensureLoaded(ctx)
-            }
             val inst = instance
             if (inst != null) {
                 try {
@@ -353,16 +261,12 @@ class MediaListenerService : NotificationListenerService() {
         }
 
         fun clearBadgeForPackage(c: Context, pkg: String) {
-            ensureLoaded(c)
             ledger.clearPackage(pkg)
-            persistBanked(c)
             onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
         }
 
         fun clearAllBadges(c: Context) {
-            ensureLoaded(c)
             ledger.clearAll()
-            persistBanked(c)
             onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
         }
 
@@ -436,7 +340,6 @@ class MediaListenerService : NotificationListenerService() {
     }
 
     private fun syncActiveAndNotify() {
-        ensureLoaded(this)
         try {
             val active = activeNotifications
             if (active != null) {
@@ -448,61 +351,28 @@ class MediaListenerService : NotificationListenerService() {
         }
     }
 
-    private fun registerBadgeBroadcastReceiver() {
-        if (badgeReceiver != null) return
-        val filter = IntentFilter().apply {
-            addAction("android.intent.action.BADGE_COUNT_UPDATE")
-            addAction("com.sonyericsson.home.action.UPDATE_BADGE")
-            addAction("com.htc.launcher.action.UPDATE_SHORTCUT")
-        }
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                val pkg = intent.getStringExtra("badge_count_package_name")
-                    ?: intent.getStringExtra("com.sonyericsson.home.intent.extra.badge.PACKAGE_NAME")
-                    ?: return
-                val count = when {
-                    intent.hasExtra("badge_count") -> intent.getIntExtra("badge_count", -1)
-                    intent.hasExtra("com.sonyericsson.home.intent.extra.badge.MESSAGE") -> {
-                        intent.getStringExtra("com.sonyericsson.home.intent.extra.badge.MESSAGE")?.toIntOrNull() ?: -1
-                    }
-                    intent.hasExtra("count") -> intent.getIntExtra("count", -1)
-                    else -> -1
-                }
-                if (count > 0) {
-                    ensureLoaded(context)
-                    ledger.setExternalBadgeCount(pkg, count)
-                    persistBanked(context)
-                    onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
-                }
-            }
-        }
-        badgeReceiver = receiver
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                registerReceiver(receiver, filter)
-            }
-        } catch (e: Exception) {}
-    }
-
     override fun onListenerConnected() {
         super.onListenerConnected()
         instance = this
-        ensureLoaded(this)
-        registerBadgeBroadcastReceiver()
+        // Sweep any legacy banked counts from older versions so badges strictly mirror the shade
+        try {
+            applicationContext.getSharedPreferences(LEGACY_PREF_BADGES, Context.MODE_PRIVATE)
+                .edit().clear().apply()
+        } catch (e: Exception) {}
         syncActiveAndNotify()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         super.onNotificationPosted(sbn)
+        if (sbn != null) {
+            val entry = sbnToEntry(sbn)
+            ledger.onPostedKey(entry.packageName, entry.key)
+        }
         syncActiveAndNotify()
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
         if (sbn != null) {
-            ensureLoaded(this)
             val entry = sbnToEntry(sbn)
             val remaining = try {
                 activeNotifications?.map { sbnToEntry(it) }
@@ -510,7 +380,6 @@ class MediaListenerService : NotificationListenerService() {
                 null
             }
             ledger.onRemoved(entry.packageName, entry.key, reason, remaining)
-            persistBanked(this)
             onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
         }
     }
@@ -522,10 +391,6 @@ class MediaListenerService : NotificationListenerService() {
 
     override fun onDestroy() {
         super.onDestroy()
-        badgeReceiver?.let {
-            try { unregisterReceiver(it) } catch (e: Exception) {}
-        }
-        badgeReceiver = null
         if (instance == this) instance = null
     }
 }
