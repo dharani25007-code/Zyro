@@ -332,4 +332,27 @@ class StreakTest {
         ledger.syncActiveSnapshot(listOf(igEntries.first()))
         assertEquals(1, ledger.snapshotCounts()["com.instagram.android"])
     }
+
+    @Test fun rotatableWheelMathHandlesWraparoundAndUprightCoordinates() {
+        // Crossing -PI / +PI boundary (left edge of wheel) yields minimal signed step, never 350deg jump
+        val cwJump = QuickDialHelper.normalizeAngleDeltaRad(-3.0 - 3.0)
+        assertTrue(cwJump > 0.0 && cwJump < 0.35)
+
+        val ccwJump = QuickDialHelper.normalizeAngleDeltaRad(3.0 - (-3.0))
+        assertTrue(ccwJump < 0.0 && ccwJump > -0.35)
+
+        assertEquals(0f, QuickDialHelper.normalizeRotationDeg(360f), 0.001f)
+        assertEquals(350f, QuickDialHelper.normalizeRotationDeg(-10f), 0.001f)
+        assertEquals(45f, QuickDialHelper.normalizeRotationDeg(405f), 0.001f)
+
+        // Top slot (-PI/2) rotated clockwise +90deg moves cleanly to right (radius, 0)
+        val (rx, ry) = QuickDialHelper.computeRotatedOffset(100f, -Math.PI / 2.0, 90f)
+        assertEquals(100f, rx, 0.01f)
+        assertEquals(0f, ry, 0.01f)
+
+        // Rotated +180deg moves cleanly to bottom (0, radius)
+        val (bx, by) = QuickDialHelper.computeRotatedOffset(100f, -Math.PI / 2.0, 180f)
+        assertEquals(0f, bx, 0.01f)
+        assertEquals(100f, by, 0.01f)
+    }
 }
