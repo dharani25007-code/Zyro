@@ -81,6 +81,10 @@ class Prefs(c: Context) {
         get() = p.getInt("qd_count", DEFAULT_QUICK_DIAL_COUNT).coerceIn(MIN_QUICK_DIAL_COUNT, MAX_QUICK_DIAL_COUNT)
         set(v) = p.edit().putInt("qd_count", v.coerceIn(MIN_QUICK_DIAL_COUNT, MAX_QUICK_DIAL_COUNT)).apply()
 
+    var dialRotationDeg: Float
+        get() = p.getFloat("qd_rotation_deg", 0f)
+        set(v) = p.edit().putFloat("qd_rotation_deg", v).apply()
+
     fun getQuickDialSlot(slotIndex: Int): String {
         val def = defaultSlotKey(slotIndex)
         val saved = p.getString("qd_slot_$slotIndex", null)
