@@ -24,9 +24,19 @@ import android.widget.Toast
 
 class QuickDialActivity : Activity() {
 
+    private data class OrbitNode(
+        val view: LinearLayout,
+        val radiusPx: Float,
+        val baseAngleRad: Double
+    )
+
     private val badgeViews = HashMap<String, MutableList<TextView>>()
     private val slotIconViews = HashMap<Int, ImageView>()
     private val slotFallbackViews = HashMap<Int, TextView>()
+    private val orbitNodes = ArrayList<OrbitNode>()
+    private var hudView: OrbitalHudView? = null
+    private var wheelRoot: RotatableWheelLayout? = null
+    private var wheelRotationDeg = 0f
     private var isLaunching = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,9 +75,24 @@ class QuickDialActivity : Activity() {
             }
         } catch (e: Exception) {}
 
-        val root = findViewById<FrameLayout>(R.id.dial_root)
+        val root = findViewById<RotatableWheelLayout>(R.id.dial_root)
         val wheelContainer = findViewById<FrameLayout>(R.id.dial_wheel_container)
         val btnCenter = findViewById<LinearLayout>(R.id.btn_center_core)
+        wheelRoot = root
+        hudView = findViewById(R.id.orbital_hud_view)
+        wheelRotationDeg = QuickDialHelper.normalizeRotationDeg(Prefs(this).dialRotationDeg)
+
+        root.pivotView = wheelContainer
+        root.setInitialRotation(wheelRotationDeg)
+        root.onWheelRotate = { newDeg ->
+            applyWheelRotation(newDeg)
+        }
+        root.onWheelSettled = { finalDeg ->
+            Prefs(this).dialRotationDeg = finalDeg
+        }
+        root.onBackgroundTap = {
+            dismissDial()
+        }
 
         // Instant visibility on frame 1 (tiny crisp 50ms settle, zero fade delay)
         wheelContainer.alpha = 1f
@@ -91,11 +116,6 @@ class QuickDialActivity : Activity() {
             finishImmediate()
         }
 
-        // Tap outside to dismiss
-        root.setOnClickListener {
-            dismissDial()
-        }
-
         // Populate 1 or 2 concentric rings (up to 24 apps around Zyro center)
         setupRadialSlots(wheelContainer)
         refreshNotificationBadges()
@@ -105,44 +125,27 @@ class QuickDialActivity : Activity() {
         super.onResume()
         isLaunching = false
         MediaHelper.ensureNotificationListenerBound(this)
-        updateHintBanner()
         refreshNotificationBadges()
         MediaListenerService.onBadgesUpdated = {
-            updateHintBanner()
             refreshNotificationBadges()
         }
     }
 
     override fun onPause() {
         super.onPause()
+        wheelRoot?.stopFling()
+        Prefs(this).dialRotationDeg = wheelRotationDeg
         MediaListenerService.onBadgesUpdated = null
     }
 
-    private fun updateHintBanner() {
-        val tvHint = findViewById<TextView?>(R.id.tv_dismiss_hint) ?: return
-        when {
-            MediaListenerService.isConnected() -> {
-                val counts = MediaListenerService.getNotificationCounts(this)
-                val unreadTotal = counts.values.sum()
-                val nodeCount = Prefs(this).quickDialCount
-                tvHint.text = if (unreadTotal > 0) {
-                    "ZYRO HUD // $nodeCount NODES  •  $unreadTotal UNSEEN"
-                } else {
-                    "ZYRO HUD // $nodeCount NODES  •  ONLINE"
-                }
-                tvHint.setOnClickListener { dismissDial() }
-            }
-            MediaHelper.isNotificationAccessGranted(this) -> {
-                tvHint.text = "ZYRO HUD // SYNCING BADGES..."
-                tvHint.setOnClickListener { dismissDial() }
-            }
-            else -> {
-                tvHint.text = "🔔 TAP TO ACTIVATE LIVE APP BADGES"
-                tvHint.setOnClickListener {
-                    MediaHelper.showNotificationPermissionGuide(this)
-                }
-            }
+    private fun applyWheelRotation(deg: Float) {
+        wheelRotationDeg = QuickDialHelper.normalizeRotationDeg(deg)
+        for (node in orbitNodes) {
+            val (tx, ty) = QuickDialHelper.computeRotatedOffset(node.radiusPx, node.baseAngleRad, wheelRotationDeg)
+            node.view.translationX = tx
+            node.view.translationY = ty
         }
+        hudView?.setWheelRotation(wheelRotationDeg)
     }
 
     private fun refreshNotificationBadges() {
@@ -224,6 +227,7 @@ class QuickDialActivity : Activity() {
         badgeViews.clear()
         slotIconViews.clear()
         slotFallbackViews.clear()
+        orbitNodes.clear()
         val hudNodes = ArrayList<Pair<Float, Float>>(dialItems.size)
         var itemOffset = 0
         for ((ringIndex, ringCount) in rings.withIndex()) {
@@ -235,9 +239,9 @@ class QuickDialActivity : Activity() {
                 val item = dialItems[itemOffset++]
 
                 val angleRad = -Math.PI / 2.0 + angleOffset + (slotInRing * (2 * Math.PI / ringCount))
-                val transX = (Math.cos(angleRad) * radiusPx).toFloat()
-                val transY = (Math.sin(angleRad) * radiusPx).toFloat()
-                hudNodes.add(transX to transY)
+                val (baseX, baseY) = QuickDialHelper.computeRotatedOffset(radiusPx, angleRad, 0f)
+                hudNodes.add(baseX to baseY)
+                val (transX, transY) = QuickDialHelper.computeRotatedOffset(radiusPx, angleRad, wheelRotationDeg)
 
                 val slotLayout = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -370,11 +374,12 @@ class QuickDialActivity : Activity() {
                 }
 
                 container.addView(slotLayout)
+                orbitNodes.add(OrbitNode(slotLayout, radiusPx, angleRad))
             }
         }
 
         // Configure custom Sci-Fi Gyroscope & Radial Spoke HUD behind nodes
-        findViewById<OrbitalHudView?>(R.id.orbital_hud_view)?.configure(ringRadiiPx, hudNodes)
+        hudView?.configure(ringRadiiPx, hudNodes, wheelRotationDeg)
 
         // Load any cold-start icons in parallel without blocking frame 1
         QuickDialHelper.loadMissingIconsAsync(this, dialItems) { slotIdx, drawable ->
@@ -395,7 +400,9 @@ class QuickDialActivity : Activity() {
 
     private fun dismissDial() {
         val wheelContainer = findViewById<FrameLayout?>(R.id.dial_wheel_container)
-        val root = findViewById<FrameLayout?>(R.id.dial_root)
+        val root = wheelRoot
+        root?.stopFling()
+        Prefs(this).dialRotationDeg = wheelRotationDeg
 
         wheelContainer?.animate()
             ?.scaleX(0.9f)
