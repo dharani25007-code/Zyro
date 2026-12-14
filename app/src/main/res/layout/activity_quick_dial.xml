@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.dharani.gitstreak.RotatableWheelLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/dial_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -50,20 +50,4 @@
                 android:textStyle="bold" />
         </LinearLayout>
     </FrameLayout>
-
-    <!-- Bottom HUD Telemetry / Dismiss Bar -->
-    <TextView
-        android:id="@+id/tv_dismiss_hint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="40dp"
-        android:text="ZYRO ORBITAL HUD  •  TAP NODE TO LAUNCH"
-        android:textColor="#E6EDF3"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.06"
-        android:background="@drawable/bg_hud_chip"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="7dp" />
-</FrameLayout>
+</com.dharani.gitstreak.RotatableWheelLayout>
