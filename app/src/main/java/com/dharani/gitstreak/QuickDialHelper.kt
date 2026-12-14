@@ -164,6 +164,26 @@ object QuickDialHelper {
         return listOf(inner, n - inner)
     }
 
+    /** Wraps an angular difference into (-PI, PI] radians so crossing +-PI never jumps 360 degrees. */
+    fun normalizeAngleDeltaRad(deltaRad: Double): Double {
+        var d = deltaRad
+        while (d <= -Math.PI) d += 2.0 * Math.PI
+        while (d > Math.PI) d -= 2.0 * Math.PI
+        return d
+    }
+
+    /** Normalizes wheel rotation degrees cleanly into [0f, 360f). */
+    fun normalizeRotationDeg(deg: Float): Float {
+        val rem = deg % 360f
+        return if (rem < 0f) rem + 360f else rem
+    }
+
+    /** Computes upright (x, y) translation offset for a radial slot rotated by [rotationDeg]. */
+    fun computeRotatedOffset(radiusPx: Float, baseAngleRad: Double, rotationDeg: Float): Pair<Float, Float> {
+        val a = baseAngleRad + Math.toRadians(rotationDeg.toDouble())
+        return (Math.cos(a) * radiusPx).toFloat() to (Math.sin(a) * radiusPx).toFloat()
+    }
+
     private fun buildSignature(p: Prefs, count: Int): String {
         val sb = StringBuilder()
         sb.append(count).append('|').append(p.musicApp)
