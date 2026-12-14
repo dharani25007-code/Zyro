@@ -19,6 +19,9 @@ class OrbitalHudView @JvmOverloads constructor(
 
     private var ringRadiiPx: List<Float> = emptyList()
     private var nodePositions: List<Pair<Float, Float>> = emptyList()
+    private var spokeShaders: List<Shader> = emptyList()
+    private var lastShaderCenter: Pair<Float, Float> = Float.NaN to Float.NaN
+    private var wheelRotationDeg = 0f
     private var sweepAngle = 0f
     private var sweepAnimator: ValueAnimator? = null
 
@@ -50,9 +53,17 @@ class OrbitalHudView @JvmOverloads constructor(
         color = Color.argb(120, 86, 211, 100)
     }
 
-    fun configure(radiiPx: List<Float>, nodesOffsetFromCenter: List<Pair<Float, Float>>) {
+    fun configure(radiiPx: List<Float>, nodesOffsetFromCenter: List<Pair<Float, Float>>, initialRotationDeg: Float = 0f) {
         ringRadiiPx = radiiPx
         nodePositions = nodesOffsetFromCenter
+        wheelRotationDeg = initialRotationDeg
+        spokeShaders = emptyList()
+        lastShaderCenter = Float.NaN to Float.NaN
+        invalidate()
+    }
+
+    fun setWheelRotation(deg: Float) {
+        wheelRotationDeg = deg
         invalidate()
     }
 
@@ -86,17 +97,27 @@ class OrbitalHudView @JvmOverloads constructor(
         val cy = height / 2f
         val density = resources.displayMetrics.density
 
+        if (lastShaderCenter.first != cx || lastShaderCenter.second != cy || spokeShaders.size != nodePositions.size) {
+            spokeShaders = nodePositions.map { (dx, dy) ->
+                LinearGradient(
+                    cx, cy, cx + dx, cy + dy,
+                    intArrayOf(Color.argb(115, 86, 211, 100), Color.argb(55, 88, 166, 255)),
+                    null,
+                    Shader.TileMode.CLAMP
+                )
+            }
+            lastShaderCenter = cx to cy
+        }
+
+        // Rotate energy spokes, dashed orbital tracks, and compass ticks 1:1 with user wheel drag
+        canvas.save()
+        canvas.rotate(wheelRotationDeg, cx, cy)
+
         // 1. Radial Energy Tether Spokes connecting Zyro Core to every app node
-        for ((dx, dy) in nodePositions) {
-            val endX = cx + dx
-            val endY = cy + dy
-            spokePaint.shader = LinearGradient(
-                cx, cy, endX, endY,
-                intArrayOf(Color.argb(115, 86, 211, 100), Color.argb(55, 88, 166, 255)),
-                null,
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawLine(cx, cy, endX, endY, spokePaint)
+        for (i in nodePositions.indices) {
+            val (dx, dy) = nodePositions[i]
+            spokePaint.shader = spokeShaders[i]
+            canvas.drawLine(cx, cy, cx + dx, cy + dy, spokePaint)
         }
         spokePaint.shader = null
 
@@ -137,6 +158,8 @@ class OrbitalHudView @JvmOverloads constructor(
                 compassTickPaint
             )
         }
+
+        canvas.restore()
 
         // 4. Dual Counter-Rotating Neon Scanner Arcs
         val scanOuterR = outerR + 4f * density
