@@ -96,7 +96,7 @@ A custom sci-fi radial launcher engineered for **instantaneous open & `0ms` app 
 - **1 to 24 Customizable Nodes**:
   - **1–10 Nodes**: Balanced single-ring orbit.
   - **11–24 Nodes**: Automatic **two staggered concentric rings** with adaptive node sizing and zero label collision.
-  - Tap **Zyro Core** in the center to open the Telemetry Console, tap any outer node to launch immediately (`finish()` + `overridePendingTransition(0, 0)`), or tap outside to dismiss.
+  - Tap **Zyro Core** in the center to open the Telemetry Console, drag anywhere with **one finger** to smoothly spin the orbital wheel with momentum (keeping all icons & badges upright), tap any node to launch immediately (`finish()` + `overridePendingTransition(0, 0)`), or tap outside to dismiss.
 
 ### 2. 🔔 Live 1:1 Notification-Tab Badges (`UnseenBadgeLedger`)
 **Zyro** mirrors the Android notification tab accurately across **all apps** (Snapchat, WhatsApp, Instagram, Gmail, Play Store, etc.):
@@ -177,8 +177,9 @@ Every push to `main` triggers [`.github/workflows/build.yml`](.github/workflows/
 | :--- | :--- | :--- |
 | **Application Core** | [`GitStreakApp.kt`](app/src/main/java/com/dharani/gitstreak/GitStreakApp.kt) | Pre-warms orbital dial cache and binds notification listener on process start. |
 | **HUD Console UI** | [`MainActivity.kt`](app/src/main/java/com/dharani/gitstreak/MainActivity.kt) | Futuristic Telemetry Console (`01`–`06` modules), live preview, date query, dial customizer. |
-| **Orbital Dial Activity** | [`QuickDialActivity.kt`](app/src/main/java/com/dharani/gitstreak/QuickDialActivity.kt) | Zero-delay translucent radial launcher over wallpaper with 1–24 nodes & live red badges. |
-| **Gyroscope HUD View** | [`OrbitalHudView.kt`](app/src/main/java/com/dharani/gitstreak/OrbitalHudView.kt) | Hardware-accelerated radial spokes, dashed orbital tracks, compass ticks, & dual scanner arcs. |
+| **Orbital Dial Activity** | [`QuickDialActivity.kt`](app/src/main/java/com/dharani/gitstreak/QuickDialActivity.kt) | Zero-delay translucent radial launcher over wallpaper with 1–24 rotatable nodes & live red badges. |
+| **Rotatable Wheel Container** | [`RotatableWheelLayout.kt`](app/src/main/java/com/dharani/gitstreak/RotatableWheelLayout.kt) | 1-finger circular touch tracking, momentum fling physics, & detent haptics around Zyro Core. |
+| **Gyroscope HUD View** | [`OrbitalHudView.kt`](app/src/main/java/com/dharani/gitstreak/OrbitalHudView.kt) | Hardware-accelerated rotating radial spokes, dashed orbital tracks, compass ticks, & dual scanner arcs. |
 | **Dial Resolver & Cache** | [`QuickDialHelper.kt`](app/src/main/java/com/dharani/gitstreak/QuickDialHelper.kt) | Single-pass package resolution, `qd_meta_cache` persistence, & 4-thread async icon loading. |
 | **Live Badge Mirror** | [`MediaListenerService.kt`](app/src/main/java/com/dharani/gitstreak/MediaListenerService.kt) | `UnseenBadgeLedger` syncing live notification-tab counts & clearing immediately on dismiss or read. |
 | **Holo Widget Renderer** | [`Renderer.kt`](app/src/main/java/com/dharani/gitstreak/Renderer.kt) | 880×480 HUD canvas: grid/curved corner arcs, Zyro emblem, LED heatmap, AR companion aura & holo-pedestal. |
