@@ -39,6 +39,10 @@ class QuickDialActivity : Activity() {
     private var wheelRotationDeg = 0f
     private var isLaunching = false
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(UiScaling.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Ensure surface is truly translucent and renders the user's wallpaper directly behind
         window.setFormat(PixelFormat.TRANSLUCENT)
