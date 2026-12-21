@@ -81,11 +81,17 @@
     <Button
         android:id="@+id/btn_auto_player"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="46dp"
+        android:paddingHorizontal="12dp"
         android:background="@drawable/bg_btn_secondary"
         android:text="⚡ Auto (Active / Last Played Player)"
         android:textColor="#FFFFFF"
         android:textSize="13sp"
+        android:maxLines="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="8.5sp"
+        android:autoSizeMaxTextSize="13sp"
+        android:autoSizeStepGranularity="0.5sp"
         android:textStyle="bold"
         android:textAllCaps="false" />
 </LinearLayout>
