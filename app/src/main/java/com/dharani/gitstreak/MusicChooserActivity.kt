@@ -1,6 +1,7 @@
 package com.dharani.gitstreak
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -15,6 +16,10 @@ class MusicChooserActivity : Activity() {
 
     companion object {
         const val EXTRA_AUTO_PLAY = "extra_auto_play"
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(UiScaling.wrapContext(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
