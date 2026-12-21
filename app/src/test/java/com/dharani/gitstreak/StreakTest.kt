@@ -355,4 +355,21 @@ class StreakTest {
         assertEquals(0f, bx, 0.01f)
         assertEquals(100f, by, 0.01f)
     }
+
+    @Test fun uiScalingNormalizesExtremeFontScaleAcrossPhoneWidths() {
+        // Standard and wide phones (390dp..420dp width, 1.0x font scale) remain exact 1.0x
+        assertEquals(1.0f, UiScaling.computeNormalizedFontScale(1.0f, 390), 0.01f)
+        assertEquals(1.0f, UiScaling.computeNormalizedFontScale(1.0f, 412), 0.01f)
+
+        // Friend's zoomed/large-font phone (340dp width, 1.4x accessibility font scale) stays compact
+        val largeFontSmallPhone = UiScaling.computeNormalizedFontScale(1.4f, 340)
+        assertTrue(largeFontSmallPhone in 0.85f..0.96f)
+
+        // Huge accessibility scale (2.0x) on narrow 320dp screen is tightly bounded so buttons never clip
+        val extremePhone = UiScaling.computeNormalizedFontScale(2.0f, 320)
+        assertTrue(extremePhone in 0.80f..0.92f)
+
+        // Invalid/zero system inputs degrade gracefully
+        assertEquals(1.0f, UiScaling.computeNormalizedFontScale(0f, 0), 0.01f)
+    }
 }
