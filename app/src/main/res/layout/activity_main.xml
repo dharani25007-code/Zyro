@@ -33,21 +33,28 @@
                 android:orientation="vertical">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="ZYRO"
                     android:textColor="#FFFFFF"
-                    android:textSize="22sp"
+                    android:textSize="21sp"
+                    android:maxLines="1"
                     android:letterSpacing="0.14"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
                     android:text="ORBITAL LAUNCHER // STREAK HUD"
                     android:textColor="#58A6FF"
                     android:textSize="10sp"
-                    android:letterSpacing="0.08"
+                    android:maxLines="1"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="7.5sp"
+                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:letterSpacing="0.06"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -59,6 +66,8 @@
                 android:text="● STANDBY"
                 android:textColor="#56D364"
                 android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -82,10 +91,16 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
                     android:text="// 01. WIDGET CORE PREVIEW"
                     android:textColor="#58A6FF"
                     android:textSize="11sp"
-                    android:letterSpacing="0.08"
+                    android:maxLines="1"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="8sp"
+                    android:autoSizeMaxTextSize="11sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:letterSpacing="0.07"
                     android:textStyle="bold" />
 
                 <TextView
@@ -95,6 +110,7 @@
                     android:text="● ONLINE"
                     android:textColor="#56D364"
                     android:textSize="11sp"
+                    android:maxLines="1"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -106,14 +122,19 @@
                 android:scaleType="fitCenter" />
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
+                android:gravity="center"
                 android:paddingTop="8dp"
                 android:text="TAP CHARACTER TO ANIMATE  •  TAP CHART ON HOME SCREEN FOR DIAL"
                 android:textColor="#6E829E"
                 android:textSize="10sp"
-                android:letterSpacing="0.05" />
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeMaxTextSize="10sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:letterSpacing="0.04" />
         </LinearLayout>
 
         <!-- Primary Neon Deploy Button -->
@@ -121,11 +142,17 @@
             android:id="@+id/btn_pin_widget"
             android:layout_width="match_parent"
             android:layout_height="52dp"
+            android:paddingHorizontal="12dp"
             android:background="@drawable/bg_hud_btn_neon"
             android:text="⚡ DEPLOY WIDGET TO HOME SCREEN"
             android:textColor="#041016"
-            android:textSize="14sp"
-            android:letterSpacing="0.06"
+            android:textSize="13.5sp"
+            android:maxLines="1"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8.5sp"
+            android:autoSizeMaxTextSize="13.5sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:letterSpacing="0.05"
             android:textStyle="bold"
             android:textAllCaps="false"
             android:layout_marginBottom="16dp" />
@@ -151,10 +178,16 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
                     android:text="// 02. ORBITAL DIAL MATRIX"
                     android:textColor="#58A6FF"
                     android:textSize="12sp"
-                    android:letterSpacing="0.08"
+                    android:maxLines="1"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="8.5sp"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:letterSpacing="0.07"
                     android:textStyle="bold" />
 
                 <TextView
@@ -165,15 +198,17 @@
                     android:text="16 Nodes + Core"
                     android:textColor="#56D364"
                     android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Tap the heatmap on your widget to open Zyro's Gyro-Orbital HUD over your wallpaper with up to 24 app nodes and live notification-tab badges."
                 android:textColor="#8B9BB4"
-                android:textSize="12.5sp"
+                android:textSize="12sp"
                 android:lineSpacingExtra="2dp"
                 android:paddingBottom="12dp" />
 
@@ -181,11 +216,17 @@
             <Button
                 android:id="@+id/btn_media_access"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
+                android:paddingHorizontal="12dp"
                 android:background="@drawable/bg_hud_btn_ghost"
                 android:text="🔔 Enable Notification Badges (2-Step Setup)"
                 android:textColor="#58A6FF"
-                android:textSize="12.5sp"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="12.5sp"
+                android:autoSizeStepGranularity="0.5sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="12dp"
                 android:textAllCaps="false" />
@@ -205,9 +246,15 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
                     android:text="ORBITAL NODES (1–24)"
                     android:textColor="#C9D8EC"
                     android:textSize="12sp"
+                    android:maxLines="1"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="8.5sp"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:autoSizeStepGranularity="0.5sp"
                     android:letterSpacing="0.04"
                     android:textStyle="bold" />
 
@@ -223,12 +270,16 @@
 
                 <TextView
                     android:id="@+id/tv_dial_count_value"
-                    android:layout_width="80dp"
+                    android:layout_width="76dp"
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:text="16 Nodes"
                     android:textColor="#56D364"
                     android:textSize="13sp"
+                    android:maxLines="1"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="9sp"
+                    android:autoSizeMaxTextSize="13sp"
                     android:textStyle="bold" />
 
                 <Button
@@ -245,12 +296,18 @@
             <Button
                 android:id="@+id/btn_test_open_dial"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
+                android:paddingHorizontal="12dp"
                 android:background="@drawable/bg_hud_btn_ghost"
                 android:text="◎ LAUNCH ORBITAL HUD NOW"
                 android:textColor="#56D364"
                 android:textSize="13sp"
-                android:letterSpacing="0.06"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="13sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:letterSpacing="0.05"
                 android:textStyle="bold"
                 android:layout_marginBottom="12dp"
                 android:textAllCaps="false" />
@@ -478,11 +535,17 @@
             <Button
                 android:id="@+id/btn_lookup_commits"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
+                android:layout_height="44dp"
+                android:paddingHorizontal="12dp"
                 android:background="@drawable/bg_hud_btn_ghost"
                 android:text="SCAN DATE ARCHIVE"
                 android:textColor="#58A6FF"
                 android:textSize="12.5sp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="12.5sp"
+                android:autoSizeStepGranularity="0.5sp"
                 android:letterSpacing="0.06"
                 android:textStyle="bold"
                 android:textAllCaps="false"
@@ -599,22 +662,34 @@
             <Button
                 android:id="@+id/btn_gen_token"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="44dp"
+                android:paddingHorizontal="12dp"
                 android:background="@drawable/bg_hud_btn_ghost"
                 android:text="🔑 Generate Read-Only Token"
                 android:textColor="#58A6FF"
                 android:textSize="12.5sp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="12.5sp"
+                android:autoSizeStepGranularity="0.5sp"
                 android:textAllCaps="false"
                 android:layout_marginBottom="10dp" />
 
             <Button
                 android:id="@+id/btn_save_account"
                 android:layout_width="match_parent"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
+                android:paddingHorizontal="12dp"
                 android:background="@drawable/bg_hud_btn_neon"
                 android:text="CONNECT &amp; SYNC TELEMETRY"
                 android:textColor="#041016"
                 android:textSize="13.5sp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="13.5sp"
+                android:autoSizeStepGranularity="0.5sp"
                 android:letterSpacing="0.05"
                 android:textStyle="bold"
                 android:textAllCaps="false" />
@@ -622,11 +697,17 @@
             <Button
                 android:id="@+id/btn_disconnect"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="44dp"
+                android:paddingHorizontal="12dp"
                 android:background="@drawable/bg_hud_btn_ghost"
                 android:text="DISCONNECT ACCOUNT"
                 android:textColor="#FF5252"
                 android:textSize="12.5sp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="12.5sp"
+                android:autoSizeStepGranularity="0.5sp"
                 android:textAllCaps="false"
                 android:layout_marginTop="8dp"
                 android:visibility="gone" />
@@ -724,25 +805,33 @@
                 <Button
                     android:id="@+id/btn_change_time"
                     android:layout_width="wrap_content"
-                    android:layout_height="38dp"
+                    android:layout_height="40dp"
+                    android:minHeight="38dp"
                     android:background="@drawable/bg_hud_btn_ghost"
                     android:text="⏰ SET TIME"
                     android:textColor="#58A6FF"
                     android:textSize="12sp"
+                    android:maxLines="1"
                     android:textStyle="bold"
-                    android:paddingHorizontal="12dp"
+                    android:paddingHorizontal="14dp"
                     android:textAllCaps="false" />
             </LinearLayout>
 
             <Button
                 android:id="@+id/btn_test_notification"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
+                android:layout_height="46dp"
+                android:paddingHorizontal="12dp"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_hud_btn_ghost"
                 android:text="🔔 TEST CUTOFF ALERT"
                 android:textColor="#58A6FF"
                 android:textSize="12.5sp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="12.5sp"
+                android:autoSizeStepGranularity="0.5sp"
                 android:letterSpacing="0.05"
                 android:textStyle="bold"
                 android:textAllCaps="false" />
@@ -779,11 +868,17 @@
             <Button
                 android:id="@+id/btn_battery_settings"
                 android:layout_width="match_parent"
-                android:layout_height="42dp"
+                android:layout_height="46dp"
+                android:paddingHorizontal="12dp"
                 android:background="@drawable/bg_hud_btn_ghost"
                 android:text="🔋 BATTERY OPTIMIZATION SETTINGS"
                 android:textColor="#FFFFFF"
                 android:textSize="12.5sp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="12.5sp"
+                android:autoSizeStepGranularity="0.5sp"
                 android:letterSpacing="0.04"
                 android:textStyle="bold"
                 android:textAllCaps="false" />
