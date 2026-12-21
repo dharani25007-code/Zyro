@@ -27,6 +27,10 @@ class MainActivity : Activity() {
 
     private val previewHandler = Handler(Looper.getMainLooper())
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(UiScaling.wrapContext(newBase))
+    }
+
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
         setContentView(R.layout.activity_main)
@@ -391,17 +395,31 @@ class MainActivity : Activity() {
                 }
 
                 val tvInfo = TextView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = (8 * density).toInt()
+                    }
                     val nodeNum = String.format("%02d", item.slotIndex + 1)
                     text = "NODE $nodeNum: ${item.title}\n(${item.packageName})"
                     setTextColor(Color.WHITE)
                     textSize = 12f
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                 }
 
                 val btnChange = Button(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (34 * density).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        (36 * density).toInt()
+                    )
+                    minHeight = (36 * density).toInt()
+                    val hPad = (12 * density).toInt()
+                    setPadding(hPad, 0, hPad, 0)
                     text = "SET"
                     textSize = 11.5f
+                    maxLines = 1
+                    setAutoSizeTextTypeUniformWithConfiguration(
+                        8, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP
+                    )
                     setTextColor(0xFF58A6FF.toInt())
                     setBackgroundResource(R.drawable.bg_hud_btn_ghost)
                     setOnClickListener {
