@@ -372,4 +372,78 @@ class StreakTest {
         // Invalid/zero system inputs degrade gracefully
         assertEquals(1.0f, UiScaling.computeNormalizedFontScale(0f, 0), 0.01f)
     }
+
+    @Test fun parsesCrossYearTooltipDatesUsingCalendarYears() {
+        val html = """
+            <td tabindex="0" id="day-dec-31" data-date="2026-12-31" data-level="1" role="gridcell" class="ContributionCalendar-day"></td>
+            <tool-tip for="day-dec-31">12 contributions on December 31st.</tool-tip>
+            <td tabindex="0" data-date="2026-12-30" data-level="1" role="gridcell" class="ContributionCalendar-day"></td>
+            <tool-tip>9 contributions on December 30th.</tool-tip>
+            <td tabindex="0" data-date="2027-01-01" data-level="2" role="gridcell" class="ContributionCalendar-day"></td>
+            <tool-tip>5 contributions on January 1st.</tool-tip>
+        """.trimIndent()
+        val res = GitHubApi.parseHtmlDetailed(html, "dharani25007-code")
+        assertNotNull(res)
+        assertEquals(12, res?.counts?.get("2026-12-31"))
+        assertEquals(9, res?.counts?.get("2026-12-30"))
+        assertEquals(5, res?.counts?.get("2027-01-01"))
+    }
+
+    @Test fun buildsRollingAndSameYearPublicUrlsWithoutCrossYearRange() {
+        val rollingUrl = GitHubApi.buildPublicRollingUrl("dharani25007-code", 123456L)
+        assertTrue(rollingUrl.startsWith("https://github.com/users/dharani25007-code/contributions?"))
+        assertFalse(rollingUrl.contains("from="))
+        assertFalse(rollingUrl.contains("to="))
+
+        val jan1 = java.time.LocalDate.of(2027, 1, 1)
+        val sameYearUrl = GitHubApi.buildPublicYearUrl("dharani25007-code", 2027, jan1, 123456L)
+        assertTrue(sameYearUrl.contains("from=2027-01-01"))
+        assertTrue(sameYearUrl.contains("to=2027-01-01"))
+
+        val clampedYearUrl = GitHubApi.buildPublicYearUrl("dharani25007-code", 2026, jan1, 123456L)
+        assertTrue(clampedYearUrl.contains("from=2026-01-01"))
+        assertTrue(clampedYearUrl.contains("to=2026-12-31"))
+    }
+
+    @Test fun mergesRollingCalendarWithNewYearOverlayKeepingPreviousYearAndStreak() {
+        val rollingHtml = """
+            <td id="d30" data-date="2026-12-30" data-level="1" class="ContributionCalendar-day"></td>
+            <tool-tip for="d30">9 contributions on December 30th.</tool-tip>
+            <td id="d31" data-date="2026-12-31" data-level="1" class="ContributionCalendar-day"></td>
+            <tool-tip for="d31">12 contributions on December 31st.</tool-tip>
+        """.trimIndent()
+        val overlayHtml = """
+            <td id="j01" data-date="2027-01-01" data-level="2" class="ContributionCalendar-day"></td>
+            <tool-tip for="j01">4 contributions on January 1st.</tool-tip>
+            <td id="j02" data-date="2027-01-02" data-level="1" class="ContributionCalendar-day"></td>
+            <tool-tip for="j02">1 contribution on January 2nd.</tool-tip>
+        """.trimIndent()
+
+        val rolling = GitHubApi.parseHtmlDetailed(rollingHtml, "dharani25007-code")
+        val overlay = GitHubApi.parseHtmlDetailed(overlayHtml, "dharani25007-code")
+        val jan1 = java.time.LocalDate.of(2027, 1, 1)
+        val merged = GitHubApi.mergeCalendarResults(rolling, overlay, jan1)
+        assertNotNull(merged)
+        assertEquals(9, merged?.counts?.get("2026-12-30"))
+        assertEquals(12, merged?.counts?.get("2026-12-31"))
+        assertEquals(4, merged?.counts?.get("2027-01-01"))
+        assertFalse(merged?.data?.containsKey("2027-01-02") == true)
+        assertEquals(25, merged?.totalContributions)
+
+        // Streak on Jan 1 at 00:51 before any Jan 1 commits still preserves Dec 30-31 streak
+        val rollingCache = Streak.encode(rolling!!.data, rolling.counts)
+        val stateBeforeCommit = Streak.compute(rollingCache, 22, 0, LocalDateTime.of(2027, 1, 1, 0, 51))
+        assertEquals(0, stateBeforeCommit.todayCommits)
+        assertEquals(2, stateBeforeCommit.streak)
+        assertEquals(21, stateBeforeCommit.totalContributions)
+        assertEquals(Mood.OK, stateBeforeCommit.mood)
+
+        // Merged Jan 1 overlay advances the cross-year streak to 3 days
+        val mergedCache = Streak.encode(merged!!.data, merged.counts)
+        val stateAfterCommit = Streak.compute(mergedCache, 22, 0, LocalDateTime.of(2027, 1, 1, 1, 15))
+        assertEquals(4, stateAfterCommit.todayCommits)
+        assertEquals(3, stateAfterCommit.streak)
+        assertEquals(25, stateAfterCommit.totalContributions)
+        assertEquals(Mood.HAPPY, stateAfterCommit.mood)
+    }
 }
