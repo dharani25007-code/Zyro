@@ -63,9 +63,13 @@ object GitHubApi {
             }
         }
 
-        // 2. Secondary fallback: match directly in tooltips with date text
+        // 2. Secondary fallback: match directly in tooltips with date text across actual calendar years
         val textTooltipRe = Regex("""(\d+)\s+contribution[s]?\s+on\s+([A-Za-z]+)\s+(\d+)""")
-        val currentYear = LocalDate.now().year
+        val calendarYears = levels.keys
+            .mapNotNull { it.take(4).toIntOrNull() }
+            .distinct()
+            .sortedDescending()
+            .ifEmpty { listOf(LocalDate.now().year) }
         val monthMap = mapOf(
             "january" to 1, "february" to 2, "march" to 3, "april" to 4,
             "may" to 5, "june" to 6, "july" to 7, "august" to 8,
@@ -76,10 +80,11 @@ object GitHubApi {
             val monthName = m.groupValues[2].lowercase()
             val month = monthMap[monthName] ?: continue
             val day = m.groupValues[3].toIntOrNull() ?: continue
-            val dateStr = String.format("%04d-%02d-%02d", currentYear, month, day)
-            if (levels.containsKey(dateStr)) {
-                counts[dateStr] = cnt
-            }
+            val matchedDate = calendarYears
+                .map { yr -> String.format("%04d-%02d-%02d", yr, month, day) }
+                .firstOrNull { levels.containsKey(it) }
+                ?: continue
+            counts[matchedDate] = cnt
         }
 
         val total = counts.values.sum()
@@ -175,13 +180,50 @@ object GitHubApi {
         null
     }
 
-    /** Fetches the public contribution calendar (no token). Null on any failure. */
-    fun fetchPublic(user: String): CalendarResult? = try {
-        val to = LocalDate.now()
-        val from = to.minusDays(140)
+    internal fun buildPublicRollingUrl(user: String, nocacheTs: Long = System.currentTimeMillis()): String {
         val name = URLEncoder.encode(user.trim(), "UTF-8")
-        val ts = System.currentTimeMillis()
-        val c = URL("https://github.com/users/$name/contributions?from=$from&to=$to&_nocache=$ts").openConnection() as HttpURLConnection
+        return "https://github.com/users/$name/contributions?_nocache=$nocacheTs"
+    }
+
+    internal fun buildPublicYearUrl(user: String, year: Int, to: LocalDate, nocacheTs: Long = System.currentTimeMillis()): String {
+        val name = URLEncoder.encode(user.trim(), "UTF-8")
+        val from = LocalDate.of(year, 1, 1)
+        val cappedTo = if (to.year == year) to else LocalDate.of(year, 12, 31)
+        return "https://github.com/users/$name/contributions?from=$from&to=$cappedTo&_nocache=$nocacheTs"
+    }
+
+    internal fun mergeCalendarResults(primary: CalendarResult?, overlay: CalendarResult?, maxDate: LocalDate): CalendarResult? {
+        if (primary == null) return overlay
+        if (overlay == null) return primary
+        val mergedLevels = HashMap(primary.data)
+        val mergedCounts = HashMap(primary.counts)
+        val cutoff = maxDate.toString()
+        for ((date, lv) in overlay.data) {
+            if (date <= cutoff) {
+                val curLv = mergedLevels[date] ?: 0
+                if (!mergedLevels.containsKey(date) || lv > curLv) {
+                    mergedLevels[date] = lv
+                }
+            }
+        }
+        for ((date, cnt) in overlay.counts) {
+            if (date <= cutoff) {
+                val curCnt = mergedCounts[date] ?: 0
+                if (!mergedCounts.containsKey(date) || cnt > curCnt) {
+                    mergedCounts[date] = cnt
+                }
+            }
+        }
+        return CalendarResult(
+            data = mergedLevels,
+            totalContributions = mergedCounts.values.sum(),
+            username = primary.username ?: overlay.username,
+            counts = mergedCounts
+        )
+    }
+
+    private fun fetchPublicHtmlResult(urlStr: String, username: String): CalendarResult? = try {
+        val c = URL(urlStr).openConnection() as HttpURLConnection
         c.useCaches = false
         c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
         c.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
@@ -191,12 +233,34 @@ object GitHubApi {
         c.readTimeout = 15000
         if (c.responseCode == 200) {
             val html = c.inputStream.bufferedReader().readText()
-            parseHtmlDetailed(html, user.trim())
+            parseHtmlDetailed(html, username)
         } else {
             null
         }
     } catch (e: Exception) {
         null
+    }
+
+    /**
+     * Fetches the public contribution calendar without cross-year `?from=...&to=...` truncation.
+     * On Jan 1 in east-of-UTC timezones where GitHub's rolling graph ends on Dec 31 UTC, also
+     * merges the new year's same-year slice up to [today].
+     */
+    fun fetchPublic(user: String, today: LocalDate = LocalDate.now()): CalendarResult? {
+        val cleanUser = user.trim()
+        if (cleanUser.isBlank()) return null
+        val ts = System.currentTimeMillis()
+        val rolling = fetchPublicHtmlResult(buildPublicRollingUrl(cleanUser, ts), cleanUser)
+        if (rolling != null && rolling.data.containsKey(today.toString())) {
+            return rolling
+        }
+        val currentYearRes = fetchPublicHtmlResult(buildPublicYearUrl(cleanUser, today.year, today, ts), cleanUser)
+        val merged = mergeCalendarResults(rolling, currentYearRes, today)
+        if (merged != null) return merged
+
+        // Last-resort same-year fallback if rolling endpoint failed during year boundary
+        val prevYearRes = fetchPublicHtmlResult(buildPublicYearUrl(cleanUser, today.year - 1, today, ts), cleanUser)
+        return mergeCalendarResults(prevYearRes, currentYearRes, today)
     }
 
     /** Combined fetch: tries token GraphQL first if token present, falls back to public scraper. */
