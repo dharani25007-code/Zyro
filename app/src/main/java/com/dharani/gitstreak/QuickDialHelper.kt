@@ -201,6 +201,21 @@ object QuickDialHelper {
         return if (rem < 0f) rem + 360f else rem
     }
 
+    /**
+     * Computes expanded node wrapper dimensions (widthPx, heightPx) so a top-right corner
+     * notification badge never extends past a hardware-layered slot's bounds and gets clipped.
+     */
+    fun computeNodeWrapperBoundsPx(
+        bubbleSizePx: Int,
+        overhangXPx: Int,
+        overhangYPx: Int
+    ): Pair<Int, Int> {
+        val safeBubble = bubbleSizePx.coerceAtLeast(1)
+        val safeOx = overhangXPx.coerceAtLeast(0)
+        val safeOy = overhangYPx.coerceAtLeast(0)
+        return (safeBubble + safeOx * 2) to (safeBubble + safeOy)
+    }
+
     /** Computes upright (x, y) translation offset for a radial slot rotated by [rotationDeg]. */
     fun computeRotatedOffset(radiusPx: Float, baseAngleRad: Double, rotationDeg: Float): Pair<Float, Float> {
         val a = baseAngleRad + Math.toRadians(rotationDeg.toDouble())
