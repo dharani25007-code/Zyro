@@ -14,6 +14,7 @@ import android.os.Vibrator
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
@@ -36,6 +37,7 @@ class QuickDialActivity : Activity() {
     private val orbitNodes = ArrayList<OrbitNode>()
     private var hudView: OrbitalHudView? = null
     private var wheelRoot: RotatableWheelLayout? = null
+    private lateinit var prefs: Prefs
     private var wheelRotationDeg = 0f
     private var isLaunching = false
 
@@ -44,7 +46,7 @@ class QuickDialActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Ensure surface is truly translucent and renders the user's wallpaper directly behind
+        // Ensure surface is truly translucent and renders the user's wallpaper directly with 0ms system animation
         window.setFormat(PixelFormat.TRANSLUCENT)
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
@@ -64,27 +66,21 @@ class QuickDialActivity : Activity() {
         }
 
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
         setContentView(R.layout.activity_quick_dial)
 
-        // Subtle tactile tick on open
-        try {
-            val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            if (vibrator != null && vibrator.hasVibrator()) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator.vibrate(15)
-                }
-            }
-        } catch (e: Exception) {}
-
+        prefs = Prefs(this)
         val root = findViewById<RotatableWheelLayout>(R.id.dial_root)
         val wheelContainer = findViewById<FrameLayout>(R.id.dial_wheel_container)
         val btnCenter = findViewById<LinearLayout>(R.id.btn_center_core)
         wheelRoot = root
         hudView = findViewById(R.id.orbital_hud_view)
-        wheelRotationDeg = QuickDialHelper.normalizeRotationDeg(Prefs(this).dialRotationDeg)
+        wheelRotationDeg = QuickDialHelper.normalizeRotationDeg(prefs.dialRotationDeg)
 
         root.pivotView = wheelContainer
         root.setInitialRotation(wheelRotationDeg)
@@ -92,22 +88,26 @@ class QuickDialActivity : Activity() {
             applyWheelRotation(newDeg)
         }
         root.onWheelSettled = { finalDeg ->
-            Prefs(this).dialRotationDeg = finalDeg
+            prefs.dialRotationDeg = finalDeg
         }
         root.onBackgroundTap = {
             dismissDial()
         }
 
-        // Instant visibility on frame 1 (tiny crisp 50ms settle, zero fade delay)
-        wheelContainer.alpha = 1f
-        wheelContainer.scaleX = 0.94f
-        wheelContainer.scaleY = 0.94f
-        wheelContainer.animate()
-            .scaleX(1.0f)
-            .scaleY(1.0f)
-            .setDuration(55L)
-            .setInterpolator(DecelerateInterpolator(2.0f))
-            .start()
+        // Defer haptic tick after first frame commit so Binder IPC never delays frame 1
+        root.post {
+            try {
+                val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                if (vibrator != null && vibrator.hasVibrator()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        vibrator.vibrate(15)
+                    }
+                }
+            } catch (e: Exception) {}
+        }
 
         // Center Button: Instantly launches Zyro (0ms close delay)
         btnCenter.setOnClickListener {
@@ -120,25 +120,47 @@ class QuickDialActivity : Activity() {
             finishImmediate()
         }
 
-        // Populate 1 or 2 concentric rings (up to 24 apps around Zyro center)
+        // Populate 1 or 2 concentric rings (up to 24 apps around Zyro center) with cached icons/badges
         setupRadialSlots(wheelContainer)
         refreshNotificationBadges()
+
+        // GPU-layered crisp scale-in started only after first layout measurement is ready
+        wheelContainer.alpha = 1f
+        wheelContainer.scaleX = 0.94f
+        wheelContainer.scaleY = 0.94f
+        val vto = wheelContainer.viewTreeObserver
+        vto.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (wheelContainer.viewTreeObserver.isAlive) {
+                    wheelContainer.viewTreeObserver.removeOnPreDrawListener(this)
+                }
+                wheelContainer.animate()
+                    .scaleX(1.0f)
+                    .scaleY(1.0f)
+                    .setDuration(60L)
+                    .setInterpolator(DecelerateInterpolator(2.0f))
+                    .withLayer()
+                    .start()
+                return true
+            }
+        })
     }
 
     override fun onResume() {
         super.onResume()
         isLaunching = false
-        MediaHelper.ensureNotificationListenerBound(this)
-        refreshNotificationBadges()
         MediaListenerService.onBadgesUpdated = {
-            refreshNotificationBadges()
+            if (!isFinishing && !isDestroyed) {
+                refreshNotificationBadges()
+            }
         }
+        MediaListenerService.refreshActiveSnapshotAsync(this)
     }
 
     override fun onPause() {
         super.onPause()
         wheelRoot?.stopFling()
-        Prefs(this).dialRotationDeg = wheelRotationDeg
+        prefs.dialRotationDeg = wheelRotationDeg
         MediaListenerService.onBadgesUpdated = null
     }
 
@@ -153,7 +175,7 @@ class QuickDialActivity : Activity() {
     }
 
     private fun refreshNotificationBadges() {
-        val counts = MediaListenerService.getNotificationCounts(this)
+        val counts = MediaListenerService.getCachedNotificationCounts()
         for ((pkg, views) in badgeViews) {
             val unread = counts[pkg] ?: 0
             for (tv in views) {
@@ -261,6 +283,7 @@ class QuickDialActivity : Activity() {
                     translationY = transY
                     isClickable = true
                     isFocusable = true
+                    setLayerType(View.LAYER_TYPE_HARDWARE, null)
                 }
 
                 // Wrapper allows red notification badge to sit on top-right rim without offsetting alignment
@@ -287,7 +310,7 @@ class QuickDialActivity : Activity() {
                         setImageDrawable(item.icon)
                         visibility = View.VISIBLE
                     } else {
-                        visibility = View.GONE
+                        visibility = View.INVISIBLE
                     }
                 }
                 val tvFallback = TextView(this).apply {
@@ -306,7 +329,7 @@ class QuickDialActivity : Activity() {
                     }
                     textSize = if (twoRings) 17f else if (totalCount >= 9) 19f else 22f
                     gravity = Gravity.CENTER
-                    visibility = if (item.icon != null) View.GONE else View.VISIBLE
+                    visibility = if (item.icon != null) View.INVISIBLE else View.VISIBLE
                     layoutParams = FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT
@@ -354,7 +377,7 @@ class QuickDialActivity : Activity() {
                     maxWidth = labelMaxWidth
                     isSingleLine = true
                     ellipsize = TextUtils.TruncateAt.END
-                    setShadowLayer(6f, 0f, 1.5f, Color.BLACK)
+                    setShadowLayer(2.5f, 0f, 1f, 0xCC000000.toInt())
                     val topPad = (2 * density).toInt()
                     setPadding(0, topPad, 0, 0)
                 }
@@ -385,39 +408,48 @@ class QuickDialActivity : Activity() {
         // Configure custom Sci-Fi Gyroscope & Radial Spoke HUD behind nodes
         hudView?.configure(ringRadiiPx, hudNodes, wheelRotationDeg)
 
-        // Load any cold-start icons in parallel without blocking frame 1
+        // Load any cold-start icons in parallel without triggering layout passes
         QuickDialHelper.loadMissingIconsAsync(this, dialItems) { slotIdx, drawable ->
             if (!isFinishing && !isDestroyed) {
                 slotIconViews[slotIdx]?.apply {
                     setImageDrawable(drawable)
                     visibility = View.VISIBLE
                 }
-                slotFallbackViews[slotIdx]?.visibility = View.GONE
+                slotFallbackViews[slotIdx]?.visibility = View.INVISIBLE
             }
+        }
+        if (dialItems.any { it.icon == null }) {
+            QuickDialHelper.warmCacheAsync(applicationContext)
         }
     }
 
     private fun finishImmediate() {
         finish()
-        overridePendingTransition(0, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
     }
 
     private fun dismissDial() {
         val wheelContainer = findViewById<FrameLayout?>(R.id.dial_wheel_container)
         val root = wheelRoot
         root?.stopFling()
-        Prefs(this).dialRotationDeg = wheelRotationDeg
+        prefs.dialRotationDeg = wheelRotationDeg
 
         wheelContainer?.animate()
             ?.scaleX(0.9f)
             ?.scaleY(0.9f)
             ?.alpha(0f)
-            ?.setDuration(80L)
+            ?.setDuration(70L)
+            ?.withLayer()
             ?.start()
 
         root?.animate()
             ?.alpha(0f)
-            ?.setDuration(85L)
+            ?.setDuration(75L)
             ?.withEndAction {
                 finishImmediate()
             }
