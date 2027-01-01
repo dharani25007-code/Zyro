@@ -166,6 +166,7 @@ class MediaListenerService : NotificationListenerService() {
         @Volatile
         var onBadgesUpdated: (() -> Unit)? = null
         private val mainHandler = Handler(Looper.getMainLooper())
+        private val snapshotExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
         private val COUNT_REGEX = Regex(
             """\b(\d{1,4})\s+(?:new\s+)?(?:messages?|msgs?|snaps?|notifications?|notifs?|unread|chats?|emails?|mails?|alerts?|updates?)\b""",
@@ -245,6 +246,29 @@ class MediaListenerService : NotificationListenerService() {
                 extraHintCount = if (isOngoing) 0 else extractExtraHintCount(notif.extras),
                 key = sbn.key ?: "${sbn.packageName}#${sbn.id}#${sbn.tag ?: ""}"
             )
+        }
+
+        /** Returns the in-memory ledger counts immediately with zero Binder IPC. */
+        fun getCachedNotificationCounts(): Map<String, Int> = ledger.snapshotCounts()
+
+        /** Refreshes NotificationListener binding and active shade counts off the UI thread. */
+        fun refreshActiveSnapshotAsync(c: Context) {
+            val appCtx = c.applicationContext
+            snapshotExecutor.execute {
+                try {
+                    MediaHelper.ensureNotificationListenerBound(appCtx)
+                    val inst = instance ?: return@execute
+                    val prev = ledger.snapshotCounts()
+                    val active = inst.activeNotifications
+                    if (active != null) {
+                        ledger.syncActiveSnapshot(active.map { sbnToEntry(it) })
+                        val next = ledger.snapshotCounts()
+                        if (next != prev) {
+                            onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
+                        }
+                    }
+                } catch (e: Exception) {}
+            }
         }
 
         fun getNotificationCounts(c: Context? = null): Map<String, Int> {
