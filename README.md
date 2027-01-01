@@ -76,7 +76,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    TRIG["Trigger - 15m Worker, Boot, Screen On, or Companion Tap"] --> FETCH["GitHubApi Fetch - GraphQL or Calendar HTML"]
+    TRIG["Trigger - 15m Worker, Midnight Alarm, Boot, or Companion Tap"] --> FETCH["GitHubApi Fetch - GraphQL or Calendar HTML"]
     FETCH --> COMP["Streak.compute - Streak, Best, Today, Cutoff Remaining"]
     COMP --> DRAW["Renderer - 880x480 Canvas, Holo Companion, LED Heatmap"]
     DRAW --> PUSH["StreakWidget Updates Desktop Bitmaps"]
@@ -104,21 +104,22 @@ A custom sci-fi radial launcher engineered for **instantaneous open & `0ms` app 
   - Live alerts in the Android notification tab are mirrored 1:1 directly from `activeNotifications` (zero double-counting across process restarts or service rebinds).
   - Swiping away or pressing **Clear All (`✕`)** in the notification tab (`REASON_CANCEL` / `REASON_CANCEL_ALL`), tapping a notification (`REASON_CLICK`), or viewing the message so the app dismisses its notification (`REASON_APP_CANCEL` / `REASON_APP_CANCEL_ALL`) immediately clears the indicator back to `0`.
   - Accurate multi-hundred counts (`111`, `200+`, `999+`) render cleanly on 1 line, and new notifications arriving later automatically re-indicate right away.
-- **Deep Count Extraction**: Reads `notification.number`, `Notification.EXTRA_MESSAGES`, `EXTRA_TEXT_LINES`, OEM badge extras, and explicit summary counts (e.g., `"113 new snaps"`).
+- **Deep Count Extraction**: Sums per-notification unread counts across chats (handling group summaries separately) using `notification.number`, `Notification.EXTRA_MESSAGES`, `EXTRA_TEXT_LINES`, OEM badge extras, and explicit summary counts (e.g., `"113 new snaps"`).
 
 ### 3. 🤖 Futuristic Widget & Holographic 3D Companions (`Renderer`)
 - **Cyber-HUD Desktop Canvas**:
   - Subtle background telemetry grid, curved HUD corner arcs, glowing divider, **Zyro Orbital-Z Emblem**, LED-socket heatmap cells with bloom highlights, and bottom telemetry strip (`● 14D STREAK // 3 COMMITS TODAY`).
 - **Holographic Companions**:
-  - **11 Futuristic Companions + Minimal HUD Mode**: *Cyber Pikachu, Neon Coding Fox, Holo Cyber Panda, Neon Cyber Raccoon, Cyber Shiba Dev, Matrix Tech Mouse, Cyber Baby Dragon, Android Unit-Z, Future Doraemon, Quantum Dexter, Cyber Cat Tom*.
+  - **11 Futuristic Companions + Minimal HUD Mode**: *Cyber Volt Lynx, Neon Coding Fox, Holo Cyber Panda, Neon Cyber Raccoon, Cyber Shiba Dev, Matrix Tech Mouse, Cyber Baby Dragon, Android Unit-Z, Astro Cyber Owl, Neon Coding Penguin, Cyber Coding Cat*.
   - Each unit features a standing 3D holographic-tablet pose, a rotating **AR orbital data-halo**, a pulsing **levitating cyber holo-pedestal**, cyan HUD screen glow, and **Cyber-Glass HUD status pills**.
   - **5 Interactive Tap Routines**: `💃 Dance Break ➜ 🎤 Singing Rockstar ➜ ⚡ Turbo Coding ➜ 🚀 Super Leap ➜ ☕ Coffee Recharge`.
 
-### 4. ⚡ Zero-Lag Engineering & Reliability
+### 4. ⚡ Zero-Lag Engineering & Battery-Friendly Scheduling
 - **Application Pre-Warming (`GitStreakApp`)**: Warms resolved dial slots and rebinds `NotificationListenerService` on process creation.
-- **Persistent Disk Slot Cache + 4-Thread Parallel Icon Loader**: First-frame dial layout draws in `< 5ms` without blocking on PackageManager icon decoding; missing cold icons populate across 4 worker threads.
+- **Persistent Disk Slot Cache + 4-Thread Parallel Icon Loader**: First-frame dial layout draws cleanly without blocking on PackageManager icon decoding; missing cold icons populate across 4 worker threads.
 - **ANR-Free Broadcast Animation**: `StreakWidget` tracks and cleanly finishes prior `PendingResult` handles on rapid repeated character taps to prevent `BroadcastReceiver` ANRs.
-- **15-Minute Dual-Scheduler & Cutoff Alarms**: `WorkManager` (`ExistingPeriodicWorkPolicy.KEEP`) paired with `AlarmManager` fallback, `BootReceiver`, `ScreenReceiver`, and exact cutoff notifications (`ReminderManager`).
+- **15-Minute WorkManager + Midnight & Cutoff Alarms**: Battery-efficient 15-minute `WorkManager` sync paired with midnight rollover and exact daily deadline alarms (`ReminderManager`), plus `BootReceiver`.
+- **Security Hardening**: `android:allowBackup="false"`, read-only `read:user` GitHub token scope, AES-256-GCM token encryption via Android Keystore (`TokenCrypto`), and release signing via GitHub Actions Secrets.
 
 ---
 
@@ -129,11 +130,11 @@ A custom sci-fi radial launcher engineered for **instantaneous open & `0ms` app 
 
 ### Quick Setup on Phone
 1. **Open Zyro** and tap **⚡ DEPLOY WIDGET TO HOME SCREEN** (or add via Home Screen → Widgets → **Zyro**).
-2. Under **// 04. NEURAL GITHUB LINK**, enter your GitHub username (or generate a read-only token via **🔑 Generate Read-Only Token** to track private repos) and tap **CONNECT & SYNC TELEMETRY**.
+2. Under **// 04. NEURAL GITHUB LINK**, enter your GitHub username (or generate a read-only `read:user` token via **🔑 Generate Read-Only Token** — enable *"Include private contributions on my profile"* in GitHub settings to count private commits) and tap **CONNECT & SYNC TELEMETRY**.
 3. Under **// 02. ORBITAL DIAL MATRIX**, pick `1–24` orbital nodes and tap **SET** to assign any installed app.
 4. *(For live app badges on Android 13–15 sideloaded APKs)*:
    - Tap **🔔 ENABLE LIVE APP BADGES (2-STEP SETUP)** → **1. Open App Info** → tap **⋮ (top-right)** → **Allow restricted settings**.
-   - Return and tap **2. Notification Access** → enable **Zyro Media Controller**.
+   - Return and tap **2. Notification Access** → enable **Zyro Notification Badges**.
 5. Set Zyro to **Unrestricted** under **// 06. SYSTEM POWER** for uninterrupted 15-minute syncing.
 
 ---
@@ -148,9 +149,9 @@ cd GitStreak
 # Run all JVM unit tests (Streak logic, deadline window, orbital ring distribution, live notification badges)
 ./gradlew testDebugUnitTest --stacktrace
 
-# Build debug APK
-./gradlew assembleDebug --stacktrace
-# Output: app/build/outputs/apk/debug/app-debug.apk
+# Build signed release APK (requires RELEASE_STORE_FILE / RELEASE_* env vars)
+./gradlew assembleRelease --stacktrace
+# Output: app/build/outputs/apk/release/app-release.apk
 ```
 
 ### Automated CI/CD Pipeline
@@ -159,15 +160,15 @@ cd GitStreak
 flowchart LR
     PUSH["Push to main Branch"] --> RUNNER["Ubuntu Runner - Temurin JDK 17 and Gradle 8.7"]
     RUNNER --> UNIT["Unit Tests - testDebugUnitTest"]
-    UNIT --> APK["Assemble Debug APK - assembleDebug"]
-    APK --> ART["Archive Build Artifact"]
+    UNIT --> APK["Assemble Signed Release APK - assembleRelease"]
+    APK --> ART["Archive Release Artifact"]
     ART --> REL["Publish Zyro.apk to Rolling latest Tag"]
 ```
 
 Every push to `main` triggers [`.github/workflows/build.yml`](.github/workflows/build.yml):
 1. Checks out repository on `ubuntu-latest` with Temurin JDK 17 & Gradle 8.7.
 2. Executes full unit test suite (`gradle testDebugUnitTest`).
-3. Assembles APK (`gradle assembleDebug`), archives build artifacts, and publishes **`Zyro.apk`** (`v2.0.<build>`) directly to rolling release tag `latest`.
+3. Decodes the release keystore from GitHub Secrets and builds the signed release APK (`gradle assembleRelease`), publishing **`Zyro.apk`** (`v2.0.<build>`) directly to rolling release tag `latest`.
 
 ---
 
@@ -177,17 +178,18 @@ Every push to `main` triggers [`.github/workflows/build.yml`](.github/workflows/
 | :--- | :--- | :--- |
 | **Application Core** | [`GitStreakApp.kt`](app/src/main/java/com/dharani/gitstreak/GitStreakApp.kt) | Pre-warms orbital dial cache and binds notification listener on process start. |
 | **HUD Console UI** | [`MainActivity.kt`](app/src/main/java/com/dharani/gitstreak/MainActivity.kt) | Futuristic Telemetry Console (`01`–`06` modules), live preview, date query, dial customizer. |
+| **Token Crypto** | [`TokenCrypto.kt`](app/src/main/java/com/dharani/gitstreak/TokenCrypto.kt) | Encrypts GitHub tokens at rest using AES-256-GCM keys backed by Android Keystore. |
 | **Orbital Dial Activity** | [`QuickDialActivity.kt`](app/src/main/java/com/dharani/gitstreak/QuickDialActivity.kt) | Zero-delay translucent radial launcher over wallpaper with 1–24 rotatable nodes & live red badges. |
 | **Rotatable Wheel Container** | [`RotatableWheelLayout.kt`](app/src/main/java/com/dharani/gitstreak/RotatableWheelLayout.kt) | 1-finger circular touch tracking, momentum fling physics, & detent haptics around Zyro Core. |
-| **Gyroscope HUD View** | [`OrbitalHudView.kt`](app/src/main/java/com/dharani/gitstreak/OrbitalHudView.kt) | Hardware-accelerated rotating radial spokes, dashed orbital tracks, compass ticks, & dual scanner arcs. |
+| **Gyroscope HUD View** | [`OrbitalHudView.kt`](app/src/main/java/com/dharani/gitstreak/OrbitalHudView.kt) | Hardware-accelerated pre-baked radial spokes, dashed orbital tracks, compass ticks, & dual scanner arcs. |
 | **Dial Resolver & Cache** | [`QuickDialHelper.kt`](app/src/main/java/com/dharani/gitstreak/QuickDialHelper.kt) | Single-pass package resolution, `qd_meta_cache` persistence, & 4-thread async icon loading. |
-| **Live Badge Mirror** | [`MediaListenerService.kt`](app/src/main/java/com/dharani/gitstreak/MediaListenerService.kt) | `UnseenBadgeLedger` syncing live notification-tab counts & clearing immediately on dismiss or read. |
+| **Live Badge Mirror** | [`MediaListenerService.kt`](app/src/main/java/com/dharani/gitstreak/MediaListenerService.kt) | `UnseenBadgeLedger` summing per-notification unread counts cleanly & clearing on dismiss or read. |
 | **Holo Widget Renderer** | [`Renderer.kt`](app/src/main/java/com/dharani/gitstreak/Renderer.kt) | 880×480 HUD canvas: grid/curved corner arcs, Zyro emblem, LED heatmap, AR companion aura & holo-pedestal. |
 | **Widget Provider** | [`StreakWidget.kt`](app/src/main/java/com/dharani/gitstreak/StreakWidget.kt) | Separate touch zones (companion choreography vs `0ms` orbital dial launch) & ANR-safe `goAsync`. |
-| **GitHub Telemetry API** | [`GitHubApi.kt`](app/src/main/java/com/dharani/gitstreak/GitHubApi.kt) | GraphQL & public calendar contribution scraper with exact commit counts. |
-| **Streak & Prefs** | [`Streak.kt`](app/src/main/java/com/dharani/gitstreak/Streak.kt) / [`Prefs.kt`](app/src/main/java/com/dharani/gitstreak/Prefs.kt) | Streak/cutoff computation & local persistence for slots, themes, and telemetry cache. |
-| **Background Sync & Alerts** | [`Scheduler.kt`](app/src/main/java/com/dharani/gitstreak/Scheduler.kt) / [`ReminderManager.kt`](app/src/main/java/com/dharani/gitstreak/ReminderManager.kt) | `WorkManager` + `AlarmManager` 15-min refresh & exact daily deadline reminders. |
-| **Unit Test Suite** | [`StreakTest.kt`](app/src/test/java/com/dharani/gitstreak/StreakTest.kt) | Verifies streak math, cutoff window, ring splitting, summary parsing, & live notification-tab sync. |
+| **GitHub Telemetry API** | [`GitHubApi.kt`](app/src/main/java/com/dharani/gitstreak/GitHubApi.kt) | GraphQL & cross-year rolling calendar contribution scraper with exact commit counts. |
+| **Streak & Prefs** | [`Streak.kt`](app/src/main/java/com/dharani/gitstreak/Streak.kt) / [`Prefs.kt`](app/src/main/java/com/dharani/gitstreak/Prefs.kt) | Streak computation, partial-sync preservation, & encrypted token/preferences persistence. |
+| **Background Sync & Alerts** | [`RefreshWorker.kt`](app/src/main/java/com/dharani/gitstreak/RefreshWorker.kt) / [`ReminderManager.kt`](app/src/main/java/com/dharani/gitstreak/ReminderManager.kt) | 15-min `WorkManager` refresh, midnight rollover alarm, & daily commit cutoff alerts. |
+| **Unit Test Suite** | [`StreakTest.kt`](app/src/test/java/com/dharani/gitstreak/StreakTest.kt) | Verifies streak math, cross-year parsing, AES-GCM crypto, ring splitting, & multi-chat badge summing. |
 
 ---
 
