@@ -21,33 +21,56 @@ jobs:
         run: chmod +x gradlew
       - name: Run E2E Pipeline Unit Tests
         run: gradle testDebugUnitTest --no-daemon --stacktrace
-      - name: Build APK with Gradle
-        run: gradle assembleDebug --no-daemon --stacktrace
-      - name: Upload APK Artifact
+      - name: Assemble Release Build
+        env:
+          KEYSTORE_B64: ${{ secrets.ZYRO_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.ZYRO_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ZYRO_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ZYRO_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$RELEASE_STORE_PASSWORD" ] && [ -n "$RELEASE_KEY_ALIAS" ] && [ -n "$RELEASE_KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/zyro-release.jks"
+            export RELEASE_STORE_FILE="$RUNNER_TEMP/zyro-release.jks"
+          fi
+          gradle assembleRelease --no-daemon --stacktrace
+      - name: Require Release Signing & Verify Signature
+        if: github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_B64: ${{ secrets.ZYRO_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.ZYRO_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ZYRO_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ZYRO_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASSWORD" ]; then
+            echo "ERROR: Missing release signing secrets (ZYRO_KEYSTORE_BASE64, ZYRO_STORE_PASSWORD, ZYRO_KEY_ALIAS, ZYRO_KEY_PASSWORD)."
+            echo "Add those 4 secrets in GitHub Settings -> Secrets and variables -> Actions, then re-run this workflow."
+            exit 1
+          fi
+          cp app/build/outputs/apk/release/app-release.apk Zyro.apk
+      - name: Upload Signed Release APK Artifact
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: Zyro-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-      - name: Prepare Release APK Asset
-        run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Zyro.apk
-          cp app/build/outputs/apk/debug/app-debug.apk GitStreak.apk
-      - name: Publish Direct Download APK Release
+          name: Zyro-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+      - name: Publish Direct Download Release APK
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: "Zyro v2.0 (Latest)"
           body: |
-            ### ⚡ Zyro Latest Release
-            - 🎡 **Gyro-Orbital Launcher**: Tap the widget heatmap for instant `0ms` launch of up to 24 customizable apps over your wallpaper, with **Zyro Core** in the center.
-            - 🔔 **Live 1:1 Notification-Tab Badges**: Mirrors live unread counts directly from your notification tab (`1` to `999+`) and clears immediately when swiped, cleared, or read.
-            - 🤖 **11 Holographic 3D Companions**: Standing 3D holo-tablet companions on a pulsing cyber-pedestal with interactive 4-frame animations and clean rounded HUD widget corners.
-            - 📊 **Autonomous GitHub Sync**: 15-minute `WorkManager` + `AlarmManager` syncing with customizable dark cyber themes and daily streak cutoff alerts.
+            ### ⚡ Zyro Latest Release (Signed Release Build)
+            > **Upgrade Notice:** Starting with this security release, `Zyro.apk` is signed with a dedicated private release key instead of the legacy public debug key. Existing users must uninstall the previous debug-signed app once before installing this release build.
 
-            **Direct Download:** Click `Zyro.apk` below to download and install directly on your device.
+            - 🔒 **Security Hardened**: Read-only `read:user` GitHub token scope, `android:allowBackup="false"`, AES-256-GCM Android Keystore token encryption, and private release-key signing.
+            - 🎡 **Gyro-Orbital Launcher**: Tap the widget heatmap for zero-lag launch of up to 24 customizable apps over your wallpaper, with **Zyro Core** in the center.
+            - 🔔 **Live Notification-Tab Badges**: Sums per-chat unread counts cleanly across conversations (`1` to `999+`) and clears immediately when swiped, cleared, or read.
+            - 🤖 **Original 3D Holographic Companions**: Trademark-free standing 3D holo-tablet companions with data-driven telemetry status cues.
+            - 🔋 **Battery-Friendly Sync**: 15-minute `WorkManager` refresh plus midnight rollover and daily streak cutoff alarms.
+
+            **Direct Download:** Click `Zyro.apk` below to download and install cleanly.
           files: |
             Zyro.apk
-            GitStreak.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
