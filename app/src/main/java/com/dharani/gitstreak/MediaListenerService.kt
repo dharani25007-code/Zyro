@@ -14,7 +14,8 @@ data class NotifSummaryEntry(
     val isOngoing: Boolean,
     val isGroupSummary: Boolean,
     val extraHintCount: Int = 0,
-    val key: String = ""
+    val key: String = "",
+    val globalBadgeHint: Int = 0
 )
 
 /**
@@ -45,6 +46,7 @@ class UnseenBadgeLedger {
     private fun computeActiveMap(entries: List<NotifSummaryEntry>): Pair<HashMap<String, Int>, HashMap<String, MutableSet<String>>> {
         val nonSummaryCounts = HashMap<String, Int>()
         val summarySums = HashMap<String, Int>()
+        val globalBadgeMax = HashMap<String, Int>()
         val keysMap = HashMap<String, MutableSet<String>>()
 
         for ((idx, entry) in entries.withIndex()) {
@@ -56,6 +58,10 @@ class UnseenBadgeLedger {
             if (ignoredActiveKeys[pkg]?.contains(key) == true) continue
 
             keysMap.getOrPut(pkg) { mutableSetOf() }.add(key)
+
+            if (entry.globalBadgeHint > (globalBadgeMax[pkg] ?: 0)) {
+                globalBadgeMax[pkg] = entry.globalBadgeHint
+            }
 
             val hint = maxOf(entry.number, entry.extraHintCount)
             if (entry.isGroupSummary) {
@@ -70,10 +76,11 @@ class UnseenBadgeLedger {
         for (pkg in keysMap.keys) {
             val childSum = nonSummaryCounts[pkg] ?: 0
             val summaryTotal = summarySums[pkg] ?: 0
+            val pkgGlobalMax = globalBadgeMax[pkg] ?: 0
             activeMap[pkg] = if (childSum > 0) {
-                maxOf(childSum, summaryTotal)
+                maxOf(childSum, summaryTotal, pkgGlobalMax)
             } else {
-                maxOf(summaryTotal, 1)
+                maxOf(summaryTotal, pkgGlobalMax, 1)
             }
         }
         return Pair(activeMap, keysMap)
@@ -190,28 +197,37 @@ class MediaListenerService : NotificationListenerService() {
             return best
         }
 
-        private fun extractExtraHintCount(extras: Bundle?): Int {
-            if (extras == null) return 0
-            var best = 0
+        /**
+         * Splits notification hints into:
+         *  - first: per-notification message counts (`message_count`, `EXTRA_MESSAGES`, `EXTRA_TEXT_LINES`, text counts)
+         *  - second: package-wide launcher badge extras (`android.badgeCount`, `badge_count`, `unread_count`)
+         */
+        private fun extractExtraHints(extras: Bundle?): Pair<Int, Int> {
+            if (extras == null) return 0 to 0
+            var perNotifBest = 0
+            var globalBadgeBest = 0
 
-            val intKeys = listOf("android.badgeCount", "badge_count", "message_count", "unread_count")
-            for (k in intKeys) {
+            val globalKeys = listOf("android.badgeCount", "badge_count", "unread_count")
+            for (k in globalKeys) {
                 val v = try { extras.getInt(k, 0) } catch (e: Exception) { 0 }
-                if (v in 1..9999 && v > best) best = v
+                if (v in 1..9999 && v > globalBadgeBest) globalBadgeBest = v
             }
+
+            val msgCnt = try { extras.getInt("message_count", 0) } catch (e: Exception) { 0 }
+            if (msgCnt in 1..9999 && msgCnt > perNotifBest) perNotifBest = msgCnt
 
             try {
                 @Suppress("DEPRECATION")
                 val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
-                if (messages != null && messages.size > best) {
-                    best = messages.size
+                if (messages != null && messages.size > perNotifBest) {
+                    perNotifBest = messages.size
                 }
             } catch (e: Exception) {}
 
             try {
                 val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
-                if (lines != null && lines.size > best) {
-                    best = lines.size
+                if (lines != null && lines.size > perNotifBest) {
+                    perNotifBest = lines.size
                 }
             } catch (e: Exception) {}
 
@@ -222,9 +238,9 @@ class MediaListenerService : NotificationListenerService() {
                 extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString(),
                 extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()
             )
-            if (parsed > best) best = parsed
+            if (parsed > perNotifBest) perNotifBest = parsed
 
-            return best
+            return perNotifBest to globalBadgeBest
         }
 
         fun computeBadgeCounts(entries: List<NotifSummaryEntry>): Map<String, Int> {
@@ -239,13 +255,15 @@ class MediaListenerService : NotificationListenerService() {
             val isOngoing = (flags and Notification.FLAG_ONGOING_EVENT) != 0 ||
                 (flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
             val isSummary = (flags and Notification.FLAG_GROUP_SUMMARY) != 0
+            val (perNotifHint, globalBadgeHint) = if (isOngoing) 0 to 0 else extractExtraHints(notif.extras)
             return NotifSummaryEntry(
                 packageName = sbn.packageName ?: "",
                 number = notif.number,
                 isOngoing = isOngoing,
                 isGroupSummary = isSummary,
-                extraHintCount = if (isOngoing) 0 else extractExtraHintCount(notif.extras),
-                key = sbn.key ?: "${sbn.packageName}#${sbn.id}#${sbn.tag ?: ""}"
+                extraHintCount = perNotifHint,
+                key = sbn.key ?: "${sbn.packageName}#${sbn.id}#${sbn.tag ?: ""}",
+                globalBadgeHint = globalBadgeHint
             )
         }
 
