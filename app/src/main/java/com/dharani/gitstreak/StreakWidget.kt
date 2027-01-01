@@ -38,6 +38,10 @@ class StreakWidget : AppWidgetProvider() {
         val p = Prefs(c)
         when (intent.action) {
             ACTION_AUTO_REFRESH -> {
+                val todayStr = java.time.LocalDate.now().toString()
+                if (p.lastRenderDate != todayStr) {
+                    refresh(c)
+                }
                 Scheduler.refreshNow(c)
                 Scheduler.scheduleAlarm(c)
                 ReminderManager.checkAndRemind(c)
@@ -121,6 +125,10 @@ class StreakWidget : AppWidgetProvider() {
 
         fun views(c: Context, animStage: Int = 0): RemoteViews {
             val p = Prefs(c)
+            val todayStr = java.time.LocalDate.now().toString()
+            if (p.lastRenderDate != todayStr) {
+                p.lastRenderDate = todayStr
+            }
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.setImageViewBitmap(R.id.img, Renderer.render(c, p, animStage))
 
