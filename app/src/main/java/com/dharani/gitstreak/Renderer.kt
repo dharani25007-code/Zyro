@@ -205,7 +205,7 @@ object Renderer {
                             val msg = when (((now / 4000L) % 3).toInt()) {
                                 0 -> "💃 DANCING: Streak is safe!"
                                 1 -> "♪ Groovin' with ${st.todayCommits} commits! ♫"
-                                else -> if (st.totalContributions > 0) "🏆 ${st.totalContributions} commits this year!" else "🔥 ${st.streak}-day streak running!"
+                                else -> if (st.totalContributions > 0) "🏆 ${st.totalContributions} contributions in the past year" else "🔥 ${st.streak}-day streak running!"
                             }
                             ActionPose(idleY, 0f, 1.0f, 1.0f, msg, idleSway, "dance_idle")
                         }
@@ -782,7 +782,7 @@ object Renderer {
         pt.textSize = textSize
         var tw = pt.measureText(text)
         val padH = 22f
-        while (tw + padH * 2 > 350f && textSize > 18f) {
+        while (tw + padH * 2 > 350f && textSize > 13.5f) {
             textSize -= 0.5f
             pt.textSize = textSize
             tw = pt.measureText(text)
