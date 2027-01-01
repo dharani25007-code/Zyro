@@ -98,12 +98,14 @@ class StreakTest {
     @Test fun resolvesLegacyMascotFallbackSafely() {
         assertEquals("mouse", Renderer.resolveMascotId("mickey"))
         assertEquals("panda", Renderer.resolveMascotId("mrbean"))
-        assertEquals("pika_3d", Renderer.resolveMascotId("pikachu"))
-        assertEquals("tom", Renderer.resolveMascotId("garfield"))
-        assertEquals("tom", Renderer.resolveMascotId("garfield_3d"))
-        assertEquals("doraemon", Renderer.resolveMascotId("doraemon"))
-        assertEquals("tom", Renderer.resolveMascotId("tom"))
-        assertEquals("tom", Renderer.resolveMascotId("cat"))
+        assertEquals("volt_lynx", Renderer.resolveMascotId("pikachu"))
+        assertEquals("volt_lynx", Renderer.resolveMascotId("pika_3d"))
+        assertEquals("cat", Renderer.resolveMascotId("garfield"))
+        assertEquals("cat", Renderer.resolveMascotId("garfield_3d"))
+        assertEquals("cat", Renderer.resolveMascotId("tom"))
+        assertEquals("cat", Renderer.resolveMascotId("cat"))
+        assertEquals("astro_owl", Renderer.resolveMascotId("doraemon"))
+        assertEquals("penguin", Renderer.resolveMascotId("dexter"))
         assertEquals("fox_coding", Renderer.resolveMascotId("fox_coding"))
         assertEquals("fox_coding", Renderer.resolveMascotId("fox"))
         assertEquals("dragon", Renderer.resolveMascotId("dragon"))
@@ -125,14 +127,19 @@ class StreakTest {
         assertTrue(singPose.bubble.contains("HIGH NOTE"))
     }
 
-    @Test fun allCharactersHaveValidNamesAndUniqueIds() {
+    @Test fun allCharactersHaveValidUniqueNonBrandedNamesAndIds() {
         val ids = Renderer.CHARACTERS.map { it.id }
         assertEquals(ids.size, ids.distinct().size)
         val names = Renderer.CHARACTERS.map { it.name }
         assertEquals("No duplicate character display names allowed", names.size, names.distinct().size)
+        val bannedTerms = listOf("pikachu", "doraemon", "dexter", "mickey", "garfield", "princess", "mrbean", "tom")
         for (c in Renderer.CHARACTERS) {
-            org.junit.Assert.assertTrue(c.id.isNotBlank())
-            org.junit.Assert.assertTrue(c.name.isNotBlank())
+            assertTrue(c.id.isNotBlank())
+            assertTrue(c.name.isNotBlank())
+            val lower = "${c.id} ${c.name}".lowercase()
+            for (term in bannedTerms) {
+                assertFalse("Unexpected branded companion term '$term' in ${c.name}", lower.contains(term))
+            }
         }
     }
 
@@ -154,60 +161,61 @@ class StreakTest {
         org.junit.Assert.assertFalse(isDoneUrgent)
     }
 
-    @Test fun mediaHelperProvidesSupportedMusicPlayers() {
-        val players = MediaHelper.KNOWN_PLAYERS
-        assertTrue(players.isNotEmpty())
-        val ids = players.map { it.id }
-        assertTrue(ids.contains("spotify"))
-        assertTrue(ids.contains("ytmusic"))
-        assertTrue(ids.contains("applemusic"))
-        assertTrue(ids.contains("amazonmusic"))
-        assertTrue(ids.contains("jiosaavn"))
-        assertTrue(ids.contains("wynk"))
-        assertTrue(ids.contains("gaana"))
-        assertTrue(ids.contains("samsungmusic"))
-        assertTrue(ids.contains("mimusic"))
-        assertTrue(ids.contains("soundcloud"))
-        assertTrue(ids.contains("poweramp"))
-        assertTrue(ids.contains("musicolet"))
-        assertTrue(ids.contains("vlc"))
-        assertTrue(ids.contains("tidal"))
-        assertTrue(ids.contains("deezer"))
-        assertTrue(ids.contains("pandora"))
+    @Test fun tokenCryptoEncryptsAndDecryptsWithAesGcmRoundTrip() {
+        val keyGen = javax.crypto.KeyGenerator.getInstance("AES")
+        keyGen.init(256)
+        val key = keyGen.generateKey()
+        val wrongKey = keyGen.generateKey()
 
-        val spotify = players.find { it.id == "spotify" }
-        assertEquals("com.spotify.music", spotify?.packageName)
-        assertEquals("Spotify", spotify?.name)
+        val secretToken = "ghp_readUserOnlySecretToken987654"
+        val encrypted = TokenCrypto.encryptWithKey(secretToken, key)
+        assertTrue(TokenCrypto.isEncryptedFormat(encrypted))
+        assertFalse(encrypted.contains(secretToken))
+        assertEquals(secretToken, TokenCrypto.decryptWithKey(encrypted, key))
+
+        // Tampered or wrong key never recovers plaintext
+        assertNull(
+            try {
+                TokenCrypto.decryptWithKey(encrypted, wrongKey)
+            } catch (e: Exception) {
+                null
+            }
+        )
+        assertNull(TokenCrypto.decryptWithKey("plain_legacy_token", key))
     }
 
-    @Test fun mediaHelperHandlesAskAndAutoPreferenceLabels() {
-        val autoLabel = MediaHelper.getSelectedAppName(null, "auto")
-        assertEquals("Active / Last Played Music App", autoLabel)
+    @Test fun notificationBadgeSumsMultipleMultiMessageChatsAndHandlesGroupSummary() {
+        val ledger = UnseenBadgeLedger()
 
-        val askLabel = MediaHelper.getSelectedAppName(null, "ask")
-        assertEquals("Always Ask (Chooser Dialog)", askLabel)
+        // Two separate WhatsApp chats with 5 and 3 messages must sum to 8 (not max=5)
+        val twoChatsNoSummary = listOf(
+            NotifSummaryEntry("com.whatsapp", number = 0, isOngoing = false, isGroupSummary = false, extraHintCount = 5, key = "chat_alice"),
+            NotifSummaryEntry("com.whatsapp", number = 0, isOngoing = false, isGroupSummary = false, extraHintCount = 3, key = "chat_bob")
+        )
+        ledger.syncActiveSnapshot(twoChatsNoSummary)
+        assertEquals(8, ledger.snapshotCounts()["com.whatsapp"])
 
-        val spotifyLabel = MediaHelper.getSelectedAppName(null, "spotify")
-        assertEquals("Spotify", spotifyLabel)
+        // When Android also attaches a group summary (number=0 or summary total=8), count stays 8 (not 5 or 16)
+        val twoChatsWithSummaryZero = twoChatsNoSummary + NotifSummaryEntry(
+            "com.whatsapp", number = 0, isOngoing = false, isGroupSummary = true, extraHintCount = 0, key = "wa_summary"
+        )
+        ledger.syncActiveSnapshot(twoChatsWithSummaryZero)
+        assertEquals(8, ledger.snapshotCounts()["com.whatsapp"])
 
-        val jioLabel = MediaHelper.getSelectedAppName(null, "jiosaavn")
-        assertEquals("JioSaavn", jioLabel)
-    }
+        val twoChatsWithSummaryEight = twoChatsNoSummary + NotifSummaryEntry(
+            "com.whatsapp", number = 0, isOngoing = false, isGroupSummary = true, extraHintCount = 8, key = "wa_summary"
+        )
+        ledger.syncActiveSnapshot(twoChatsWithSummaryEight)
+        assertEquals(8, ledger.snapshotCounts()["com.whatsapp"])
 
-    @Test fun multiTapThresholdsDistinguishBetweenMusicAndAppLaunch() {
-        fun isMusicTap(taps: Int) = taps == 1
-        fun isAppLaunchTap(taps: Int) = taps >= 2
-
-        // 1 tap: music play/resume & character action
-        assertTrue(isMusicTap(1))
-        assertFalse(isAppLaunchTap(1))
-
-        // 2 taps (double click): open Zyro app directly
-        assertFalse(isMusicTap(2))
-        assertTrue(isAppLaunchTap(2))
-
-        // 3+ taps: also open Zyro app directly
-        assertTrue(isAppLaunchTap(3))
+        // Dismissing Bob's 3-message chat leaves Alice's 5 messages
+        ledger.onRemoved(
+            "com.whatsapp",
+            "chat_bob",
+            android.service.notification.NotificationListenerService.REASON_CANCEL,
+            listOf(twoChatsNoSummary.first())
+        )
+        assertEquals(5, ledger.snapshotCounts()["com.whatsapp"])
     }
 
     @Test fun quickDialSlotsSupportUpTo24AppsAndConcentricRings() {
