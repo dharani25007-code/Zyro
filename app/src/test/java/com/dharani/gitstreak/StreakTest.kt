@@ -216,6 +216,14 @@ class StreakTest {
             listOf(twoChatsNoSummary.first())
         )
         assertEquals(5, ledger.snapshotCounts()["com.whatsapp"])
+
+        // An app stamping package-wide globalBadgeHint=10 on multiple alerts must show 10 (not 20)
+        val repeatedGlobalTotal = listOf(
+            NotifSummaryEntry("com.google.android.gm", number = 0, isOngoing = false, isGroupSummary = false, globalBadgeHint = 10, key = "mail_1"),
+            NotifSummaryEntry("com.google.android.gm", number = 0, isOngoing = false, isGroupSummary = false, globalBadgeHint = 10, key = "mail_2")
+        )
+        ledger.syncActiveSnapshot(repeatedGlobalTotal)
+        assertEquals(10, ledger.snapshotCounts()["com.google.android.gm"])
     }
 
     @Test fun quickDialSlotsSupportUpTo24AppsAndConcentricRings() {
