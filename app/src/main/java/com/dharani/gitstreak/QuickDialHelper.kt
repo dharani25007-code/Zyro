@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +12,7 @@ import android.provider.MediaStore
 import android.widget.Toast
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class DialItem(
     val slotIndex: Int,
@@ -130,11 +132,15 @@ object QuickDialHelper {
     private val iconPool = Executors.newFixedThreadPool(4)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val iconCache = ConcurrentHashMap<String, Drawable>()
+    private val warmInFlight = AtomicBoolean(false)
 
     @Volatile private var cachedItems: List<DialItem>? = null
     @Volatile private var cachedSignature: String = ""
     @Volatile private var cacheTimestampMs: Long = 0L
     private const val CACHE_TTL_MS = 180_000L
+
+    private fun cloneIcon(res: Resources, d: Drawable?): Drawable? =
+        d?.constantState?.newDrawable(res)?.mutate() ?: d
 
     fun invalidateCache() {
         cachedItems = null
@@ -143,11 +149,15 @@ object QuickDialHelper {
     }
 
     fun warmCacheAsync(c: Context) {
+        if (!warmInFlight.compareAndSet(false, true)) return
         val appCtx = c.applicationContext
         bgExecutor.execute {
             try {
                 getDialItems(appCtx)
-            } catch (e: Exception) {}
+            } catch (e: Exception) {
+            } finally {
+                warmInFlight.set(false)
+            }
         }
     }
 
@@ -204,7 +214,8 @@ object QuickDialHelper {
 
         val mem = cachedItems
         if (mem != null && sig == cachedSignature) {
-            return mem
+            val res = c.resources
+            return mem.map { it.copy(icon = cloneIcon(res, it.icon ?: iconCache[it.packageName])) }
         }
 
         val diskItems = readMetaCache(c, sig)
@@ -216,12 +227,14 @@ object QuickDialHelper {
     }
 
     fun loadMissingIconsAsync(c: Context, items: List<DialItem>, onIconLoaded: (Int, Drawable) -> Unit) {
-        val pm = c.applicationContext.packageManager
+        val appCtx = c.applicationContext
+        val pm = appCtx.packageManager
+        val res = c.resources
         for (item in items) {
             if (item.icon != null || item.packageName.isBlank()) continue
             val cachedIcon = iconCache[item.packageName]
             if (cachedIcon != null) {
-                onIconLoaded(item.slotIndex, cachedIcon)
+                cloneIcon(res, cachedIcon)?.let { onIconLoaded(item.slotIndex, it) }
                 continue
             }
             iconPool.execute {
@@ -233,7 +246,7 @@ object QuickDialHelper {
                 if (drawable != null) {
                     iconCache[item.packageName] = drawable
                     mainHandler.post {
-                        onIconLoaded(item.slotIndex, drawable)
+                        cloneIcon(res, drawable)?.let { onIconLoaded(item.slotIndex, it) }
                     }
                 }
             }
@@ -438,7 +451,7 @@ object QuickDialHelper {
                     }
                     else -> null
                 }
-                items.add(DialItem(idx, id, title, pkg, iconCache[pkg], isMusic = isMusic, launchIntent = launch))
+                items.add(DialItem(idx, id, title, pkg, cloneIcon(c.resources, iconCache[pkg]), isMusic = isMusic, launchIntent = launch))
             }
             return items
         } catch (e: Exception) {
