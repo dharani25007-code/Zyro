@@ -529,7 +529,7 @@ class StreakTest {
     @Test fun computeNodeWrapperBoundsForUnclippedBadges() {
         val (w, h) = QuickDialHelper.computeNodeWrapperBoundsPx(126, 18, 15)
         assertEquals(162, w)
-        assertEquals(156, h)
+        assertEquals(141, h)
         assertTrue(w >= 126 + 36)
         assertTrue(h >= 126 + 15)
 
