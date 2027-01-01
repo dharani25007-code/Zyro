@@ -57,6 +57,42 @@ object Scheduler {
         } catch (e: Exception) {
             // ignore
         }
+
+        // Midnight rollover trigger so Dec 31 -> Jan 1 and daily date square advance immediately
+        try {
+            val midnightPi = PendingIntent.getBroadcast(
+                c, 889,
+                Intent(c, StreakWidget::class.java).apply { action = StreakWidget.ACTION_AUTO_REFRESH },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val midnightMs = java.time.LocalDate.now()
+                .plusDays(1)
+                .atTime(0, 0, 5)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, midnightMs, midnightPi)
+            } else {
+                am.set(AlarmManager.RTC_WAKEUP, midnightMs, midnightPi)
+            }
+        } catch (e: Exception) {
+            // ignore
+        }
+    }
+
+    internal fun persistCalendarResult(p: Prefs, fallbackUser: String, res: CalendarResult) {
+        val targetUser = res.username?.takeIf { it.isNotBlank() } ?: fallbackUser
+        val (encodedCache, totalContribs) = Streak.mergeAndEncodeCache(
+            existingCache = p.cache,
+            existingUser = p.cacheUser,
+            targetUser = targetUser,
+            fresh = res
+        )
+        p.cache = encodedCache
+        p.cacheUser = targetUser
+        p.totalContributions = totalContribs
+        p.lastSync = System.currentTimeMillis()
     }
 
     /** Triggers an immediate asynchronous background sync from GitHub. */
@@ -70,9 +106,7 @@ object Scheduler {
                 GitHubApi.fetchPublic(p.user)
             }
             if (res != null) {
-                p.cache = Streak.encode(res.data, res.counts)
-                if (res.totalContributions != null) p.totalContributions = res.totalContributions
-                p.lastSync = System.currentTimeMillis()
+                persistCalendarResult(p, p.user, res)
                 StreakWidget.refresh(c)
                 ReminderManager.checkAndRemind(c)
 
@@ -100,10 +134,8 @@ class RefreshWorker(c: Context, w: WorkerParameters) : Worker(c, w) {
         }
 
         if (res != null) {
-            p.cache = Streak.encode(res.data, res.counts)
             if (res.username != null && p.user.isBlank()) p.user = res.username
-            if (res.totalContributions != null) p.totalContributions = res.totalContributions
-            p.lastSync = System.currentTimeMillis()
+            Scheduler.persistCalendarResult(p, p.user, res)
         }
 
         StreakWidget.refresh(ctx)
