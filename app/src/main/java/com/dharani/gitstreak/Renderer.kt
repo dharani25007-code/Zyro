@@ -22,7 +22,7 @@ data class CharDef(
 
 object Renderer {
     val CHARACTERS = listOf(
-        CharDef("pika_3d", "⚡ Cyber Pikachu", R.drawable.char_pikachu_3d),
+        CharDef("volt_lynx", "⚡ Cyber Volt Lynx", R.drawable.char_volt_lynx),
         CharDef("fox_coding", "🦊 Neon Coding Fox", R.drawable.char_fox_coding),
         CharDef("panda", "🐼 Holo Cyber Panda", R.drawable.char_panda),
         CharDef("raccoon", "🦝 Neon Cyber Raccoon", R.drawable.char_raccoon),
@@ -30,9 +30,9 @@ object Renderer {
         CharDef("mouse", "🐭 Matrix Tech Mouse", R.drawable.char_mouse),
         CharDef("dragon", "🐉 Cyber Baby Dragon", R.drawable.char_dragon),
         CharDef("robot", "🤖 Android Unit-Z", R.drawable.char_robot),
-        CharDef("doraemon", "🔔 Future Doraemon", R.drawable.char_doraemon),
-        CharDef("dexter", "🔬 Quantum Dexter", R.drawable.char_dexter),
-        CharDef("tom", "🐱 Cyber Cat Tom", R.drawable.char_tom),
+        CharDef("astro_owl", "🦉 Astro Cyber Owl", R.drawable.char_astro_owl),
+        CharDef("penguin", "🐧 Neon Coding Penguin", R.drawable.char_penguin),
+        CharDef("cat", "🐱 Cyber Coding Cat", R.drawable.char_cat),
         CharDef("none", "🚫 Minimal HUD (No Character)", 0)
     )
 
@@ -84,8 +84,10 @@ object Renderer {
     fun resolveMascotId(mascot: String): String = when (mascot) {
         "mickey" -> "mouse"
         "mrbean" -> "panda"
-        "pikachu" -> "pika_3d"
-        "garfield", "garfield_3d", "cat" -> "tom"
+        "pikachu", "pika_3d" -> "volt_lynx"
+        "doraemon" -> "astro_owl"
+        "dexter" -> "penguin"
+        "garfield", "garfield_3d", "tom" -> "cat"
         "otter" -> "robot"
         "fox" -> "fox_coding"
         else -> mascot
@@ -172,8 +174,8 @@ object Renderer {
                 // ==========================================
                 31 -> ActionPose(4f, 0f, 1.08f, 0.94f, "⚡ TURBO CODING 140 WPM!", -6f, "turbo")
                 32 -> ActionPose(-12f, 0f, 0.94f, 1.08f, "🔥 COMPILING AT LIGHT SPEED!", 6f, "turbo")
-                33 -> ActionPose(-22f, 0f, 1.15f, 0.88f, "💥 BUILD SUCCESS in 0.4s!", 0f, "turbo")
-                34 -> ActionPose(0f, 0f, 1.0f, 1.0f, "⚡ All tests passing! Streak on fire!", 0f, "turbo")
+                33 -> ActionPose(-22f, 0f, 1.15f, 0.88f, "💥 TURBO SYNC: ${st.todayCommits} commits today!", 0f, "turbo")
+                34 -> ActionPose(0f, 0f, 1.0f, 1.0f, if (st.streak > 0) "⚡ ${st.streak}-day streak active! Best ${st.longestStreak}d" else "⚡ Ready for today's first commit!", 0f, "turbo")
 
                 // ==========================================
                 // ACTION 3: 🚀 SUPER SPRING LEAP
@@ -203,7 +205,7 @@ object Renderer {
                             val msg = when (((now / 4000L) % 3).toInt()) {
                                 0 -> "💃 DANCING: Streak is safe!"
                                 1 -> "♪ Groovin' with ${st.todayCommits} commits! ♫"
-                                else -> "🏆 Top of the leaderboard!"
+                                else -> if (st.totalContributions > 0) "🏆 ${st.totalContributions} commits this year!" else "🔥 ${st.streak}-day streak running!"
                             }
                             ActionPose(idleY, 0f, 1.0f, 1.0f, msg, idleSway, "dance_idle")
                         }
