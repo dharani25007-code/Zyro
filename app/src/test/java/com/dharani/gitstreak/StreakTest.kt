@@ -446,4 +446,75 @@ class StreakTest {
         assertEquals(25, stateAfterCommit.totalContributions)
         assertEquals(Mood.HAPPY, stateAfterCommit.mood)
     }
+
+    @Test fun idLinkedTooltipsPreventDuplicateOverlappingYearClobbering() {
+        // GitHub's 370-day rolling page overlaps Dec 28..Jan 2 across two calendar years
+        val html = """
+            <td id="jan-2026" data-date="2026-01-01" data-level="3" class="ContributionCalendar-day"></td>
+            <tool-tip for="jan-2026">17 contributions on January 1st.</tool-tip>
+            <td id="dec-2026" data-date="2026-12-31" data-level="2" class="ContributionCalendar-day"></td>
+            <tool-tip for="dec-2026">12 contributions on December 31st.</tool-tip>
+            <td id="jan-2027" data-date="2027-01-01" data-level="1" class="ContributionCalendar-day"></td>
+            <tool-tip for="jan-2027">2 contributions on January 1st.</tool-tip>
+        """.trimIndent()
+
+        val res = GitHubApi.parseHtmlDetailed(html, "dharani25007-code")
+        assertNotNull(res)
+        assertEquals(17, res?.counts?.get("2026-01-01"))
+        assertEquals(12, res?.counts?.get("2026-12-31"))
+        assertEquals(2, res?.counts?.get("2027-01-01"))
+    }
+
+    @Test fun mergeAndEncodeCachePreservesPriorYearOnPartialFallbackAndResetsOnUserChange() {
+        val existing = Streak.encode(
+            mapOf("2026-12-30" to 1, "2026-12-31" to 2),
+            mapOf("2026-12-30" to 9, "2026-12-31" to 12)
+        )
+        val partialJan1 = CalendarResult(
+            data = mapOf("2027-01-01" to 1),
+            totalContributions = 2,
+            username = "dharani25007-code",
+            counts = mapOf("2027-01-01" to 2)
+        )
+        val jan1 = java.time.LocalDate.of(2027, 1, 1)
+
+        // Same user with partial (<300 day) response preserves 2026 streak history
+        val (mergedSameUser, totalSameUser) = Streak.mergeAndEncodeCache(
+            existingCache = existing,
+            existingUser = "Dharani25007-Code",
+            targetUser = "dharani25007-code",
+            fresh = partialJan1,
+            today = jan1
+        )
+        assertEquals(23, totalSameUser)
+        val stSame = Streak.compute(mergedSameUser, 22, 0, LocalDateTime.of(2027, 1, 1, 8, 30))
+        assertEquals(3, stSame.streak)
+        assertEquals(2, stSame.todayCommits)
+
+        // Switching username discards previous account's cached days cleanly
+        val (switchedCache, switchedTotal) = Streak.mergeAndEncodeCache(
+            existingCache = existing,
+            existingUser = "otheruser",
+            targetUser = "dharani25007-code",
+            fresh = partialJan1,
+            today = jan1
+        )
+        assertEquals(2, switchedTotal)
+        val stSwitched = Streak.compute(switchedCache, 22, 0, LocalDateTime.of(2027, 1, 1, 8, 30))
+        assertEquals(1, stSwitched.streak)
+    }
+
+    @Test fun streakHandlesLeapYearAndNextYearBoundaryRollover() {
+        val leapCache = Streak.encode(
+            mapOf("2027-12-31" to 1, "2028-01-01" to 1, "2028-02-28" to 1, "2028-02-29" to 2, "2028-03-01" to 1),
+            mapOf("2027-12-31" to 5, "2028-01-01" to 3, "2028-02-28" to 4, "2028-02-29" to 7, "2028-03-01" to 2)
+        )
+        val newYearState = Streak.compute(leapCache, 22, 0, LocalDateTime.of(2028, 1, 1, 9, 0))
+        assertEquals(2, newYearState.streak)
+        assertEquals(3, newYearState.todayCommits)
+
+        val leapState = Streak.compute(leapCache, 22, 0, LocalDateTime.of(2028, 3, 1, 9, 0))
+        assertEquals(3, leapState.streak)
+        assertEquals(13, leapState.thisWeekCommits)
+    }
 }
