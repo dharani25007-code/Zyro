@@ -15,9 +15,15 @@ class ScreenReceiver : BroadcastReceiver() {
         val p = Prefs(context)
         if (p.user.isBlank() && p.token.isBlank()) return
 
+        val todayStr = java.time.LocalDate.now().toString()
+        val dateChanged = p.lastRenderDate != todayStr
+        if (dateChanged) {
+            StreakWidget.refresh(context)
+        }
+
         val now = System.currentTimeMillis()
-        // Immediately fetch latest commits whenever the user unlocks device (minimum 10s debounce)
-        if (now - p.lastSync >= 10_000L) {
+        // Immediately fetch latest commits on unlock (bypass debounce when calendar date changed)
+        if (dateChanged || now - p.lastSync >= 10_000L) {
             Scheduler.refreshNow(context)
         }
         // Ensure repeating background alarm and deadline reminders remain armed
