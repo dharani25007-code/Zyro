@@ -38,6 +38,19 @@ object QuickDialHelper {
     )
 
     private val PRESETS = mapOf(
+        "music" to SlotPreset(
+            "Music",
+            listOf(
+                "com.spotify.music",
+                "com.google.android.apps.youtube.music",
+                "com.apple.android.music",
+                "com.amazon.mp3",
+                "com.jio.media.jiobeats",
+                "com.bsb.portal.mm",
+                "in.krosbits.musicolet",
+                "org.videolan.vlc"
+            )
+        ),
         "whatsapp" to SlotPreset(
             "WhatsApp",
             listOf("com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger")
@@ -196,7 +209,7 @@ object QuickDialHelper {
 
     private fun buildSignature(p: Prefs, count: Int): String {
         val sb = StringBuilder()
-        sb.append(count).append('|').append(p.musicApp)
+        sb.append(count)
         for (i in 0 until count) {
             sb.append('|').append(p.getQuickDialSlot(i))
         }
@@ -350,27 +363,6 @@ object QuickDialHelper {
         key: String,
         decodeIcon: Boolean
     ): DialItem? {
-        if (key == "music") {
-            val preferred = Prefs(c).musicApp
-            val targetPkg = if (preferred.isNotBlank() && preferred != "auto" && preferred != "ask") {
-                MediaHelper.KNOWN_PLAYERS.find { it.id == preferred || it.packageName == preferred }?.packageName
-                    ?: preferred
-            } else {
-                if (launcherMap.containsKey("com.spotify.music")) {
-                    "com.spotify.music"
-                } else {
-                    MediaHelper.KNOWN_PLAYERS.firstOrNull { launcherMap.containsKey(it.packageName) }?.packageName
-                        ?: launcherMap.keys.firstOrNull { it.contains("music", ignoreCase = true) }
-                        ?: "com.spotify.music"
-                }
-            }
-            val ri = launcherMap[targetPkg]
-            if (ri != null) {
-                return buildFromResolveInfo(pm, slotIndex, "music", ri, true, decodeIcon)
-            }
-            return DialItem(slotIndex, "music", "Music", targetPkg, iconCache[targetPkg], isMusic = true)
-        }
-
         if (key == "camera") {
             val camIntent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
             val ri = pm.resolveActivity(camIntent, PackageManager.MATCH_DEFAULT_ONLY) ?: return null
@@ -388,7 +380,7 @@ object QuickDialHelper {
             for (pkg in preset.candidates) {
                 val ri = launcherMap[pkg]
                 if (ri != null) {
-                    return buildFromResolveInfo(pm, slotIndex, key, ri, false, decodeIcon)
+                    return buildFromResolveInfo(pm, slotIndex, key, ri, isMusic = (key == "music"), decodeIcon)
                 }
             }
             return null
