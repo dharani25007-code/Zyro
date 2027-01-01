@@ -51,20 +51,28 @@ object GitHubApi {
         if (levels.isEmpty()) return null
 
         // 1. Extract exact counts from <tool-tip for="id">X contributions...</tool-tip>
+        val matchedById = HashSet<String>()
         val tooltipRe = Regex("""<tool-tip[^>]*for="([^"]+)"[^>]*>(.*?)</tool-tip>""", RegexOption.DOT_MATCHES_ALL)
-        for (m in tooltipRe.findAll(html)) {
+        val fallbackHtml = tooltipRe.replace(html) { m ->
             val id = m.groupValues[1]
             val text = m.groupValues[2]
-            val date = idToDate[id] ?: continue
-            val cnt = Regex("""(\d+)\s+contribution""").find(text)?.groupValues?.get(1)?.toIntOrNull()
-                ?: if (text.contains("No contribution", ignoreCase = true)) 0 else null
+            val date = idToDate[id] ?: return@replace m.value
+            val rawCount = Regex("""([\d,]+)\s+contribution""").find(text)?.groupValues?.get(1)?.replace(",", "")?.toIntOrNull()
+            val cnt = rawCount ?: if (text.contains("No contribution", ignoreCase = true)) 0 else null
             if (cnt != null) {
                 counts[date] = cnt
+                if (cnt > 0 && (levels[date] ?: 0) == 0) {
+                    levels[date] = 1
+                }
+                matchedById.add(date)
+                ""
+            } else {
+                m.value
             }
         }
 
-        // 2. Secondary fallback: match directly in tooltips with date text across actual calendar years
-        val textTooltipRe = Regex("""(\d+)\s+contribution[s]?\s+on\s+([A-Za-z]+)\s+(\d+)""")
+        // 2. Secondary fallback: match unlinked tooltips with date text across actual calendar years
+        val textTooltipRe = Regex("""([\d,]+)\s+contribution[s]?\s+on\s+([A-Za-z]+)\s+(\d+)""")
         val calendarYears = levels.keys
             .mapNotNull { it.take(4).toIntOrNull() }
             .distinct()
@@ -75,16 +83,19 @@ object GitHubApi {
             "may" to 5, "june" to 6, "july" to 7, "august" to 8,
             "september" to 9, "october" to 10, "november" to 11, "december" to 12
         )
-        for (m in textTooltipRe.findAll(html)) {
-            val cnt = m.groupValues[1].toIntOrNull() ?: continue
+        for (m in textTooltipRe.findAll(fallbackHtml)) {
+            val cnt = m.groupValues[1].replace(",", "").toIntOrNull() ?: continue
             val monthName = m.groupValues[2].lowercase()
             val month = monthMap[monthName] ?: continue
             val day = m.groupValues[3].toIntOrNull() ?: continue
             val matchedDate = calendarYears
                 .map { yr -> String.format("%04d-%02d-%02d", yr, month, day) }
-                .firstOrNull { levels.containsKey(it) }
+                .firstOrNull { levels.containsKey(it) && !matchedById.contains(it) }
                 ?: continue
             counts[matchedDate] = cnt
+            if (cnt > 0 && (levels[matchedDate] ?: 0) == 0) {
+                levels[matchedDate] = 1
+            }
         }
 
         val total = counts.values.sum()
@@ -225,7 +236,9 @@ object GitHubApi {
     private fun fetchPublicHtmlResult(urlStr: String, username: String): CalendarResult? = try {
         val c = URL(urlStr).openConnection() as HttpURLConnection
         c.useCaches = false
+        c.instanceFollowRedirects = true
         c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+        c.setRequestProperty("Accept", "text/html,application/xhtml+xml")
         c.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate")
         c.setRequestProperty("Pragma", "no-cache")
         c.setRequestProperty("Expires", "0")
@@ -244,23 +257,30 @@ object GitHubApi {
     /**
      * Fetches the public contribution calendar without cross-year `?from=...&to=...` truncation.
      * On Jan 1 in east-of-UTC timezones where GitHub's rolling graph ends on Dec 31 UTC, also
-     * merges the new year's same-year slice up to [today].
+     * merges the new year's same-year slice up to [today]. If the rolling endpoint fails, falls
+     * back to merging both [today.year - 1] and [today.year] so prior-year streaks are preserved.
      */
     fun fetchPublic(user: String, today: LocalDate = LocalDate.now()): CalendarResult? {
         val cleanUser = user.trim()
         if (cleanUser.isBlank()) return null
         val ts = System.currentTimeMillis()
         val rolling = fetchPublicHtmlResult(buildPublicRollingUrl(cleanUser, ts), cleanUser)
-        if (rolling != null && rolling.data.containsKey(today.toString())) {
+        if (rolling != null && rolling.data.size >= 300 && rolling.data.containsKey(today.toString())) {
             return rolling
         }
         val currentYearRes = fetchPublicHtmlResult(buildPublicYearUrl(cleanUser, today.year, today, ts), cleanUser)
-        val merged = mergeCalendarResults(rolling, currentYearRes, today)
-        if (merged != null) return merged
+        if (rolling != null && rolling.data.size >= 300) {
+            return mergeCalendarResults(rolling, currentYearRes, today)
+        }
 
-        // Last-resort same-year fallback if rolling endpoint failed during year boundary
+        // Rolling failed or returned an incomplete grid: fetch prior year too so cross-year streaks stay intact
         val prevYearRes = fetchPublicHtmlResult(buildPublicYearUrl(cleanUser, today.year - 1, today, ts), cleanUser)
-        return mergeCalendarResults(prevYearRes, currentYearRes, today)
+        val combinedYears = mergeCalendarResults(prevYearRes, currentYearRes, today)
+        return if (rolling != null) {
+            mergeCalendarResults(rolling, combinedYears, today) ?: rolling
+        } else {
+            combinedYears
+        }
     }
 
     /** Combined fetch: tries token GraphQL first if token present, falls back to public scraper. */
