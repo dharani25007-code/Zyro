@@ -215,11 +215,20 @@ class MainActivity : Activity() {
 
             Thread {
                 val verifiedPair = if (token.isNotBlank()) GitHubApi.verifyToken(token) else null
-                val effectiveUser = verifiedPair?.first ?: user.ifBlank { "github" }
+                if (token.isNotBlank() && verifiedPair == null) {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        tvPreviewStatus.text = "● ERROR"
+                        Toast.makeText(this, "Token verification failed — check token or network.", Toast.LENGTH_LONG).show()
+                    }
+                    return@Thread
+                }
+                val effectiveUser = verifiedPair?.first ?: user
                 val effectiveToken = if (verifiedPair != null) token else ""
 
                 val res = if (effectiveToken.isNotBlank()) {
-                    GitHubApi.fetchWithToken(effectiveToken, effectiveUser) ?: GitHubApi.fetchPublic(effectiveUser)
+                    GitHubApi.fetchWithToken(effectiveToken, effectiveUser.ifBlank { null })
+                        ?: if (effectiveUser.isNotBlank()) GitHubApi.fetchPublic(effectiveUser) else null
                 } else {
                     GitHubApi.fetchPublic(effectiveUser)
                 }
@@ -227,18 +236,17 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     if (res != null) {
-                        p.user = effectiveUser
+                        val finalUser = res.username?.takeIf { it.isNotBlank() } ?: effectiveUser
+                        p.user = finalUser
                         p.token = effectiveToken
-                        p.cache = Streak.encode(res.data, res.counts)
-                        if (res.totalContributions != null) p.totalContributions = res.totalContributions
-                        p.lastSync = System.currentTimeMillis()
+                        Scheduler.persistCalendarResult(p, finalUser, res)
 
                         updateAuthUI()
                         updatePreview()
                         StreakWidget.refresh(this)
                         Scheduler.start(this)
 
-                        Toast.makeText(this, "Telemetry synced for @$effectiveUser", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "Telemetry synced for @$finalUser", Toast.LENGTH_LONG).show()
                     } else {
                         tvPreviewStatus.text = "● ERROR"
                         Toast.makeText(this, "Sync failed — verify username or connection.", Toast.LENGTH_LONG).show()
@@ -251,6 +259,9 @@ class MainActivity : Activity() {
             p.token = ""
             p.user = ""
             p.cache = ""
+            p.cacheUser = ""
+            p.lastSync = 0L
+            p.lastRenderDate = ""
             p.totalContributions = 0
             updateAuthUI()
             updatePreview()
@@ -371,8 +382,9 @@ class MainActivity : Activity() {
             btnDialPlus?.alpha = if (count < Prefs.MAX_QUICK_DIAL_COUNT) 1f else 0.4f
 
             containerQuickDial?.removeAllViews()
-            val dialItems = QuickDialHelper.getDialItems(this)
+            val dialItems = QuickDialHelper.getDialItemsFastForUI(this)
             val density = resources.displayMetrics.density
+            val slotIconViews = HashMap<Int, ImageView>(dialItems.size)
 
             for (item in dialItems) {
                 val row = LinearLayout(this).apply {
@@ -393,6 +405,7 @@ class MainActivity : Activity() {
                         setImageResource(R.mipmap.ic_launcher)
                     }
                 }
+                slotIconViews[item.slotIndex] = imgIcon
 
                 val tvInfo = TextView(this).apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -434,6 +447,11 @@ class MainActivity : Activity() {
                 row.addView(btnChange)
                 containerQuickDial?.addView(row)
             }
+            QuickDialHelper.loadMissingIconsAsync(this, dialItems) { slotIdx, drawable ->
+                if (!isFinishing && !isDestroyed) {
+                    slotIconViews[slotIdx]?.setImageDrawable(drawable)
+                }
+            }
         }
         refreshQuickDialSlotsUI()
 
@@ -462,8 +480,8 @@ class MainActivity : Activity() {
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
                     Intent.FLAG_ACTIVITY_NO_ANIMATION
             }
-            startActivity(dialIntent)
-            overridePendingTransition(0, 0)
+            val noAnimOpts = android.app.ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle()
+            startActivity(dialIntent, noAnimOpts)
         }
 
         if (intent.getBooleanExtra("open_quick_dial_settings", false)) {
@@ -570,13 +588,21 @@ class MainActivity : Activity() {
             etMonth?.setText(String.format("%02d", today.monthValue))
             etYear?.setText(today.year.toString())
             displayDateCommitResult(today)
+        } else {
+            val dVal = etDay?.text?.toString()?.trim()?.toIntOrNull()
+            val mVal = etMonth?.text?.toString()?.trim()?.toIntOrNull()
+            val yVal = etYear?.text?.toString()?.trim()?.toIntOrNull()
+            if (dVal != null && mVal != null && yVal != null) {
+                try {
+                    displayDateCommitResult(java.time.LocalDate.of(yVal, mVal, dVal))
+                } catch (e: Exception) {}
+            }
         }
     }
 
     private fun updateMediaAccessButton(btnMediaAccess: Button?) {
         if (MediaHelper.isNotificationAccessGranted(this)) {
-            MediaHelper.ensureNotificationListenerBound(this)
-            val counts = MediaListenerService.getNotificationCounts(this)
+            val counts = MediaListenerService.getCachedNotificationCounts()
             val activeApps = counts.size
             val totalNotifs = counts.values.sum()
             btnMediaAccess?.text = if (activeApps > 0) {
@@ -587,6 +613,7 @@ class MainActivity : Activity() {
                 "🟡 PERMISSION GRANTED — CONNECTING..."
             }
             btnMediaAccess?.setTextColor(0xFF56D364.toInt())
+            MediaListenerService.refreshActiveSnapshotAsync(this)
         } else {
             btnMediaAccess?.text = "🔔 ENABLE LIVE APP BADGES (2-STEP SETUP)"
             btnMediaAccess?.setTextColor(0xFF58A6FF.toInt())
