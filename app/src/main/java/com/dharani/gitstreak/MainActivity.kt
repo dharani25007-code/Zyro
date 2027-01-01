@@ -194,9 +194,9 @@ class MainActivity : Activity() {
         cardYesterday?.setOnClickListener { setDateFieldsAndLookup(java.time.LocalDate.now().minusDays(1)) }
         cardDayBefore?.setOnClickListener { setDateFieldsAndLookup(java.time.LocalDate.now().minusDays(2)) }
 
-        // Token Generator Helper
+        // Read-only profile scope token generator (read:user never grants repo write access)
         btnGenToken.setOnClickListener {
-            val url = "https://github.com/settings/tokens/new?description=Zyro+Android+Widget&scopes=repo,read:user"
+            val url = "https://github.com/settings/tokens/new?description=Zyro+Read-Only+Telemetry&scopes=read:user"
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }
 
@@ -237,8 +237,14 @@ class MainActivity : Activity() {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     if (res != null) {
                         val finalUser = res.username?.takeIf { it.isNotBlank() } ?: effectiveUser
+                        try {
+                            p.token = effectiveToken
+                        } catch (e: Exception) {
+                            tvPreviewStatus.text = "● ERROR"
+                            Toast.makeText(this, "Secure Keystore encryption unavailable on device.", Toast.LENGTH_LONG).show()
+                            return@runOnUiThread
+                        }
                         p.user = finalUser
-                        p.token = effectiveToken
                         Scheduler.persistCalendarResult(p, finalUser, res)
 
                         updateAuthUI()
