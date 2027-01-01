@@ -4,3 +4,6 @@ local.properties
 .idea/
 .vscode/
 *.iml
+*.jks
+*.keystore
+*SECRETS*.txt
