@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dharani25007-code/GitStreak/actions/workflows/build.yml"><img src="https://github.com/dharani25007-code/GitStreak/actions/workflows/build.yml/badge.svg" alt="CI Build" /></a>
-  <a href="https://github.com/dharani25007-code/GitStreak/releases/tag/latest"><img src="https://img.shields.io/badge/Release-Zyro_v2.0-56D364?style=flat&logo=android" alt="Download Zyro v2.0 APK" /></a>
+  <a href="https://github.com/dharani25007-code/Zyro/actions/workflows/build.yml"><img src="https://github.com/dharani25007-code/Zyro/actions/workflows/build.yml/badge.svg" alt="CI Build" /></a>
+  <a href="https://github.com/dharani25007-code/Zyro/releases/tag/latest"><img src="https://img.shields.io/badge/Release-Zyro_v2.0-56D364?style=flat&logo=android" alt="Download Zyro v2.0 APK" /></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/badge/License-GPLv3-58A6FF.svg" alt="License: GPL v3" /></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B%20API%2026--34-0D1117?labelColor=161B22&color=58A6FF" alt="Android API 26-34" />
   <img src="https://img.shields.io/badge/Kotlin-1.9%20%7C%20JVM%2017-0D1117?labelColor=161B22&color=D2A8FF" alt="Kotlin 1.9" />
@@ -126,7 +126,11 @@ A custom sci-fi radial launcher engineered for **instantaneous open & `0ms` app 
 ## 📲 Installation & Setup
 
 ### Download Ready-to-Install APK
-👉 **[Download Zyro.apk (`v2.0 • Latest`)](https://github.com/dharani25007-code/GitStreak/releases/download/latest/Zyro.apk)**
+👉 **[Download Zyro.apk (`v2.0 • Latest`)](https://github.com/dharani25007-code/Zyro/releases/download/latest/Zyro.apk)**
+
+> **Upgrade & Security Notice for Existing Users:**  
+> - Releases are now built and signed with a dedicated private release key. Uninstall any older debug-signed build once before installing the signed release `Zyro.apk`.  
+> - If you created a Personal Access Token on an older version requesting `repo,read:user`, **revoke that old token in GitHub Settings → Developer settings → Personal access tokens** and generate a fresh read-only `read:user` token.
 
 ### Quick Setup on Phone
 1. **Open Zyro** and tap **⚡ DEPLOY WIDGET TO HOME SCREEN** (or add via Home Screen → Widgets → **Zyro**).
@@ -143,8 +147,8 @@ A custom sci-fi radial launcher engineered for **instantaneous open & `0ms` app 
 
 ```bash
 # Clone the repository
-git clone https://github.com/dharani25007-code/GitStreak.git
-cd GitStreak
+git clone https://github.com/dharani25007-code/Zyro.git
+cd Zyro
 
 # Run all JVM unit tests (Streak logic, deadline window, orbital ring distribution, live notification badges)
 ./gradlew testDebugUnitTest --stacktrace
