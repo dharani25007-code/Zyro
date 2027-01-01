@@ -10,8 +10,30 @@ class Prefs(c: Context) {
         set(v) = p.edit().putString("user", v).apply()
 
     var token: String
-        get() = p.getString("token", "") ?: ""
-        set(v) = p.edit().putString("token", v).apply()
+        get() {
+            val raw = p.getString("token", "") ?: ""
+            if (raw.isBlank()) return ""
+            if (TokenCrypto.isEncryptedFormat(raw)) {
+                return TokenCrypto.decrypt(raw) ?: ""
+            }
+            // Migrate legacy unencrypted token once in place; never retain plaintext if Keystore fails
+            val encrypted = TokenCrypto.encrypt(raw)
+            if (encrypted != null) {
+                p.edit().putString("token", encrypted).apply()
+                return raw
+            }
+            p.edit().remove("token").apply()
+            return ""
+        }
+        set(v) {
+            if (v.isBlank()) {
+                p.edit().remove("token").apply()
+            } else {
+                val encrypted = TokenCrypto.encrypt(v)
+                    ?: throw IllegalStateException("Unable to encrypt token with AndroidKeyStore")
+                p.edit().putString("token", encrypted).apply()
+            }
+        }
 
     var hour: Int
         get() = p.getInt("hour", 22)
@@ -76,14 +98,6 @@ class Prefs(c: Context) {
     var actionIndex: Int
         get() = p.getInt("actionIndex", 0)
         set(v) = p.edit().putInt("actionIndex", v).apply()
-
-    var musicApp: String
-        get() = p.getString("musicApp", "auto") ?: "auto"
-        set(v) = p.edit().putString("musicApp", v).apply()
-
-    var musicAppChosen: Boolean
-        get() = p.getBoolean("musicAppChosen", false)
-        set(v) = p.edit().putBoolean("musicAppChosen", v).apply()
 
     var quickDialCount: Int
         get() = p.getInt("qd_count", DEFAULT_QUICK_DIAL_COUNT).coerceIn(MIN_QUICK_DIAL_COUNT, MAX_QUICK_DIAL_COUNT)
