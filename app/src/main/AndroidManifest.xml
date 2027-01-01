@@ -27,20 +27,11 @@
         <package android:name="com.tidal.mobile" />
         <package android:name="deezer.android.app" />
         <package android:name="com.pandora.android" />
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.APP_MUSIC" />
-        </intent>
-        <intent>
-            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.MEDIA_BUTTON" />
-        </intent>
     </queries>
 
     <application
         android:name=".GitStreakApp"
+        android:allowBackup="false"
         android:label="Zyro"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -52,10 +43,6 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".MusicChooserActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Zyro.Dialog" />
-        <activity
             android:name=".QuickDialActivity"
             android:exported="true"
             android:theme="@style/Theme.Zyro.RadialOverlay"
@@ -66,7 +53,6 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.dharani.gitstreak.ACTION_AUTO_REFRESH" />
-                <action android:name="com.dharani.gitstreak.ACTION_WIDGET_TAP" />
                 <action android:name="com.dharani.gitstreak.ACTION_CHARACTER_TAP" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
@@ -82,14 +68,9 @@
                 <action android:name="com.dharani.gitstreak.ACTION_DEADLINE_REMINDER" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".ScreenReceiver" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.USER_PRESENT" />
-            </intent-filter>
-        </receiver>
         <service
             android:name=".MediaListenerService"
-            android:label="Zyro Media Controller"
+            android:label="Zyro Notification Badges"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>
