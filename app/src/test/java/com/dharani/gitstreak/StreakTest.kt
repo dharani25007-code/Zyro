@@ -525,4 +525,16 @@ class StreakTest {
         assertEquals(3, leapState.streak)
         assertEquals(13, leapState.thisWeekCommits)
     }
+
+    @Test fun computeNodeWrapperBoundsForUnclippedBadges() {
+        val (w, h) = QuickDialHelper.computeNodeWrapperBoundsPx(126, 18, 15)
+        assertEquals(162, w)
+        assertEquals(156, h)
+        assertTrue(w >= 126 + 36)
+        assertTrue(h >= 126 + 15)
+
+        val (minW, minH) = QuickDialHelper.computeNodeWrapperBoundsPx(0, -5, -2)
+        assertEquals(1, minW)
+        assertEquals(1, minH)
+    }
 }
