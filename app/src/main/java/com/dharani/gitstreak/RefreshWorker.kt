@@ -1,18 +1,10 @@
 package com.dharani.gitstreak
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
-import android.os.SystemClock
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.work.*
 import java.util.concurrent.TimeUnit
 
@@ -30,35 +22,15 @@ object Scheduler {
         // KEEP ensures the 15-min background cycle is not repeatedly cancelled/reset
         wm.enqueueUniquePeriodicWork("streak", ExistingPeriodicWorkPolicy.KEEP, periodicReq)
 
-        // Schedule repeating AlarmManager fallback for OEM battery optimization persistence
-        scheduleAlarm(c)
-
-        // Schedule high-priority deadline alarms & create notification channel
+        // Schedule midnight rollover alarm + daily commit deadline alarms
+        scheduleMidnightRollover(c)
         ReminderManager.createChannel(c)
         ReminderManager.scheduleAlarms(c)
     }
 
-    fun scheduleAlarm(c: Context) {
+    fun scheduleMidnightRollover(c: Context) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val intent = Intent(c, StreakWidget::class.java).apply {
-            action = StreakWidget.ACTION_AUTO_REFRESH
-        }
-        val pi = PendingIntent.getBroadcast(
-            c, 888, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val nextTrigger = SystemClock.elapsedRealtime() + 8 * 60 * 1000L
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextTrigger, pi)
-            } else {
-                am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextTrigger, pi)
-            }
-        } catch (e: Exception) {
-            // ignore
-        }
-
-        // Midnight rollover trigger so Dec 31 -> Jan 1 and daily date square advance immediately
+        // Midnight rollover trigger so Dec 31 -> Jan 1 and daily date square advance cleanly
         try {
             val midnightPi = PendingIntent.getBroadcast(
                 c, 889,
@@ -139,8 +111,13 @@ class RefreshWorker(c: Context, w: WorkerParameters) : Worker(c, w) {
         }
 
         StreakWidget.refresh(ctx)
+        scheduleMidnightIfNeeded(ctx)
         ReminderManager.checkAndRemind(ctx)
         ReminderManager.scheduleAlarms(ctx)
         return Result.success()
+    }
+
+    private fun scheduleMidnightIfNeeded(ctx: Context) {
+        Scheduler.scheduleMidnightRollover(ctx)
     }
 }
