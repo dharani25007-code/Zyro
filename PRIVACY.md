@@ -23,4 +23,4 @@ _Last updated: December 2026_
 
 Requests made to GitHub's servers are covered by [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
-**Contact:** open an issue at https://github.com/dharani25007-code/GitStreak/issues
+**Contact:** open an issue at https://github.com/dharani25007-code/Zyro/issues
