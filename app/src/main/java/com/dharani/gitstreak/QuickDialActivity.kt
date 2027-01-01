@@ -232,7 +232,7 @@ class QuickDialActivity : Activity() {
 
         val ringRadiiPx = ringRadiiDp.map { it * density }
         val maxRadiusPx = ringRadiiPx.last()
-        val containerHeightPx = ((maxRadiusPx + (bubbleDp * 0.9f + 36f) * density) * 2f).toInt()
+        val containerHeightPx = ((maxRadiusPx + (bubbleDp * 0.9f + 42f) * density) * 2f).toInt()
         container.layoutParams = (container.layoutParams as FrameLayout.LayoutParams).apply {
             height = containerHeightPx
         }
@@ -249,6 +249,11 @@ class QuickDialActivity : Activity() {
         val badgeMinWidth = (17 * density).toInt()
         val badgeHeight = (17 * density).toInt()
         val badgeHPad = (4 * density).toInt()
+        val badgeOverhangX = (6 * density).toInt()
+        val badgeOverhangY = (5 * density).toInt()
+        val (wrapperWidthPx, wrapperHeightPx) = QuickDialHelper.computeNodeWrapperBoundsPx(
+            bubbleSize, badgeOverhangX, badgeOverhangY
+        )
 
         badgeViews.clear()
         slotIconViews.clear()
@@ -286,16 +291,20 @@ class QuickDialActivity : Activity() {
                     setLayerType(View.LAYER_TYPE_HARDWARE, null)
                 }
 
-                // Wrapper allows red notification badge to sit on top-right rim without offsetting alignment
+                // Expanded bounds keep the badge inside slotLayout's hardware layer so the circle never clips
                 val bubbleWrapper = FrameLayout(this).apply {
                     clipChildren = false
                     clipToPadding = false
-                    layoutParams = LinearLayout.LayoutParams(bubbleSize, bubbleSize)
+                    layoutParams = LinearLayout.LayoutParams(wrapperWidthPx, wrapperHeightPx)
                 }
 
-                // Circular App Icon Bubble
+                // Circular App Icon Bubble anchored cleanly below the top overhang space
                 val iconBubble = FrameLayout(this).apply {
-                    layoutParams = FrameLayout.LayoutParams(bubbleSize, bubbleSize)
+                    layoutParams = FrameLayout.LayoutParams(
+                        bubbleSize,
+                        bubbleSize,
+                        Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                    )
                     setBackgroundResource(R.drawable.bg_radial_slot)
                 }
 
@@ -340,7 +349,7 @@ class QuickDialActivity : Activity() {
                 iconBubble.addView(imgIcon)
                 iconBubble.addView(tvFallback)
 
-                // Live Notification Count Badge (top-right corner)
+                // Live Notification Count Badge (top-right corner, safely inside wrapper bounds)
                 val tvBadge = TextView(this).apply {
                     setBackgroundResource(R.drawable.bg_notif_badge)
                     setTextColor(Color.WHITE)
@@ -353,9 +362,7 @@ class QuickDialActivity : Activity() {
                     minWidth = badgeMinWidth
                     setPadding(badgeHPad, 0, badgeHPad, 0)
                     visibility = View.GONE
-                    elevation = 6f * density
-                    translationX = 5f * density
-                    translationY = -4f * density
+                    elevation = 2f * density
                     layoutParams = FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.WRAP_CONTENT,
                         badgeHeight,
