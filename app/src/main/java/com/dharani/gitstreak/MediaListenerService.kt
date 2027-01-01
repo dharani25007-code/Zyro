@@ -1,17 +1,12 @@
 package com.dharani.gitstreak
 
 import android.app.Notification
-import android.content.ComponentName
 import android.content.Context
-import android.media.session.MediaController
-import android.media.session.MediaSessionManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import android.view.KeyEvent
 
 data class NotifSummaryEntry(
     val packageName: String,
@@ -49,31 +44,37 @@ class UnseenBadgeLedger {
 
     private fun computeActiveMap(entries: List<NotifSummaryEntry>): Pair<HashMap<String, Int>, HashMap<String, MutableSet<String>>> {
         val nonSummaryCounts = HashMap<String, Int>()
-        val maxNumbers = HashMap<String, Int>()
+        val summarySums = HashMap<String, Int>()
         val keysMap = HashMap<String, MutableSet<String>>()
 
-        for (entry in entries) {
+        for ((idx, entry) in entries.withIndex()) {
             if (entry.isOngoing || entry.packageName.isBlank()) continue
             val pkg = entry.packageName
-            val key = entry.key.ifBlank { "${pkg}#${entry.number}#${entry.isGroupSummary}" }
+            val key = entry.key.ifBlank { "${pkg}#${idx}#${entry.isGroupSummary}" }
 
             // Skip keys the user explicitly cleared via QuickDial until they leave or update
             if (ignoredActiveKeys[pkg]?.contains(key) == true) continue
 
             keysMap.getOrPut(pkg) { mutableSetOf() }.add(key)
 
-            if (!entry.isGroupSummary) {
-                nonSummaryCounts[pkg] = (nonSummaryCounts[pkg] ?: 0) + 1
-            }
             val hint = maxOf(entry.number, entry.extraHintCount)
-            if (hint > (maxNumbers[pkg] ?: 0)) {
-                maxNumbers[pkg] = hint
+            if (entry.isGroupSummary) {
+                summarySums[pkg] = (summarySums[pkg] ?: 0) + hint
+            } else {
+                // Sum per-notification counts across separate chats/alerts (at least 1 per active alert)
+                nonSummaryCounts[pkg] = (nonSummaryCounts[pkg] ?: 0) + maxOf(hint, 1)
             }
         }
 
         val activeMap = HashMap<String, Int>()
         for (pkg in keysMap.keys) {
-            activeMap[pkg] = maxOf(nonSummaryCounts[pkg] ?: 0, maxNumbers[pkg] ?: 0, 1)
+            val childSum = nonSummaryCounts[pkg] ?: 0
+            val summaryTotal = summarySums[pkg] ?: 0
+            activeMap[pkg] = if (childSum > 0) {
+                maxOf(childSum, summaryTotal)
+            } else {
+                maxOf(summaryTotal, 1)
+            }
         }
         return Pair(activeMap, keysMap)
     }
@@ -292,74 +293,6 @@ class MediaListenerService : NotificationListenerService() {
         fun clearAllBadges(c: Context) {
             ledger.clearAll()
             onBadgesUpdated?.let { cb -> mainHandler.post { cb() } }
-        }
-
-        fun getActiveControllers(c: Context): List<MediaController> {
-            val inst = instance ?: return emptyList()
-            return try {
-                val mm = inst.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
-                val cn = ComponentName(inst, MediaListenerService::class.java)
-                mm?.getActiveSessions(cn) ?: emptyList()
-            } catch (e: Exception) {
-                emptyList()
-            }
-        }
-
-        fun resumeActiveMedia(c: Context, preferredPkg: String? = null): Boolean {
-            val controllers = getActiveControllers(c)
-            if (controllers.isEmpty()) return false
-
-            val now = SystemClock.uptimeMillis()
-            val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
-            val up = KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
-
-            if (!preferredPkg.isNullOrBlank() && preferredPkg != "auto" && preferredPkg != "ask") {
-                val match = controllers.find { it.packageName == preferredPkg }
-                if (match != null) {
-                    try {
-                        match.transportControls.play()
-                    } catch (e: Exception) {}
-                    try {
-                        match.dispatchMediaButtonEvent(down)
-                        match.dispatchMediaButtonEvent(up)
-                    } catch (e: Exception) {}
-                    return true
-                }
-            }
-
-            for (ctrl in controllers) {
-                try {
-                    ctrl.transportControls.play()
-                } catch (e: Exception) {}
-                try {
-                    ctrl.dispatchMediaButtonEvent(down)
-                    ctrl.dispatchMediaButtonEvent(up)
-                } catch (e: Exception) {}
-                return true
-            }
-            return false
-        }
-
-        fun skipNext(c: Context): Boolean {
-            val controllers = getActiveControllers(c)
-            for (ctrl in controllers) {
-                try {
-                    ctrl.transportControls.skipToNext()
-                    return true
-                } catch (e: Exception) {}
-            }
-            return false
-        }
-
-        fun skipPrevious(c: Context): Boolean {
-            val controllers = getActiveControllers(c)
-            for (ctrl in controllers) {
-                try {
-                    ctrl.transportControls.skipToPrevious()
-                    return true
-                } catch (e: Exception) {}
-            }
-            return false
         }
     }
 
