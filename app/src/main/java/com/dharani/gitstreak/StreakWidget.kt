@@ -43,7 +43,7 @@ class StreakWidget : AppWidgetProvider() {
                     refresh(c)
                 }
                 Scheduler.refreshNow(c)
-                Scheduler.scheduleAlarm(c)
+                Scheduler.scheduleMidnightRollover(c)
                 ReminderManager.checkAndRemind(c)
             }
             ACTION_CHARACTER_TAP -> {
