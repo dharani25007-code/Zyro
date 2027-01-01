@@ -5,7 +5,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,20 +21,26 @@ jobs:
         run: chmod +x gradlew
       - name: Run E2E Pipeline Unit Tests
         run: gradle testDebugUnitTest --no-daemon --stacktrace
-      - name: Assemble Release Build
-        env:
-          KEYSTORE_B64: ${{ secrets.ZYRO_KEYSTORE_BASE64 }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.ZYRO_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.ZYRO_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.ZYRO_KEY_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$RELEASE_STORE_PASSWORD" ] && [ -n "$RELEASE_KEY_ALIAS" ] && [ -n "$RELEASE_KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/zyro-release.jks"
-            export RELEASE_STORE_FILE="$RUNNER_TEMP/zyro-release.jks"
-          fi
-          gradle assembleRelease --no-daemon --stacktrace
-      - name: Require Release Signing & Verify Signature
-        if: github.ref == 'refs/heads/main'
+      - name: Verify Release Compilation
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+  publish_release:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+      - name: Check & Decode Release Signing Keystore
         env:
           KEYSTORE_B64: ${{ secrets.ZYRO_KEYSTORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.ZYRO_STORE_PASSWORD }}
@@ -42,19 +48,27 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.ZYRO_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ] || [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASSWORD" ]; then
-            echo "ERROR: Missing release signing secrets (ZYRO_KEYSTORE_BASE64, ZYRO_STORE_PASSWORD, ZYRO_KEY_ALIAS, ZYRO_KEY_PASSWORD)."
-            echo "Add those 4 secrets in GitHub Settings -> Secrets and variables -> Actions, then re-run this workflow."
+            echo "::error::Missing GitHub Actions Secrets: ZYRO_KEYSTORE_BASE64, ZYRO_STORE_PASSWORD, ZYRO_KEY_ALIAS, ZYRO_KEY_PASSWORD."
+            echo "Add those 4 secrets under Settings -> Secrets and variables -> Actions, then re-run this workflow."
             exit 1
           fi
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/zyro-release.jks"
+          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/zyro-release.jks" >> "$GITHUB_ENV"
+      - name: Build Signed Release APK
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.ZYRO_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ZYRO_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ZYRO_KEY_PASSWORD }}
+        run: |
+          gradle assembleRelease --no-daemon --stacktrace
+          test -f app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk Zyro.apk
       - name: Upload Signed Release APK Artifact
-        if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: Zyro-release-apk
           path: app/build/outputs/apk/release/app-release.apk
       - name: Publish Direct Download Release APK
-        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -64,7 +78,7 @@ jobs:
             > **Upgrade Notice:** Starting with this security release, `Zyro.apk` is signed with a dedicated private release key instead of the legacy public debug key. Existing users must uninstall the previous debug-signed app once before installing this release build.
 
             - 🔒 **Security Hardened**: Read-only `read:user` GitHub token scope, `android:allowBackup="false"`, AES-256-GCM Android Keystore token encryption, and private release-key signing.
-            - 🎡 **Gyro-Orbital Launcher**: Tap the widget heatmap for zero-lag launch of up to 24 customizable apps over your wallpaper, with **Zyro Core** in the center.
+            - 🎡 **Gyro-Orbital Launcher**: Tap the widget heatmap for zero-lag launch of up to 24 customizable apps over your wallpaper, with cleanly unclipped badges and **Zyro Core** in the center.
             - 🔔 **Live Notification-Tab Badges**: Sums per-chat unread counts cleanly across conversations (`1` to `999+`) and clears immediately when swiped, cleared, or read.
             - 🤖 **Original 3D Holographic Companions**: Trademark-free standing 3D holo-tablet companions with data-driven telemetry status cues.
             - 🔋 **Battery-Friendly Sync**: 15-minute `WorkManager` refresh plus midnight rollover and daily streak cutoff alarms.
