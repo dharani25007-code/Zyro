@@ -37,6 +37,14 @@ class Prefs(c: Context) {
         get() = p.getString("cache", "") ?: ""
         set(v) = p.edit().putString("cache", v).apply()
 
+    var cacheUser: String
+        get() = p.getString("cacheUser", "") ?: ""
+        set(v) = p.edit().putString("cacheUser", v).apply()
+
+    var lastRenderDate: String
+        get() = p.getString("lastRenderDate", "") ?: ""
+        set(v) = p.edit().putString("lastRenderDate", v).apply()
+
     var totalContributions: Int
         get() = p.getInt("totalContribs", 0)
         set(v) = p.edit().putInt("totalContribs", v).apply()
